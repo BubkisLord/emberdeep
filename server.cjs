@@ -1,4 +1,4 @@
-// Emberdeep direct play. One server port hosts one four-player party.
+// Emberdeep direct play. One server port hosts one party: up to four players and four spectators.
 const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -29,24 +29,57 @@ const server = http.createServer((req, res) => {
 });
 
 const sockets = new WebSocketServer({ server, path: '/relay', maxPayload: 20000 });
-const party = new Set();
+const SEATS = 8; // the host's game decides who of them plays and who watches
+const party = new Map(); // socket -> { peer, address, token }
 let host = null;
+
+// People the host sent home stay out until the host closes the party. They are
+// recognised by the random token their browser keeps in localStorage, or by
+// their address if they come back without a proper token. This is NOT strong
+// security: clearing the site data or using another browser gives a new token.
+// Blocking the bare address instead would also lock out everybody else in the
+// same house, or all players if the server sits behind a TLS proxy. To keep a
+// determined person out, restart hosting and share the code with fewer people.
+let sentHome = [];
+const isToken = t => /^[a-f0-9]{32}$/.test(t || '');
+const isSentHome = (address, token) => sentHome.some(k => isToken(token) ? k.token === token : k.address === address);
 function broadcast(sender, data) {
-  for (const peer of party) {
-    if (peer !== sender && peer.readyState === WebSocket.OPEN && peer.bufferedAmount < 200000) peer.send(data);
-  }
+  for (const peer of party.keys()) if (peer !== sender) send(peer, data);
+}
+function send(socket, data) {
+  if (socket && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < 200000) socket.send(data);
+}
+const socketOf = peer => [...party].find(([, who]) => who.peer === peer)?.[0];
+/** forget a guest at once, tell the others, then close the connection */
+function remove(socket, code, reason) {
+  const who = party.get(socket);
+  if (!who) return;
+  party.delete(socket);
+  broadcast(socket, JSON.stringify({ k: 'b', f: who.peer }));
+  if (!code) return;
+  socket.close(code, reason);
+  setTimeout(() => socket.terminate(), 2000).unref(); // in case it ignores the close
+}
+function kick(peer) {
+  const socket = socketOf(peer);
+  if (!socket || socket === host) return;
+  const { address, token } = party.get(socket);
+  sentHome.push({ address, token });
+  remove(socket, 4005, 'The host sent you home.');
 }
 sockets.on('connection', (socket, req) => {
   socket.on('error', () => socket.terminate());
-  const role = new URLSearchParams(req.url.split('?')[1]).get('role');
+  const query = new URLSearchParams(req.url.split('?')[1]);
+  const role = query.get('role'), token = query.get('token'), address = req.socket.remoteAddress;
   if (role !== 'host' && role !== 'guest') return socket.close(4000, 'Choose Host or Join.');
   if (role === 'host' && host) return socket.close(4001, 'Already hosting on this server. Choose Join.');
   if (role === 'guest' && !host) return socket.close(4002, 'No host yet. Have one player choose Host first.');
-  if (party.size >= 4) return socket.close(4003, 'This game is full (4 players).');
+  if (role === 'guest' && isSentHome(address, token)) return socket.close(4005, 'The host sent you home.');
+  if (party.size >= SEATS) return socket.close(4003, 'This game is full (4 players and 4 spectators).');
 
   if (role === 'host') host = socket;
-  party.add(socket);
   const peer = randomBytes(6).toString('hex');
+  party.set(socket, { peer, address, token });
   socket.send(JSON.stringify({ welcome: peer }));
   // The host can play immediately, even if internet discovery is slow or offline.
   if (socket === host) {
@@ -65,25 +98,30 @@ sockets.on('connection', (socket, req) => {
     try { packet = JSON.parse(data); } catch { return; }
     if (!packet || packet.f !== peer) return;
     if (packet.k === 'b') return socket.close();
-    // Only the host may publish the roster or reject a join.
-    if (packet.k !== 'g' && !(socket === host ? ['l', 'x'].includes(packet.k) : packet.k === 'j')) return;
+    // Only the host may publish the roster, reject a join or send somebody home.
+    if (socket === host) {
+      if (packet.k === 'k') return kick(packet.to);
+      if (packet.k === 'x') return send(socketOf(packet.to), JSON.stringify(packet));
+      if (packet.k !== 'g' && packet.k !== 'l') return;
+    } else {
+      if (packet.k === 'j') return send(host, JSON.stringify(packet)); // hellos only concern the host
+      if (packet.k !== 'g') return;
+    }
     broadcast(socket, JSON.stringify(packet));
   });
   socket.on('close', () => {
-    if (!party.delete(socket)) return;
-    if (socket === host) {
-      host = null;
-      for (const guest of party) guest.close(4004, 'The host left the game.');
-      party.clear();
-    } else {
-      broadcast(socket, JSON.stringify({ k: 'b', f: peer }));
-    }
+    if (socket !== host) return remove(socket);
+    host = null;
+    sentHome = [];
+    party.delete(socket);
+    for (const guest of party.keys()) guest.close(4004, 'The host left the game.');
+    party.clear();
   });
   socket.alive = true;
   socket.on('pong', () => { socket.alive = true; });
 });
 setInterval(() => {
-  for (const socket of party) {
+  for (const socket of party.keys()) {
     if (!socket.alive) socket.terminate();
     else { socket.alive = false; socket.ping(); }
   }

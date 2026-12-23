@@ -47,7 +47,7 @@ const ELITE_LAY = ['open', 'pillars', 'ring', 'pitDonut', 'octagon', 'cross', 'p
 
 function inside(R, w, h, hs, dirs) { // tiny canvas for one room
   const t = new Uint8Array(w * h).fill(1), m = new Uint8Array(w * h);
-  const c = { w, h, R, hs, dirs, t, m, get: (x, y) => x < 0 || y < 0 || x >= w || y >= h ? WALL : t[y * w + x],
+  const c = { w, h, R, hs, dirs, t, m, marks: [], mark(t, x, y, s) { c.marks.push([{ t, x, y, s }]); }, group(L) { c.marks.push(L); }, /* biome objects a layout asks for (biomes.js) */ get: (x, y) => x < 0 || y < 0 || x >= w || y >= h ? WALL : t[y * w + x],
     set(x, y, v, d = 0) { if (x >= 0 && y >= 0 && x < w && y < h) { t[y * w + x] = v; m[y * w + x] = v === SPEC && dirs ? d : 0; } },
     rect(x, y, a, b, v, d) { for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) c.set(x + i, y + j, v, d); },
     s4(x, y, a, b, v) { for (const X of [x, w - x - a]) for (const Y of [y, h - y - b]) c.rect(X, Y, a, b, v); },
@@ -71,17 +71,18 @@ function join(c) { // carve until everything passable is one area
 const thin = c => { for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) if (c.get(x, y) === WALL && y > 0 && y < c.h - 1 && c.get(x, y - 1) !== WALL && c.get(x, y + 1) !== WALL) c.set(x, y, LOW); };
 function mouths(c, r) { for (const d of r.doors) { const x = d.x - r.x, y = d.y - r.y; if (d.dir === 0) c.rect(c.w - 3, y - 1, 3, 4, FLOOR); else if (d.dir === 2) c.rect(0, y - 1, 3, 4, FLOOR); else if (d.dir === 1) c.rect(x - 1, c.h - 3, 4, 3, FLOOR); else c.rect(x - 1, 0, 4, 3, FLOOR); } }
 
-function furnish(r, R, hs, dirs, used) {
+function furnish(r, R, hs, dirs, used, theme) {
   const c = inside(R, r.w, r.h, hs, dirs);
   if (r.type === 'combat' || r.type === 'elite') {
-    const names = (r.type === 'elite' ? ELITE_LAY : Object.keys(LAY)).filter(k => !LAY[k].need || hs[LAY[k].need] > 0), W = k => { const L = LAY[k]; return L.w * (L.need ? .15 + 1.5 * hs[L.need] : .75) * (used[k] ? .02 : 1); };
-    const k = R.weighted(names, W); used[k] = 1; r.data.layout = k; LAY[k].f(c);
+    const names = Object.keys(LAY).filter(k => (LAY[k].theme ? LAY[k].theme === theme && (r.type !== 'elite' || LAY[k].elite) : r.type !== 'elite' || ELITE_LAY.includes(k)) && (!LAY[k].need || hs[LAY[k].need] > 0)), W = k => { const L = LAY[k]; return L.w * (L.need ? .15 + 1.5 * hs[L.need] : .75) * (used[k] ? .02 : 1); };
+    const k = r.data.sig && names.find(q => LAY[q].theme) || R.weighted(names, W); used[k] = 1; r.data.layout = k; LAY[k].f(c);
     // garnish
     const open = () => [R.i(3, r.w - 4), R.i(3, r.h - 4)];
     if (LAY[k].need !== 'haz' && R.chance(hs.haz * .7)) for (let i = R.i(1, 3); i > 0; i--) { const [x, y] = open(); for (let j = -1; j < 2; j++) for (let q = -1; q < 2; q++) if (c.get(x + q, y + j) === FLOOR && R.chance(.75)) c.set(x + q, y + j, HAZ); }
     if (LAY[k].need !== 'spec' && R.chance(hs.spec * .7)) { const v = R.chance(.5), d = R.i(0, 1) * 2 + (v ? 1 : 0), p = v ? R.i(3, r.w - 5) : R.i(3, r.h - 5); for (let i = 1; i < (v ? r.h : r.w) - 1; i++) for (let j = 0; j < 2; j++) { const x = v ? p + j : i, y = v ? i : p + j; if (c.get(x, y) === FLOOR) c.set(x, y, SPEC, d); } }
     if (LAY[k].need !== 'low' && R.chance(hs.low * .6)) for (let i = R.i(2, 5); i > 0; i--) { const [x, y] = open(); if (c.get(x, y) === FLOOR) c.set(x, y, LOW); }
     if (LAY[k].need !== 'pit' && R.chance(hs.pit * .35)) { const [x, y] = open(); for (let j = 0; j < 2; j++) for (let q = 0; q < 3; q++) if (c.get(x + q, y + j) === FLOOR && x + q < r.w - 2 && y + j < r.h - 2) c.set(x + q, y + j, PIT); }
+    if (G.biomePrep) G.biomePrep(c, r, theme, R); r.data.marks = c.marks;
   } else if (r.type === 'miniboss') { if (R.chance(.5)) c.s4(4, 3, 2, 2, WALL); else c.s4(0, 0, 3, 2, WALL); }
   else if (r.type === 'boss') c.s4(0, 0, 3, 2, WALL);
   else if (r.type === 'start') { if (R.chance(.6)) c.s4(0, 0, 2, 2, WALL); else c.s4(3, 2, 1, 2, WALL); }
@@ -175,12 +176,12 @@ function build(n, theme, P, R, hs) {
   const ox = x0 - 3, oy = y0 - 4, w = x1 - x0 + 7, h = y1 - y0 + 8, tiles = new Uint8Array(w * h), meta = new Uint8Array(w * h), roomAt = new Int16Array(w * h).fill(-1), at = (x, y) => y * w + x;
   const floor = { n, theme, w, h, tiles, meta, roomAt, rooms: P.rooms, start: P.start.id, data: {} };
   for (let i = 0; i < SZ * SZ; i++) if (P.corr[i]) tiles[at(i % SZ - ox, (i / SZ | 0) - oy)] = T.FLOOR;
-  const usedL = {}; for (const r of P.rooms) { r.x -= ox; r.y -= oy; for (const d of r.doors) { d.x -= ox; d.y -= oy; } }
-  for (const r of P.rooms) { const c = furnish(r, R, hs, !!theme.specDir, usedL); for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) { const k = at(r.x + x, r.y + y); tiles[k] = c.t[y * r.w + x]; meta[k] = c.m[y * r.w + x]; roomAt[k] = r.id; } for (const d of r.doors) if (!d.secret) for (const [x, y] of doorTiles(d)) tiles[at(x, y)] = T.DOOR; }
+  const usedL = {}, sig = P.rooms.filter(r => r.type === 'combat'); if (sig.length) R.pick(sig).data.sig = 1; for (const r of P.rooms) { r.x -= ox; r.y -= oy; for (const d of r.doors) { d.x -= ox; d.y -= oy; } }
+  for (const r of P.rooms) { const c = furnish(r, R, hs, !!theme.specDir, usedL, theme.id); for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) { const k = at(r.x + x, r.y + y); tiles[k] = c.t[y * r.w + x]; meta[k] = c.m[y * r.w + x]; roomAt[k] = r.id; } for (const d of r.doors) if (!d.secret) for (const [x, y] of doorTiles(d)) tiles[at(x, y)] = T.DOOR; }
   for (const [c, t] of P.cracks) tiles[at(c % SZ - ox, (c / SZ | 0) - oy)] = t;
   const solid = t => t === T.VOID; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = tiles[at(x, y)]; if (t === T.VOID || t === T.WALL) continue; for (let j = -2; j < 2; j++) for (let i = -1; i < 2; i++) { const X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < w && Y < h && solid(tiles[at(X, Y)])) tiles[at(X, Y)] = T.WALL; } }
   for (const r of P.rooms) for (let y = r.y - 2; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) if (tiles[at(x, y)] === T.VOID) tiles[at(x, y)] = T.WALL;
-  P.rooms[P.start.id].state = 'clear'; scatter(floor, R); variants(floor, R); return floor;
+  P.rooms[P.start.id].state = 'clear'; scatter(floor, R); if (G.biomeFurnish) for (const r of P.rooms) G.biomeFurnish(floor, r, R); variants(floor, R); return floor;
 }
 const doorTiles = G.doorTiles = d => d.dir % 2 === 0 ? [[d.x, d.y], [d.x, d.y + 1]] : [[d.x, d.y], [d.x + 1, d.y]];
 
@@ -212,9 +213,9 @@ const validate = G.validateFloor = f => {
     for (const o of rooms) if (o.id > r.id && overlap(r, o, 1, 1)) E.push('overlap'); if (!r.doors.length) E.push('no doors');
     for (const d of r.doors) for (const [x, y] of doorTiles(d)) { if (!d.secret && tiles[at(x, y)] !== T.DOOR) E.push('door tile'); const ix = tiles[at(x - DX[d.dir], y - DY[d.dir])], out = tiles[at(x + DX[d.dir], y + DY[d.dir])]; if (!ok(ix)) E.push('door blocked in ' + r.type + ' ' + ix); if (!d.secret && !ok(out)) E.push('door blocked out'); if (r.data.props && r.data.props.some(p => Math.abs(p.x - x) + Math.abs(p.y - y) < 2)) E.push('prop at door'); } }
   const clear = (r, m) => { const X = r.x + (r.w >> 1), Y = r.y + (r.h >> 1); for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) if (tiles[at(X + i, Y + j)] !== T.FLOOR) return false; return true; }; if (!clear(s, 2)) E.push('start centre'); const b = rooms.find(r => r.type === 'boss'); if (b && !clear(b, 6)) E.push('boss centre'); if (b && rooms.some(r => r.depth > b.depth && !/secret/.test(r.type))) E.push('boss not far');
-  for (const r of rooms) if (r.type === 'puzzle') for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (tiles[at(x, y)] !== T.FLOOR) { E.push('puzzle not empty'); y = 1e9; break; } return E;
+  for (const r of rooms) if (r.type === 'puzzle') for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (tiles[at(x, y)] !== T.FLOOR) { E.push('puzzle not empty'); y = 1e9; break; } if (G.biomeCheck) E.push(...G.biomeCheck(f)); return E;
 };
 
 /** host: place objects for every room (rooms.js supplies G.roomSetup[type]) */
-G.populateFloor = f => { for (const r of f.rooms) { for (const p of r.data.props || []) { const t = G.objTypes[p.type] ? p.type : 'd_pot'; if (G.objTypes[t]) G.addObj(t, p.x * 16 + 8, p.y * 16 + 8, t === 'd_pot' ? { v: p.v } : {}, r); } const s = G.roomSetup && G.roomSetup[r.type]; if (s) try { s(r); } catch (e) { G.err('setup.' + r.type, e); } } };
+G.populateFloor = f => { for (const r of f.rooms) { for (const p of r.data.props || []) { const t = G.objTypes[p.type] ? p.type : 'd_pot'; if (G.objTypes[t]) G.addObj(t, p.x * 16 + 8, p.y * 16 + 8, t === 'd_pot' ? { v: p.v } : {}, r); } if (G.biomePopulate) G.biomePopulate(r); const s = G.roomSetup && G.roomSetup[r.type]; if (s) try { s(r); } catch (e) { G.err('setup.' + r.type, e); } } };
 }

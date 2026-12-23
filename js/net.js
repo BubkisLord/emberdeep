@@ -2,10 +2,14 @@
 // Direct play uses one WebSocket server per party. The server assigns peer IDs and forwards packets.
 // UI API: host({name,code}), join({name,code}), setMe({name,cls,ready,meta}), start({seed,diff}), leave()
 //  Modules: p.net = {small scalars} on a local player is mirrored to p.net on every machine (draw code may read it).
+//  Spectators: whoever joins during a run watches it. They have no entry in G.players and send nothing but acknowledgements.
+//           G.net.spectating (true while the watched run is on screen), G.net.spectate = {target, next(), prev()}, event 'net:spectate' (playerId).
+//           Rows of G.net.lobby.players carry spectating:true. Seats 0-3 play, seats 4-7 are the bench and watch the next run too unless a seat frees up.
+//  Kick: G.net.kick(peer), host only.
 //           A custom rpc that a GUEST may originate must be opted in: G.rpc.foo.guest = true, or = (args, pid) => boolean (validator).
 'use strict';
 {
-const PROTO = 3, PERIOD = 55, MAXB = 3850, SNAP_RAW = 1950, MAXP = 4;
+const PROTO = 4, PERIOD = 55, MAXB = 3850, SNAP_RAW = 1950, MAXP = 4, MAXW = 4, SEATS = MAXP + MAXW, MAXMETA = 14000;
 const now = () => performance.now();
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const isO = v => v !== null && typeof v === 'object' && !Array.isArray(v), num = v => typeof v === 'number' && isFinite(v), int = v => Number.isInteger(v), str = v => typeof v === 'string';
@@ -16,8 +20,21 @@ const text = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>&"'`\
 function clean(v, sl = 400, d = 0) {
   if (typeof v === 'number') return isFinite(v) ? G.clamp(v, -1e12, 1e12) : 0; if (typeof v === 'string') return v.length > sl ? v.slice(0, sl) : v; if (typeof v === 'boolean') return v;
   if (v == null || d > 7) return null; if (Array.isArray(v)) { const o = [], n = Math.min(v.length, 3000); for (let i = 0; i < n; i++) o.push(clean(v[i], sl, d + 1)); return o; }
-  if (typeof v !== 'object') return null; const o = {}; let n = 0; for (const k of Object.keys(v)) { if (k === '__proto__' || k === 'constructor' || k === 'prototype' || k.length > 48) continue; if (n++ > 120) break; o[k] = clean(v[k], sl, d + 1); } return o;
+  if (typeof v !== 'object') return null; const o = {}; let n = 0; for (const k of Object.keys(v)) { if (k === '__proto__' || k === 'constructor' || k === 'prototype' || k.length > 48) continue; if (n++ > 400) break; o[k] = clean(v[k], sl, d + 1); } return o;
 }
+/** A player's permanent upgrades {stats, load, perks, + a few scalars}. Runs on the sender, on the host and again on every machine that receives the run:
+ *  it must stay deterministic and idempotent, so that all of them compute the same hero. Unknown perks and abilities are dropped (equal versions know equal ids). */
+const WORD = /^[a-z]\w{0,23}$/i, okWord = k => WORD.test(k) && !(k in Object.prototype), SLOT4 = ['fire', 'a1', 'a2', 'ult'];
+function okMeta(m) {
+  const o = {}; if (!isO(m)) return { stats: {} }; let n = 0;
+  for (const k of Object.keys(m)) { const v = m[k]; if (!okWord(k) || k === 'stats' || k === 'load' || k === 'perks') continue; if (n++ >= 24) break; if (num(v)) o[k] = G.clamp(v, -1e6, 1e6); else if (typeof v === 'boolean' || str(v) && /^[\w:.-]{1,60}$/.test(v)) o[k] = v; }
+  o.stats = {}; n = 0; if (isO(m.stats)) for (const k of Object.keys(m.stats)) if (okWord(k) && num(m.stats[k]) && n++ < 60) o.stats[k] = G.clamp(m.stats[k], -1000, 1000);
+  if (isO(m.load)) for (const k of SLOT4) { const v = m.load[k]; if (own(m.load, k) && str(v) && Object.values(G.classes).some(c => c.variants && own(c.variants[k], v))) (o.load = o.load || {})[k] = v; }
+  n = 0; if (isO(m.perks)) for (const k of Object.keys(m.perks)) { const P = own(G.perks, k) && G.perks[k], v = m.perks[k]; if (P && num(v) && v >= 1 && n++ < 250) (o.perks = o.perks || {})[k] = Math.min(Math.floor(v), num(P.max) ? Math.max(1, P.max) : 99); }
+  return JSON.stringify(o).length <= MAXMETA ? o : { stats: o.stats };
+}
+/** random id of this browser, so that the server can recognise somebody the host sent home (see server.cjs: a courtesy lock, not security) */
+let tokenMemo = ''; function token() { const ok = t => /^[a-f0-9]{32}$/.test(t || ''); if (ok(tokenMemo)) return tokenMemo; try { tokenMemo = localStorage.getItem('emberdeep.token'); } catch (e) { } if (!ok(tokenMemo)) { tokenMemo = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('emberdeep.token', tokenMemo); } catch (e) { } } return tokenMemo; }
 const b64e = (u, n = u.length) => { let s = ''; for (let i = 0; i < n; i += 4096) s += String.fromCharCode.apply(null, u.subarray(i, Math.min(n, i + 4096))); return btoa(s); };
 const b64d = s => { try { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return u; } catch (e) { return null; } };
 
@@ -35,6 +52,7 @@ function connect(role, { code, name } = {}) {
   mine.ready = false;
   myRev++;
   url.searchParams.set('role', role);
+  url.searchParams.set('token', token());
   status('Connecting…');
   return new Promise((ok, no) => {
     let socket;
@@ -84,19 +102,21 @@ function connect(role, { code, name } = {}) {
 let tp = null, me = 'local', hostPeer = null, ver = '', epoch = 0, playing = false, participant = false;
 let peers = new Map();              // other players in the lobby: peer id -> state
 let lob = [];                       // host's authoritative lobby rows {peer,slot,name,cls,ready,rev,meta}
+let seats = new Set(), kicked = new Set(), hostBusy = false; // host: peers who play the current run / were sent home. guest: is a run on?
+let spec = false, syncing = false, watchId = 0, floorPre = null; const camAt = { x: 0, y: 0 }; // I am watching this run / its state is still arriving / whom the camera follows
 let lobQ = 0, lobSeen = -1, joinWait = null, killedSid = new Set(), deadIds = new Set(), warned = new Set();
 let mine = { name: 'Player', cls: null, ready: false, meta: {} }, myRev = 1;
 let Q = [], nextSeq = 1, UQ = [], pktN = 0, lastMain = 0, lastExtra = 0, lastLob = 0, tokens = 40, tokT = 0, lastAudit = 0, needResync = 0, badResync = 0, lastTick = 0, lastSim = 0, lastNet = 0;
 let roster = [], rpcNames = [], rpcIdx = new Map(), eKeys = [], eIdx = new Map();
-const C = { NOOP: 0, FRAG: 1, EP: 2, SPAWN: 3, AUDIT: 4, RSQ: 5, FULL: 6, LEFT: 7 }, BASE_T = 16;
-const UNORD = new Set(['shot', 'pat', 'strike', 'clr', 'clrc']), UNREL = new Set(['fx', 'sfx', 'dotn']), HOSTRUN = new Set(['use', 'dmg', 'crack', 'objshot', 'r_status', 'r_gold']);
+const C = { NOOP: 0, FRAG: 1, EP: 2, SPAWN: 3, AUDIT: 4, RSQ: 5, FULL: 6, LEFT: 7, JOIN: 8 }, BASE_T = 16;
+const UNORD = new Set(['shot', 'pat', 'strike', 'clr', 'clrc']), UNREL = new Set(['fx', 'sfx', 'dotn']), HOSTRUN = new Set(['use', 'dmg', 'crack', 'objshot', 'r_status', 'r_gold', 'warp']);
 const EXPIRE = { shot: 1500, pat: 1500, strike: 2500, clr: 800, clrc: 800 };
 function tables() {
   rpcNames = Object.keys(G.rpc).sort(); rpcIdx = new Map(rpcNames.map((n, i) => [n, i + BASE_T])); eKeys = Object.keys(G.enemies).sort(); eIdx = new Map(eKeys.map((n, i) => [n, i]));
-  ver = PROTO + '-' + G.hash([rpcNames, eKeys, ...[G.objTypes, G.relics, G.themes, G.classes, G.puzzles, G.bulletKinds].map(o => Object.keys(o).sort())].join('|')).toString(36);
+  ver = PROTO + '-' + G.hash([rpcNames, eKeys, ...[G.objTypes, G.relics, G.themes, G.classes, G.puzzles, G.bulletKinds, G.perks].map(o => Object.keys(o).sort()), ...Object.keys(G.classes).sort().map(c => SLOT4.map(k => Object.keys((G.classes[c].variants || {})[k] || {}).sort()))].join('|')).toString(36);
 }
-const newPeer = (peer, slot) => ({ peer, slot, heard: now(), warn: false, ack: nextSeq - 1, acks: new Set(), newest: 0, rtt: 200, rx: { cum: 0, pos: 0, buf: new Map(), ep: 0, frag: '', n: 0, seen: new Set(), snap: 0, off: null, jit: 20 } });
-function reset() { peers = new Map(); lob = []; lobQ = 0; lobSeen = -1; Q = []; UQ = []; nextSeq = 1; pktN = 0; epoch = 0; playing = participant = false; killedSid.clear(); deadIds.clear(); needResync = badResync = 0; hostPeer = null; tokens = 40; tokT = lastNet = now(); lastMain = lastLob = lastAudit = 0; }
+const newPeer = (peer, slot) => ({ peer, slot, heard: now(), warn: false, spec: false, joined: false, joinAt: now() + 400, lost: false, ack: nextSeq - 1, acks: new Set(), newest: 0, rtt: 200, rx: { cum: 0, pos: 0, buf: new Map(), ep: 0, skip: 0, frag: '', n: 0, seen: new Set(), snap: 0, off: null, jit: 20 } });
+function reset() { if (G.camLock === camAt) G.camLock = null; spec = syncing = hostBusy = false; watchId = 0; floorPre = null; seats.clear(); kicked.clear(); peers = new Map(); lob = []; lobQ = 0; lobSeen = -1; Q = []; UQ = []; nextSeq = 1; pktN = 0; epoch = 0; playing = participant = false; killedSid.clear(); deadIds.clear(); needResync = badResync = 0; hostPeer = null; tokens = 40; tokT = lastNet = now(); lastMain = lastLob = lastAudit = 0; }
 const inProgress = () => playing && G.run && !G.run.over;
 
 // ================= sending =================
@@ -123,9 +143,10 @@ function out(o) { const t = now(); tokens = Math.min(tp.burst, tokens + (t - tok
 const ctl = o => { if (tp) out(o); };
 function prune() {
   const t = now(); for (const m of Q) if (m.exp && t > m.exp) drop(m);
-  let lo = nextSeq - 1; for (const p of peers.values()) if (t - p.heard < 12000 || N.role === 'host') lo = Math.min(lo, p.ack); let i = 0; while (i < Q.length && Q[i].q <= lo) i++; if (i) Q.splice(0, i);
+  let lo = nextSeq - 1; for (const p of peers.values()) if (p.spec && t - p.heard > 4000) { if (N.role === 'host') p.lost = true; } /* never let a stuck spectator clog the queue: they get a fresh copy when they are back */ else if (t - p.heard < 12000 || N.role === 'host') lo = Math.min(lo, p.ack); let i = 0; while (i < Q.length && Q[i].q <= lo) i++; if (i) Q.splice(0, i);
 }
-const unacked = m => { for (const p of peers.values()) if (m.q > p.ack && !p.acks.has(m.q)) return true; return false; };
+/** who still lacks a message: 2 a player, 1 only spectators (repeated lazily, it is not urgent), 0 nobody */
+const lacking = m => { let w = 0; for (const p of peers.values()) { if (p.lost || m.q <= p.ack || p.acks.has(m.q)) continue; if (!p.spec) return 2; w = 1; } return w; };
 function buildAndSend(main) {
   const t = now(), pk = { k: 'g', n: ++pktN, t: Math.round(t), e: epoch, b: Q.length ? Q[0].q : nextSeq, a: {} }; let size = 150;
   for (const p of peers.values()) { const x = p.rx, L = [x.cum]; if (x.buf.size) for (let w = 0; w < 8; w++) { let b = 0; for (let i = 0; i < 30; i++) if (x.buf.has(x.cum + 1 + w * 30 + i)) b |= 1 << i; L.push(b); } while (L.length > 1 && !L[L.length - 1]) L.pop(); pk.a[p.peer] = L; size += 16 + L.length * 11; }
@@ -133,10 +154,10 @@ function buildAndSend(main) {
   // due reliable messages first; the enemy snapshot keeps its place unless a huge backlog is waiting
   let snap = null; if (main && N.role === 'host' && participant && G.floor) { snap = packEnemies(Q.length > 150 ? 900 : SNAP_RAW); size += snap.length + 8; }
   const M = []; let left = false; const add = m => { M.push(m.to ? [m.q, m.t, m.a, m.to] : m.t ? [m.q, m.t, m.a] : [m.q, 0]); size += m.len; if (m.sent) N.stats.resent++; m.sent++; m.at = t; m.fast = false; };
-  let rto = 0; for (const p of peers.values()) if (t - p.heard < 3000) rto = Math.max(rto, p.rtt * 1.5 + 70); rto = G.clamp(rto || 700, 180, 900);
-  const again = []; for (const m of Q) { const due = !m.sent || m.fast && t - m.at > 60 || t - m.at > rto * Math.min(4, 1 + m.sent * .5); if (!due) { if (m.sent === 1 && m.len < 420 && t - m.at >= 30 && again.length < 60) again.push(m); continue; } if (m.sent && !unacked(m)) continue; if (size + m.len > MAXB) { left = true; if (size > MAXB - 80) break; continue; } add(m); }
+  let rto = 0; const crew = [...peers.values()].some(p => !p.spec); for (const p of peers.values()) if (t - p.heard < 3000 && !(crew && p.spec)) rto = Math.max(rto, p.rtt * 1.5 + 70); rto = G.clamp(rto || 700, 180, 900);
+  const again = []; for (const m of Q) { const due = !m.sent || m.fast && t - m.at > 60 || t - m.at > rto * Math.min(4, 1 + m.sent * .5); if (!due) { if (m.sent === 1 && m.len < 420 && t - m.at >= 30 && again.length < 60) again.push(m); continue; } if (m.sent) { const w = lacking(m); if (!w || w === 1 && t - m.at < 1200) continue; } if (size + m.len > MAXB) { left = true; if (size > MAXB - 80) break; continue; } add(m); }
   // spare room: send recent small messages a second time, so one lost packet costs ~55 ms rather than a round trip
-  if (!left) for (const m of again) { if (size + m.len > 2500) break; if (unacked(m)) add(m); }
+  if (!left) for (const m of again) { if (size + m.len > 2500) break; if (lacking(m) === 2) add(m); }
   if (M.length) pk.m = M; if (snap) pk.w = snap;
   if (main && UQ.length) { const U = []; for (const u of UQ) { if (t - u[3] > 500) continue; if (size + u[2] > MAXB) break; U.push([u[0], u[1]]); size += u[2]; } UQ = []; if (U.length) pk.u = U; }
   N.stats.bytes += size; N.stats.maxPacket = Math.max(N.stats.maxPacket, size); out(pk); return left;
@@ -147,8 +168,9 @@ function pumpNet() {
   watch(t); if (!tp) return; tokens = Math.min(tp.burst, tokens + (t - tokT) / 1000 * tp.rate); tokT = t;
   if (N.role === 'host' && t - lastLob > (inProgress() ? 3000 : 1000)) sendLobby(); else if (N.role === 'guest' && !participant && t - lastLob > 1400) sendHello();
   if (needResync && t > needResync) { needResync = t + 5000; rel(C.RSQ, [epoch], hostPeer); }
-  if (!peers.size || !(participant || Q.length)) return;
-  if (t - lastMain >= PERIOD - 4 && tokens >= 1) { lastMain = t - lastMain > PERIOD * 2 ? t : lastMain + PERIOD; prune(); if (N.role === 'host' && inProgress() && G.floor && t - lastAudit > 2500) { lastAudit = t; rel(C.AUDIT, audit()); } backlog = buildAndSend(true); lastExtra = t; }
+  if (N.role === 'host') admit(t);
+  if (!peers.size || !(participant || Q.length || N.role === 'guest' && hostBusy)) return; const per = N.role === 'guest' && (spec || !participant) ? PERIOD * 2 : PERIOD; // spectators only send acknowledgements
+  if (t - lastMain >= per - 4 && tokens >= 1) { lastMain = t - lastMain > per * 2 ? t : lastMain + per; prune(); if (N.role === 'host' && inProgress() && G.floor && t - lastAudit > 2500) { lastAudit = t; rel(C.AUDIT, audit()); } backlog = buildAndSend(true); lastExtra = t; }
   else if (backlog && t - lastExtra > 24 && tokens > 6) { lastExtra = t; backlog = buildAndSend(false); }
 }
 // ================= snapshots =================
@@ -206,18 +228,68 @@ const audit = () => [G.objs.length, hObjs(), hTiles(), G.run.gold, G.run.keys];
 const rle = u => { const o = []; for (let i = 0; i < u.length;) { let n = 1; while (n < 255 && u[i + n] === u[i]) n++; o.push(u[i], n); i += n; } return b64e(Uint8Array.from(o)); };
 const unrle = (s, n) => { const u = b64d(s); if (!u) return null; const o = new Uint8Array(n); let k = 0; for (let i = 0; i + 1 < u.length; i += 2) for (let j = 0; j < u[i + 1] && k < n; j++) o[k++] = u[i]; return k === n ? o : null; };
 function onAudit(a) { if (!G.floor || !G.run) return; const b = audit(), bad = a.some((v, i) => v !== b[i]); if (!bad) { needResync = 0; badResync = 0; return; } N.stats.mismatch++; if (badResync < 3 && !needResync) { badResync++; needResync = now(); } else if (badResync >= 3 && !warned.has('aud' + epoch)) { warned.add('aud' + epoch); console.warn('[net] state still differs after resync', a, b); } }
-function sendFull(P) {
+function sendFull(P, join) {
   const f = G.floor, objs = []; for (const o of G.objs) { let s = {}; try { s = JSON.parse(JSON.stringify(o.s)); } catch (e) { } objs.push([o.id, o.type, r2(o.x), r2(o.y), s, o.room ? o.room.id : -1]); }
   for (let i = 0; i < objs.length; i += 120) rel(C.FULL, [1, objs.slice(i, i + 120), i === 0 ? 1 : 0], P.peer);
-  rel(C.FULL, [2, { w: f.w, h: f.h, t: rle(f.tiles), m: f.meta ? rle(f.meta) : '', g: G.run.gold, k: G.run.keys, u: G.run.kills, rs: f.rooms.map(r => r.state), rl: G.players.map(p => [p.id, p.relics]) }], P.peer);
+  rel(C.FULL, [2, { w: f.w, h: f.h, t: rle(f.tiles), m: f.meta ? rle(f.meta) : '', g: G.run.gold, k: G.run.keys, u: G.run.kills, rs: f.rooms.map(r => r.state), rf: f.rooms.map(r => (r.seen ? 1 : 0) | (r.visited ? 2 : 0) | (r.entered ? 4 : 0)), rl: G.players.map(p => [p.id, p.relics]) }], P.peer);
+  if (!join) return;
+  const st = []; for (const s of G.strikes) { if (s.dead || s.t > s.delay + s.active) continue; const { p, mine, done, objs, fired, dead, t, ...o } = s; st.push([o, r2(t)]); }
+  const mn = G.minions.map(m => [m.id, m.type, m.pid, r2(m.x), r2(m.y), r2(m.life), m.data || {}, r2(m.t)]);
+  for (const [k, L] of [['st', st], ['mn', mn]]) for (const q of L) try { rel(C.FULL, [3, { [k]: [JSON.parse(JSON.stringify(q))] }], P.peer); } catch (e) { G.err('net.join.' + k, e); }
+  rel(C.FULL, [3, { sn: f.seen ? rle(f.seen) : '', pl: G.players.map(p => [p.id, p.downed ? 1 : 0, p.kills, p.perfects || 0, p.grazes || 0, r2(p.hp)]) }], P.peer);
+}
+// ================= spectators: joining a run that is already going =================
+const rowSpec = r => r.slot >= MAXP || !!inProgress() && !seats.has(r.peer);
+/** host: hand the running game to waiting spectators. The short wait lets every guest learn about the newcomer first, so that they keep their messages for them. Not during the finale, whose scene lives outside the floor. */
+function admit(t) {
+  if (!inProgress() || !G.floor || G.state !== 'play' || G.floor.theme.id === 'cradle') return;
+  for (const P of peers.values()) { if (!P.spec) continue; if (P.lost && t - P.heard < 1000) { P.joined = false; P.joinAt = t; } if (!P.joined && t >= P.joinAt && t - P.heard < 4000) sendJoin(P); }
+}
+/** Everything below goes into the ordered stream in one go, so it describes one exact moment; what follows in the stream continues from there.
+ *  cut = how far the host had processed each guest's own stream at that moment: the newcomer skips up to there and applies the rest. */
+function sendJoin(P) {
+  const R = G.run, pre = floorPre || {}; P.joined = true; P.lost = false; if (P.ack < nextSeq - 1) P.ack = nextSeq - 1;
+  const cfg = { seed: R.seed, diff: R.diff, pot: !!R.pot, players: G.players.map(p => ({ id: p.id, peer: p.peer, slot: p.slot, name: p.name, cls: p.cls, meta: okMeta(p.meta) })) };
+  rel(C.JOIN, [0, { cfg, e: epoch, n: R.floorN, th: pre.th || null, loop: R.loop, time: r2(R.time), up: pre.up || [], themes: pre.themes || [], cut: [...peers.values()].filter(q => q !== P).map(q => [q.peer, q.rx.pos, q.rx.ep]) }], P.peer);
+  sendFull(P, true); for (const e of G.enemyList) if (!e.dead) rel(C.SPAWN, spawnMsg(e), P.peer); rel(C.JOIN, [1], P.peer);
+}
+/** watching must neither pay embers nor count as a descent: keep the save's tallies as they were */
+function unpaid(f) { const S = G.save; if (!S) return f(); const keep = JSON.stringify([S.embers, S.stats || {}, S.story || {}]); try { f(); } finally { const [e, a, b] = JSON.parse(keep); S.embers = e; if (S.stats) Object.assign(S.stats, a); if (S.story) Object.assign(S.story, b); if (G.persist) G.persist(); } }
+/** ui.js pays out (earned - run.paid) and counts (kills - run.killsPaid): for a watcher both are always settled */
+function asWatcher(cfg) { spec = true; watchId = 0; unpaid(() => G.recv('run', [cfg])); if (!G.run) return; G.run.watched = G.run.metaDone = true; const R = G.run; R.paid = 1e9; Object.defineProperty(R, 'killsPaid', { get: () => R.kills, set() { }, configurable: true }); }
+function onJoin(c) {
+  if (c[0] === 1) { syncing = false; for (const P of [...peers.values()]) if (P.peer !== hostPeer) { drain(P); if (!tp) return; } return; }
+  const d = c[1]; if (c[0] !== 0 || !isO(d) || !okCfg(d.cfg) || !int(d.n) || !int(d.e) || d.cfg.players.some(p => p.peer === me)) return bad('join');
+  epoch = d.e; playing = participant = syncing = true; killedSid.clear(); asWatcher(d.cfg); roster = G.players; const R = G.run; if (!R) return;
+  R.loop = d.loop | 0; R.time = n0(d.time); if (Array.isArray(d.up)) R.usedPuzzles = d.up.filter(str); if (Array.isArray(d.themes)) R.themes = d.themes.filter(str);
+  /* only if it was forced: picking the theme moves the generator's dice on */ R.forceTheme = own(G.themes, d.th) ? d.th : null; G.recv('floor', [d.n]); R.forceTheme = null;
+  if (Array.isArray(d.cut)) for (const q of d.cut) { const P = Array.isArray(q) && peers.get(q[0]); if (P && int(q[1]) && int(q[2])) { P.rx.skip = q[1]; P.rx.ep = Math.max(P.rx.ep, q[2]); } }
+}
+const live = () => G.players.filter(p => !p.dead).sort((a, b) => a.slot - b.slot);
+function setWatch(p) { if (p.id === watchId) return; watchId = p.id; if (G.dist(p.x, p.y, G.cam.x, G.cam.y) > 320) { G.cam.x = p.x; G.cam.y = p.y; } emit('spectate', p.id); }
+function hop(d) { if (!N.spectating) return 0; const L = live(), i = L.findIndex(p => p.id === watchId); if (L.length) setWatch(L[i < 0 ? 0 : (i + d + L.length) % L.length]); return watchId; }
+/** every frame: the camera has no hero of its own here, so point G.camLock at the watched one. Locks set by bosses and story scenes win. */
+function stepWatch() {
+  if (!N.spectating) { if (G.camLock === camAt) G.camLock = null; return; }
+  let p = G.player(watchId); if (!p || p.dead) { const L = live(), h = L.filter(q => q.peer === hostPeer); p = h.find(q => !q.downed) || L.find(q => !q.downed) || h[0] || L[0]; if (!p) return; setWatch(p); }
+  if (!G.camLock || G.camLock === camAt) { camAt.x = p.x + Math.cos(p.aim) * 18; camAt.y = p.y + Math.sin(p.aim) * 14; G.camLock = camAt; }
 }
 let fullIds = new Set();
 function onFull(a) {
-  const f = G.floor; if (!f) return; N.stats.resync++;
+  const f = G.floor; if (!f) return; if (!syncing) N.stats.resync++;
   if (a[0] === 1 && Array.isArray(a[1])) { if (a[2]) fullIds = new Set(); for (const q of a[1]) { if (!Array.isArray(q) || !own(G.objTypes, q[1])) continue; const [id, type, x, y, s, r] = q; fullIds.add(id); const o = G.obj(id); if (o) G.rpc.obj(id, { ...s, x, y }); else G.rpc['obj+'](id, type, x, y, s || {}, f.rooms[r] ? r : -1); } return; }
-  const d = a[1]; if (a[0] !== 2 || !isO(d)) return; G.objs = G.objs.filter(o => fullIds.has(o.id)); if (d.w !== f.w || d.h !== f.h) return G.err('net', Error('floor layout differs from host'));
+  const d = a[1]; if (!isO(d)) return;
+  if (a[0] === 3) {
+    if (!spec) return; // only for newcomers
+    if (Array.isArray(d.st)) for (const q of d.st) if (Array.isArray(q) && HOSTV.strike(q) && !G.strikes.some(s => s.sid === q[0].sid)) { const s = q[0]; G.recv('strike', [s]); s.t = n0(q[1]); s.fired = s.t >= s.delay; }
+    if (Array.isArray(d.mn)) for (const q of d.mn) if (Array.isArray(q) && okMin(q)) { G.recv('min+', q.slice(0, 7)); const m = G.minions[G.minions.length - 1]; if (m && m.id === q[0]) m.t = n0(q[7]); }
+    if (Array.isArray(d.pl)) for (const q of d.pl) { const p = Array.isArray(q) && G.player(q[0]); if (p) { p.downed = !!q[1]; p.kills = n0(q[2]); p.perfects = n0(q[3]); p.grazes = n0(q[4]); p.hp = n0(q[5]); } }
+    if (d.sn && G.revealTile) { const u = unrle(d.sn, f.w * f.h); if (u) for (let i = 0; i < u.length; i++) if (u[i]) G.revealTile(i % f.w, i / f.w | 0); } return; }
+  if (a[0] !== 2) return; G.objs = G.objs.filter(o => fullIds.has(o.id)); if (d.w !== f.w || d.h !== f.h) return G.err('net', Error('floor layout differs from host'));
   const t = unrle(d.t, f.w * f.h), m = d.m ? unrle(d.m, f.w * f.h) : null; if (t) for (let i = 0; i < t.length; i++) if (t[i] !== f.tiles[i] || m && m[i] !== f.meta[i]) G.rpc.tile(i % f.w, i / f.w | 0, t[i], m ? m[i] : null);
   G.run.gold = d.g; G.run.keys = d.k; G.run.kills = d.u; if (Array.isArray(d.rs)) d.rs.forEach((s, i) => { if (f.rooms[i] && str(s)) f.rooms[i].state = s; });
+  if (Array.isArray(d.rf)) d.rf.forEach((b, i) => { const q = f.rooms[i]; if (!q || !int(b)) return; if (b & 1) G.revealRoom(q); if (b & 2) q.visited = true; if (b & 4) q.entered = true; });
+  if (syncing && Array.isArray(d.rl)) for (const [id, L] of d.rl) { const p = G.player(id); if (p && Array.isArray(L)) { p.relics = L.filter(q => own(G.relics, q)); G.recalc(p); } } // same order as on the host: it matters for the sums
   if (Array.isArray(d.rl)) for (const [id, L] of d.rl) { const p = G.player(id); if (p && Array.isArray(L)) for (const r of new Set(L)) for (let n = L.filter(q => q === r).length - p.relics.filter(q => q === r).length; n > 0; n--) if (own(G.relics, r)) G.rpc.relic(id, r); }
   needResync = 0;
 }
@@ -229,7 +301,9 @@ const okFx = a => str(a[0]) && num(a[1]) && num(a[2]) && (a[3] == null || isO(a[
 const okTile = a => int(a[0]) && int(a[1]) && int(a[2]) && G.floor && a[0] >= 0 && a[1] >= 0 && a[0] < G.floor.w && a[1] < G.floor.h && a[2] >= 0 && a[2] < 16;
 const okMin = a => str(a[0]) && own(G.minionTypes, a[1]) && !!G.player(a[2]) && num(a[3]) && num(a[4]) && num(a[5]) && (isO(a[6]) || (a[6] = {}, true)) && G.minions.length < 120 && !G.minions.some(m => m.id === a[0]);
 const okPat = a => str(a[0]) && okShot(a[1]) && (a[1].n == null || num(a[1].n)) && (a[1].n = Math.min(a[1].n == null ? 8 : a[1].n, 220), a[1].arms = Math.min(a[1].arms || 1, 24), a[1].gap == null || Array.isArray(a[1].gap)) && (a[1].gapI == null || Array.isArray(a[1].gapI));
-const HOSTV = { shot: a => (a[0] === 'e' || a[0] === 'p') && okShot(a[1]), pat: okPat, strike: a => okStrike(a[0]), fx: okFx, sfx: a => str(a[0]), tile: okTile, 'obj+': a => int(a[0]) && own(G.objTypes, a[1]) && num(a[2]) && num(a[3]) && isO(a[4]) && G.objs.length < 3000 && (G.floor.rooms[a[5]] || (a[5] = -1)), obj: a => int(a[0]) && isO(a[1]), edie: a => int(a[0]) && own(G.enemies, a[1]) && num(a[2]) && num(a[3]), relic: a => !!G.player(a[0]) && own(G.relics, a[1]), gold: a => num(a[0]), keys: a => num(a[0]), 'min+': okMin };
+const okSpot = a => !!G.player(a[0]) && num(a[1]) && num(a[2]) && a[1] >= 0 && a[2] >= 0 && a[1] <= G.floor.w * 16 && a[2] <= G.floor.h * 16;
+const HOSTV = { shot: a => (a[0] === 'e' || a[0] === 'p') && okShot(a[1]), pat: okPat, strike: a => okStrike(a[0]), fx: okFx, sfx: a => str(a[0]), tile: okTile, 'obj+': a => int(a[0]) && own(G.objTypes, a[1]) && num(a[2]) && num(a[3]) && isO(a[4]) && G.objs.length < 3000 && (G.floor.rooms[a[5]] || (a[5] = -1)), obj: a => int(a[0]) && isO(a[1]), edie: a => int(a[0]) && own(G.enemies, a[1]) && num(a[2]) && num(a[3]), relic: a => !!G.player(a[0]) && own(G.relics, a[1]), gold: a => num(a[0]), keys: a => num(a[0]), 'min+': okMin,
+  stagger: a => str(a[0]) && own(G.enemies, a[0]), d_slide: a => okSpot(a), d_tp: a => okSpot(a) };
 /** what a guest may originate. pid = the sender's own player id */
 const GUESTV = {
   shot: (a, pid) => a[0] === 'p' && okShot(a[1]) && a[1].pid === pid, strike: (a, pid) => okStrike(a[0]) && (a[0].team === 'p' || a[0].team === 'a') && a[0].pid === pid, unstrike: (a, pid, peer) => str(a[0]) && a[0].endsWith('-' + peer),
@@ -238,14 +312,17 @@ const GUESTV = {
   'min+': (a, pid) => okMin(a) && a[2] === pid && a[0].endsWith('.' + pid), 'min-': (a, pid) => str(a[0]) && a[0].endsWith('.' + pid),
   use: (a, pid) => int(a[0]) && a[1] === pid, crack: a => int(a[0]) && int(a[1]) && lim(a, 2, 0, 1e4), objshot: (a, pid) => int(a[0]) && lim(a, 1, 0, 1e5) && lim(a, 2, -100, 100) && (a[3] === pid || !a[3]),
   r_status: a => int(a[0]) && isO(a[1]) && Object.keys(a[1]).every(k => ['burn', 'poison', 'slow', 'stun', 'mark'].includes(k) && num(a[1][k])) && (Object.keys(a[1]).forEach(k => { a[1][k] = G.clamp(a[1][k], 0, 60); }), true), r_gold: a => lim(a, 0, -1e5, 100),
+  warp: (a, pid) => a.length === 2 && a[0] === pid && int(a[1]) && !!G.floor.rooms[a[1]], // rooms.js decides on the host whether the trip is allowed
   dmg: (a, pid) => { if (!int(a[0]) || !(a[5] === pid || !a[5])) return false; lim(a, 1, 0, 1e5); lim(a, 2, -2000, 2000); lim(a, 3, -100, 100); if (a[4] && !isO(a[4])) a[4] = 0; if (a[4]) for (const k in a[4]) a[4][k] = num(a[4][k]) ? G.clamp(a[4][k], 0, 60) : 0; return true; },
   heal: a => !!G.player(a[0]) && lim(a, 1, 0, 20), shield: a => !!G.player(a[0]) && lim(a, 1, 0, 20) && lim(a, 2, 0, 20), buff: a => !!G.player(a[0]) && own(G.buffs, a[1]) && lim(a, 2, 0, 120),
 };
 function guestMay(t, a, pid, peer) { if (own(GUESTV, t)) return !!GUESTV[t](a, pid, peer); const g = G.rpc[t].guest; return g === true || typeof g === 'function' && !!g(a, pid, peer); }
+/** checks and normalises a run's roster in place */
+function okCfg(cfg) { if (!isO(cfg) || !Array.isArray(cfg.players)) return false; cfg.players = cfg.players.filter(p => isO(p) && int(p.id) && str(p.peer) && int(p.slot)).slice(0, MAXP); for (const p of cfg.players) { p.name = text(p.name, 16); if (!own(G.classes, p.cls)) p.cls = Object.keys(G.classes)[0]; p.meta = okMeta(p.meta); } return cfg.players.length > 0; }
 function runRpc(P, tid, args) {
   const t = str(tid) ? tid : rpcNames[tid - BASE_T]; if (!t || !own(G.rpc, t) || !Array.isArray(args)) return bad('type ' + tid); const a = clean(args), fromHost = P.peer === hostPeer;
   if (HOSTRUN.has(t) && N.role !== 'host') return bad(t);
-  if (t === 'run') { if (!fromHost || !isO(a[0]) || !Array.isArray(a[0].players)) return bad(t); const cfg = a[0]; cfg.players = cfg.players.filter(p => isO(p) && int(p.id) && str(p.peer)).slice(0, MAXP); if (!cfg.players.some(p => p.peer === me)) return; for (const p of cfg.players) { p.name = text(p.name, 16); if (!own(G.classes, p.cls)) p.cls = Object.keys(G.classes)[0]; if (!isO(p.meta)) p.meta = {}; } epoch = a[1] | 0; playing = participant = true; G.recv('run', [cfg]); roster = G.players; return tellEp(); }
+  if (t === 'run') { const cfg = a[0]; if (!fromHost || !okCfg(cfg)) return bad(t); epoch = a[1] | 0; playing = participant = true; spec = syncing = false; if (cfg.players.some(p => p.peer === me)) G.recv('run', [cfg]); else asWatcher(cfg); /* on the bench: watch from the start */ roster = G.players; return tellEp(); }
   if (!participant || !G.run) return;
   if (t === 'floor') { if (!fromHost || !int(a[0])) return bad(t); epoch = a[1] | 0; G.run.forceTheme = own(G.themes, a[2]) ? a[2] : null; G.run.loop = a[3] | 0; G.run.over = G.run.win = false; if (!G.players.length) G.players = roster; /* was back in the lobby when the host went deeper */ if (G.state !== 'play' && G.ui && G.ui.hideAll) G.ui.hideAll(); G.recv('floor', [a[0]]); G.run.forceTheme = null; return tellEp(); }
   if (!G.floor) return;
@@ -253,10 +330,10 @@ function runRpc(P, tid, args) {
   else { const pl = G.players.find(p => p.peer === P.peer); if (!pl || !guestMay(t, a, pl.id, P.peer)) return bad(t + ' from guest'); }
   if (t === 'strike' && killedSid.has(a[0].sid)) return; if (t === 'unstrike') { killedSid.add(a[0]); if (killedSid.size > 400) killedSid = new Set([...killedSid].slice(-200)); }
   if (t === 'edie') deadIds.add(a[0]);
-  N.stats.rpc[t] = (N.stats.rpc[t] || 0) + 1; G.recv(t, a);
+  N.stats.rpc[t] = (N.stats.rpc[t] || 0) + 1; if (spec && t === 'end') unpaid(() => G.recv(t, a)); else G.recv(t, a);
 }
 const bad = w => { N.stats.rejected++; if (!warned.has(w)) { warned.add(w); console.warn('[net] rejected', w); } };
-const tellEp = () => rel(C.EP, [epoch]);
+const tellEp = () => { if (!spec) rel(C.EP, [epoch]); };
 // ================= receiving =================
 function process(P, m, direct) { // m: [tid, args, to]
   const x = P.rx, t = m[0], a = m[1]; if (t === C.NOOP) return true;
@@ -266,6 +343,7 @@ function process(P, m, direct) { // m: [tid, args, to]
   if (typeof t === 'number' && t < BASE_T) {
     const c = clean(a, 60000); if (!Array.isArray(c)) return true;
     if (t === C.RSQ) { if (N.role === 'host' && c[0] === epoch && now() - (P.fullAt || -1e9) > 3000) { P.fullAt = now(); sendFull(P); } return true; }
+    if (t === C.JOIN) { if (fromHost && N.role === 'guest' && (!participant || spec)) onJoin(c); return true; }
     if (!fromHost || !participant || !G.floor && t !== C.LEFT) return true;
     if (t === C.SPAWN) { const [id, ti, X, Y, hp, mh, fl, r, el, sp, an] = c, type = eKeys[ti]; if (!type || deadIds.has(id) || !num(X) || !num(Y)) return true; const e = G.enemy(id) || mkEnemy(id, type, X, Y); if (!e._s.length) { e.hp = n0(hp); e.maxHp = n0(mh) || 1; e.flags = fl | 0; e.r = n0(r) || e.r; e.spawnT = n0(sp); e.anim = an | 0; } e._seen = now(); if (Array.isArray(el)) { const A = el.filter(k => own(G.affixes, k)); if (A.length) e.elite = A; } }
     else if (t === C.AUDIT) onAudit(c); else if (t === C.FULL) onFull(c); else if (t === C.LEFT) removePlayer(c[0]);
@@ -273,8 +351,8 @@ function process(P, m, direct) { // m: [tid, args, to]
   }
   runRpc(P, t, a); return true;
 }
-const held = P => P.peer !== hostPeer && P.rx.ep > epoch, stale = P => P.peer !== hostPeer && P.rx.ep < epoch;
-function drain(P, upto = 0) { const x = P.rx; while (true) { const q = x.pos + 1, m = x.buf.get(q); if (!m) { if (q <= upto) { x.pos = q; continue; } break; } const ctlm = typeof m[0] === 'number' && m[0] < BASE_T; if (!ctlm && !upto && held(P)) break; x.buf.delete(q); x.pos = q; if (ctlm || !stale(P) || rpcNames[m[0] - BASE_T] === 'relic') process(P, m); if (!tp) return; } if (x.cum < x.pos) x.cum = x.pos; while (x.buf.has(x.cum + 1)) x.cum++; }
+const held = P => P.peer !== hostPeer && (N.role === 'guest' && (!participant || syncing) || P.rx.ep > epoch), stale = P => P.peer !== hostPeer && P.rx.ep < epoch;
+function drain(P, upto = 0) { const x = P.rx; while (true) { const q = x.pos + 1, m = x.buf.get(q); if (!m) { if (q <= upto) { x.pos = q; continue; } break; } const ctlm = typeof m[0] === 'number' && m[0] < BASE_T; if (!ctlm && !upto && held(P)) break; x.buf.delete(q); x.pos = q; if (q <= x.skip) { if (m[0] === C.FRAG && Array.isArray(m[1])) x.frag = m[1][0] ? x.frag + m[1][1] : ''; continue; } if (ctlm || !stale(P) || rpcNames[m[0] - BASE_T] === 'relic') process(P, m); if (!tp) return; } if (x.cum < x.pos) x.cum = x.pos; while (x.buf.has(x.cum + 1)) x.cum++; }
 function onGame(P, k) {
   const x = P.rx, t = now(); if (!int(k.n) || !num(k.t) || !int(k.e) || !int(k.b)) return bad('packet'); if (x.seen.has(k.n) || k.n < x.n - 200) return; x.seen.add(k.n); if (x.seen.size > 400) x.seen = new Set([...x.seen].filter(n => n > x.n - 200)); const fresh = k.n > x.n; if (fresh) x.n = k.n; N.stats.rx++;
   const est = t - k.t; if (x.off == null || Math.abs(est - x.off) > 4000) x.off = est; else if (est < x.off) x.off += (est - x.off) * .4; else { x.off += (est - x.off) * .004; x.jit += (Math.min(200, est - x.off) - x.jit) * .05; }
@@ -283,7 +361,7 @@ function onGame(P, k) {
     for (const m of Q) { if (m.q <= was) continue; const hit = m.q <= P.ack || ackd.has(m.q); if (hit) { if (m.q > P.ack && !P.acks.has(m.q)) P.acks.add(m.q); if (m.at && m.at > P.newest) P.newest = m.at; if (m.sent === 1 && !m.rtt) { m.rtt = 1; P.rtt = P.rtt * .85 + G.clamp(t - m.at, 5, 1500) * .15; } } else if (m.sent && m.at + 35 < P.newest && !P.acks.has(m.q)) m.fast = true; } }
   if (k.b - 1 > x.cum) { drain(P, k.b - 1); if (!tp) return; }
   const same = k.e === epoch && participant && G.run && G.floor;
-  if (Array.isArray(k.m)) for (const m of k.m) { if (!Array.isArray(m) || !int(m[0]) || m[0] <= x.pos || m[0] > x.cum + 6000 || x.buf.has(m[0])) continue; const nm = typeof m[1] === 'number' ? rpcNames[m[1] - BASE_T] : m[1]; if (same && UNORD.has(nm)) { x.buf.set(m[0], [C.NOOP]); if (!m[3] || m[3] === me) runRpc(P, m[1], m[2]); if (!tp) return; } else x.buf.set(m[0], [m[1], m[2], m[3]]); }
+  if (Array.isArray(k.m)) for (const m of k.m) { if (!Array.isArray(m) || !int(m[0]) || m[0] <= x.pos || m[0] > x.cum + 6000 || x.buf.has(m[0])) continue; const nm = typeof m[1] === 'number' ? rpcNames[m[1] - BASE_T] : m[1]; if (same && UNORD.has(nm)) { x.buf.set(m[0], [C.NOOP]); if (m[0] > x.skip && (!m[3] || m[3] === me)) runRpc(P, m[1], m[2]); if (!tp) return; } else x.buf.set(m[0], [m[1], m[2], m[3]]); }
   drain(P); if (!tp) return; if (k.e !== epoch || !participant || !G.floor || !G.run) return;
   if (Array.isArray(k.u) && k.n > x.n - 12) for (const u of k.u.slice(0, 100)) if (Array.isArray(u) && UNREL.has(rpcNames[u[0] - BASE_T])) runRpc(P, u[0], u[1]);
   if (fresh) { if (Array.isArray(k.p)) for (const a of k.p.slice(0, 4)) readPlayer(P, k.t, a); if (str(k.w) && P.peer === hostPeer && N.role === 'guest' && k.w.length < 6000) readEnemies(P, k); }
@@ -304,24 +382,28 @@ function watch(t) {
 }
 // ================= lobby =================
 const nameOf = f => { const r = N.lobby && N.lobby.players.find(p => p.peer === f); return r ? r.name : 'A player'; };
-const SLOT_OF = L => { for (let i = 0; i < MAXP; i++) if (!L.some(r => r.slot === i)) return i; return -1; };
-const publicLobby = rows => { rows = rows.slice().sort((a, b) => a.slot - b.slot); N.lobby = { code: N.code, playing: !!inProgress(), players: rows.map(r => ({ peer: r.peer, id: r.slot + 1, slot: r.slot, name: r.name, cls: r.cls, ready: !!r.ready, isMe: r.peer === me, isHost: r.peer === hostPeer })) }; emit('lobby', N.lobby); };
-function sendLobby() { lastLob = now(); ctl({ k: 'l', v: ver, q: ++lobQ, g: inProgress() ? 1 : 0, p: lob.map(r => [r.peer, r.slot, r.name, r.cls, r.ready ? 1 : 0, r.rev]) }); }
-function lobbyChanged() { publicLobby(lob); sendLobby(); }
-function sendHello() { lastLob = now(); ctl({ k: 'j', v: ver, n: mine.name, c: mine.cls, r: mine.ready ? 1 : 0, m: mine.meta, q: myRev }); }
+const SLOT_OF = L => { for (let i = 0; i < SEATS; i++) if (!L.some(r => r.slot === i)) return i; return -1; };
+const publicLobby = rows => { rows = rows.slice().sort((a, b) => a.slot - b.slot); N.lobby = { code: N.code, playing: N.role === 'host' ? !!inProgress() : hostBusy, players: rows.map(r => ({ peer: r.peer, id: r.slot + 1, slot: r.slot, name: r.name, cls: r.cls, ready: !!r.ready, isMe: r.peer === me, isHost: r.peer === hostPeer, spectating: N.role === 'host' ? rowSpec(r) : !!r.spectating })) }; emit('lobby', N.lobby); };
+/** between runs the bench moves up into free seats */
+function promote() { if (inProgress()) return; for (const r of lob.slice().sort((a, b) => a.slot - b.slot)) { const s = SLOT_OF(lob); if (r.slot >= MAXP && s >= 0 && s < MAXP) { r.slot = s; const P = peers.get(r.peer); if (P) P.slot = s; } } }
+function sendLobby() { lastLob = now(); promote(); for (const r of lob) { const P = peers.get(r.peer); if (P) P.spec = rowSpec(r); } ctl({ k: 'l', v: ver, q: ++lobQ, g: inProgress() ? 1 : 0, p: lob.map(r => [r.peer, r.slot, r.name, r.cls, r.ready ? 1 : 0, r.rev, rowSpec(r) ? 1 : 0]) }); }
+function lobbyChanged() { promote(); publicLobby(lob); sendLobby(); }
+let ackRev = 0; // newest of my changes the host has: the bulky meta is only sent with news
+function sendHello() { lastLob = now(); ctl({ k: 'j', v: ver, n: mine.name, c: mine.cls, r: mine.ready ? 1 : 0, m: ackRev < myRev ? mine.meta : undefined, q: myRev }); }
 const okCls = c => str(c) && own(G.classes, c) ? c : null;
 function onHello(o) {
   let r = lob.find(q => q.peer === o.f); const no = y => ctl({ k: 'x', to: o.f, y });
+  if (kicked.has(o.f)) return ctl({ k: 'k', to: o.f }); // an old hello was still on its way
   if (o.v !== ver) return no('Different game version. Both players should reload the page.');
-  if (!r) { if (inProgress()) return no('That game is already in progress.'); if (lob.length >= MAXP) return no('That game is full (4 players).'); r = { peer: o.f, slot: SLOT_OF(lob), rev: -1 }; const P = newPeer(o.f, r.slot); peers.set(o.f, P); lob.push(r); }
-  if (num(o.q) && o.q > r.rev) { const fresh = r.rev < 0; r.rev = o.q; let nm = text(o.n, 16) || 'Player ' + (r.slot + 1); r.name = nm; r.cls = okCls(o.c); r.ready = !!o.r; const m = isO(o.m) ? clean(o.m, 60) : {}; r.meta = JSON.stringify(m).length < 2500 ? m : {}; lobbyChanged(); if (fresh) status(r.name + ' joined'); } else if (!playing) sendLobby();
+  if (!r) { if (inProgress() ? lob.filter(rowSpec).length >= MAXW || lob.length >= SEATS : lob.length >= SEATS) return no('That game is full (4 players and 4 spectators).'); r = { peer: o.f, slot: SLOT_OF(lob), rev: -1 }; const P = newPeer(o.f, r.slot); peers.set(o.f, P); lob.push(r); }
+  if (num(o.q) && o.q > r.rev) { const fresh = r.rev < 0; r.rev = o.q; let nm = text(o.n, 16) || 'Player ' + (r.slot + 1); r.name = nm; r.cls = okCls(o.c); r.ready = !!o.r; r.meta = okMeta(isO(o.m) ? clean(o.m, 60) : {}); lobbyChanged(); if (fresh) status(r.name + (rowSpec(r) ? ' is watching' : ' joined')); } else if (!playing) sendLobby();
 }
 function onLobby(o) {
   if (N.role !== 'guest' || !num(o.q) || !Array.isArray(o.p)) return; if (hostPeer && o.f !== hostPeer) return;
   if (o.v !== ver) { if (joinWait) joinWait.no(Error('Different game version. Both players should reload the page.')); return; }
-  if (o.q <= lobSeen) return; const rows = o.p.filter(r => Array.isArray(r) && str(r[0]) && r[0].length <= 12 && int(r[1]) && r[1] >= 0 && r[1] < MAXP).slice(0, MAXP).map(r => ({ peer: r[0], slot: r[1], name: text(r[2], 16) || 'Player', cls: okCls(r[3]), ready: !!r[4], rev: r[5] })); const inIt = rows.find(r => r.peer === me);
+  if (o.q <= lobSeen) return; const rows = o.p.filter(r => Array.isArray(r) && str(r[0]) && r[0].length <= 12 && int(r[1]) && r[1] >= 0 && r[1] < SEATS).slice(0, SEATS).map(r => ({ peer: r[0], slot: r[1], name: text(r[2], 16) || 'Player', cls: okCls(r[3]), ready: !!r[4], rev: r[5], spectating: !!r[6] })); const inIt = rows.find(r => r.peer === me);
   if (!hostPeer) { if (!inIt) { if (now() - lastLob > 300) sendHello(); return; } if (!rows.some(r => r.peer === o.f)) return; hostPeer = o.f; } lobSeen = o.q; if (!inIt) return closed('You were disconnected from the game.');
-  N.slot = inIt.slot; for (const r of rows) if (r.peer !== me && !peers.has(r.peer)) { const P = newPeer(r.peer, r.slot); peers.set(r.peer, P); } for (const f of [...peers.keys()]) if (!rows.some(r => r.peer === f)) peers.delete(f);
+  hostBusy = !!o.g; ackRev = num(inIt.rev) ? inIt.rev : 0; N.slot = inIt.slot; for (const r of rows) if (r.peer !== me && !peers.has(r.peer)) { const P = newPeer(r.peer, r.slot); peers.set(r.peer, P); } for (const f of [...peers.keys()]) { const r = rows.find(r => r.peer === f); if (r) peers.get(f).spec = r.spectating; else peers.delete(f); }
   if (inIt.rev < myRev && now() - lastLob > 250) sendHello(); // host missed my last change; keep showing my own choice meanwhile
   if (inIt.rev < myRev) { inIt.name = mine.name; inIt.cls = mine.cls; inIt.ready = mine.ready; } const sig = JSON.stringify([rows, o.g]); if (sig !== N._sig) { N._sig = sig; publicLobby(rows); } if (joinWait) joinWait.ok();
 }
@@ -331,20 +413,25 @@ function removePlayer(id) {
   const p = G.player(id); if (!p || p.local) return; p.dead = true; p.downed = false; p.hp = 0; G.fx('ghost', p.x, p.y, { p }); G.players = G.players.filter(q => q !== p); G.minions = G.minions.filter(m => m.pid !== id); G.emit('playerLeft', p);
   if (N.role === 'host' && G.run && !G.run.over && G.players.length && !G.alive().length) setTimeout(() => { if (G.run && !G.run.over && !G.alive().length) G.endRun(false); }, 1600);
 }
-function shut() { if (tp) tp.close(); tp = null; stopTimer(); joinWait = null; const was = N.role; N.role = null; N.myPeer = me = 'local'; N.lobby = null; N.code = null; N._sig = null; N.slot = 0; reset(); return was; }
-function closed(why) { if (joinWait) return joinWait.no(Error(why)); const run = participant && G.run; shut(); if (run) { G.state = 'menu'; if (G.run) G.run.over = true; } status(why); emit('closed', why); }
+function shut() { ackRev = 0; if (tp) tp.close(); tp = null; stopTimer(); joinWait = null; const was = N.role; N.role = null; N.myPeer = me = 'local'; N.lobby = null; N.code = null; N._sig = null; N.slot = 0; reset(); return was; }
+function closed(why) { if (joinWait) return joinWait.no(Error(why)); const run = participant && G.run, wasSpec = spec; shut(); if (run) { G.state = 'menu'; if (G.run) G.run.over = true; } status(why); if (wasSpec) unpaid(() => emit('closed', why)); else emit('closed', why); }
 // ================= public object =================
 const N = G.net = {
   role: null, myPeer: 'local', lobby: null, code: null, slot: 0, status: '', stats: { tx: 0, rx: 0, bytes: 0, maxPacket: 0, resent: 0, resync: 0, mismatch: 0, rejected: 0, rpc: {} },
   // --- core routing ---
+  /** true while the run on this screen is one I only watch */
+  get spectating() { return spec && participant && !syncing && !!G.run && !!G.floor; },
+  spectate: { get target() { return N.spectating ? watchId : 0; }, next: () => hop(1), prev: () => hop(-1) },
   broadcast(t, a) {
-    if (!tp || !N.role) return;
+    if (!tp || !N.role || spec) return; // spectators never touch the game (every machine would refuse it anyway: they have no player)
+    if (N.role === 'host' && t === 'floor') floorPre = { up: (G.run.usedPuzzles || []).slice(), themes: (G.run.themes || []).slice(), th: G.run.forceTheme || null }; // what generateFloor is about to read
+    if (N.role === 'host' && t === 'run') { seats = new Set(a[0].players.map(p => p.peer)); for (const P of peers.values()) { P.joined = true; P.lost = false; } }
     if (N.role === 'host' && (t === 'run' || t === 'floor')) { flushOld(); epoch++; killedSid.clear(); if (t === 'run') { playing = participant = true; return rel(rpcIdx.get('run'), [a[0], epoch]); } return rel(rpcIdx.get('floor'), [a[0], epoch, G.run.forceTheme || null, G.run.loop]); }
     if (N.role === 'guest' && !own(GUESTV, t) && !(G.rpc[t] && G.rpc[t].guest)) return G.err('net', Error('guest cast host-only rpc "' + t + '" (set G.rpc[...].guest to allow)')); game(t, a, 0);
   },
-  sendHost(t, a) { if (N.role === 'guest' && hostPeer) game(t, a, hostPeer); },
-  sendPeer(peer, t, a) { if (peer === me) return G.recv(t, a); if (peers.has(peer)) game(t, a, peer); },
-  tick(el) { lastTick = lastSim = now(); if (!N.role) return; interpolate(el); pumpNet(); },
+  sendHost(t, a) { if (!spec && N.role === 'guest' && hostPeer) game(t, a, hostPeer); },
+  sendPeer(peer, t, a) { if (peer === me) return G.recv(t, a); if (!spec && peers.has(peer)) game(t, a, peer); },
+  tick(el) { lastTick = lastSim = now(); if (!N.role) return; interpolate(el); pumpNet(); stepWatch(); },
   // --- UI ---
   setPublicIP(ip) {
     if (N.role !== 'host' || !JoinCode.isPublic(ip)) return false;
@@ -359,22 +446,26 @@ const N = G.net = {
     return lobby;
   },
   setMe(o = {}) {
-    if (o.name != null) mine.name = text(o.name, 16) || 'Player'; if (o.cls !== undefined) mine.cls = okCls(o.cls); if (o.ready != null) mine.ready = !!o.ready; if (isO(o.meta)) { try { const m = JSON.parse(JSON.stringify(o.meta)); if (JSON.stringify(m).length < 2500) mine.meta = m; else G.err('net', Error('meta too large')); } catch (e) { G.err('net', e); } }
+    if (o.name != null) mine.name = text(o.name, 16) || 'Player'; if (o.cls !== undefined) mine.cls = okCls(o.cls); if (o.ready != null) mine.ready = !!o.ready; if (isO(o.meta)) { try { mine.meta = okMeta(JSON.parse(JSON.stringify(o.meta))); } catch (e) { G.err('net', e); } }
     myRev++; if (N.role === 'host' && lob.length) { Object.assign(lob[0], { name: mine.name, cls: mine.cls, ready: mine.ready, meta: mine.meta }); lobbyChanged(); }
     else if (N.role === 'guest' && tp && N.lobby) { const r = N.lobby.players.find(p => p.isMe); if (r) { r.name = mine.name; r.cls = mine.cls; r.ready = mine.ready; N._sig = null; emit('lobby', N.lobby); } if (tokens > 4) sendHello(); }
   },
   start({ seed, diff = 1, ...more } = {}) {
-    if (N.role !== 'host') return false; const ids = Object.keys(G.classes); if (seed == null) seed = Math.random() * 4294967296 >>> 0;
-    const players = lob.slice().sort((a, b) => a.slot - b.slot).map(r => ({ id: r.slot + 1, peer: r.peer, slot: r.slot, name: r.name, cls: r.cls || ids[r.slot % ids.length], meta: r.meta || {} })); G.startRun({ ...more, seed, diff, players }); lobbyChanged(); return true;
+    if (N.role !== 'host') return false; if (G.run) G.run.over = true; promote(); const ids = Object.keys(G.classes); if (seed == null) seed = Math.random() * 4294967296 >>> 0;
+    const players = lob.filter(r => r.slot < MAXP).sort((a, b) => a.slot - b.slot).map(r => ({ id: r.slot + 1, peer: r.peer, slot: r.slot, name: r.name, cls: r.cls || ids[r.slot % ids.length], meta: okMeta(r.meta) })); G.startRun({ ...more, seed, diff, players }); lobbyChanged(); return true;
   },
+  /** host: send somebody home, in the lobby or mid-run. The server closes their connection and keeps them out until this party ends. */
+  kick(peer) { if (N.role !== 'host' || peer === me || !lob.some(r => r.peer === peer)) return false; kicked.add(peer); ctl({ k: 'k', to: peer }); dropPeer(peer, 'was sent home'); return true; },
   leave() { if (joinWait) return joinWait.no(Error('Cancelled.')); if (!N.role) return; const g = N.role === 'guest' && participant && G.run; if (tp) for (let i = 0; i < 2; i++) ctl({ k: 'b' }); if (N.role === 'host' && G.run) G.players = G.players.filter(p => p.local); shut(); if (g) { G.state = 'menu'; G.run.over = true; } },
   /** diagnostics */
   info() { return { role: N.role, epoch, queue: Q.length, peers: [...peers.values()].map(p => ({ peer: p.peer, rtt: Math.round(p.rtt), jit: Math.round(p.rx.jit), silent: Math.round(now() - p.heard) })), ...N.stats }; },
 };
 // ids made on different machines never collide
 const newId = G.newId; G.newId = () => N.role === 'guest' ? (N.slot + 1) * 1e9 + newId() : newId();
-G.on('spawn', e => { if (N.role === 'host' && playing) rel(C.SPAWN, [e.id, eIdx.get(e.type), r2(e.x), r2(e.y), e.hp, e.maxHp, e.flags, e.r, e.elite || 0, r2(e.spawnT), e.anim]); });
-G.on('floor', () => { deadIds.clear(); needResync = badResync = 0; for (const p of G.players) { p._s = null; p._dm = 0; p.net = p.net || {}; } });
+const spawnMsg = e => [e.id, eIdx.get(e.type), r2(e.x), r2(e.y), e.hp, e.maxHp, e.flags, e.r, e.elite || 0, r2(e.spawnT), e.anim];
+G.on('spawn', e => { if (N.role === 'host' && playing) rel(C.SPAWN, spawnMsg(e)); });
+G.on('runEnd', () => { if (N.role === 'host') lobbyChanged(); });
+G.on('floor', () => { deadIds.clear(); needResync = badResync = 0; for (const p of G.players) { p._s = null; p._dm = 0; p.net = p.net || {}; } if (N.role === 'host') lobbyChanged(); });
 G.on('runStart', () => { for (const p of G.players) p.net = p.net || {}; });
 // ================= keep going when the tab is hidden (requestAnimationFrame stops) =================
 let worker = null, iv = 0, pumping = false; const still = p => { const I = p.input; I.mx = I.my = 0; I.fire = I.a1 = I.a2 = I.ult = I.dash = I.use = false; };

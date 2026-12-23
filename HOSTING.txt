@@ -6,9 +6,19 @@ Emberdeep | Public join codes
    the code blank and choose Host. Keep the game tab and terminal open.
 3. Share the seven-character public join code. Friends open their copy of
    the game, choose Online co-op, enter that code and choose Join.
-4. Guests pick a hero and select Ready. The host selects Descend. Join
-   before the run starts. Leaving as host closes the party. Press Ctrl+C
-   to stop the server.
+4. Guests pick a hero and select Ready. The host selects Descend.
+   Leaving as host closes the party. Press Ctrl+C to stop the server.
+
+Joining during a run
+Whoever joins while a run is on watches it, and plays from the next run on.
+That includes players who lost their connection and come back. A party has
+room for four players and four spectators.
+
+Sending someone home
+The host can remove a player or spectator in the lobby or during a run. They
+cannot come back until the host closes the party. The server recognises their
+browser, not the person: someone who clears their browser data or switches
+browser can join again if they still have the code.
 
 How it works
 Every connection uses TCP port 5000. The code encodes the public IPv4 in

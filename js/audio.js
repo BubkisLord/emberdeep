@@ -98,7 +98,7 @@ function buf(n) { if (cache[n]) return cache[n]; const d = synth(X[n][3]()), b =
 G.sfxNames = Object.keys(X); G.audioTest = { synth, X };
 let voices = 0;
 G.sfx = (name, x, y, rate) => {
-  name = alias[name] || name; const d = X[name]; if (!d || !ac || ac.state !== 'running' || !(G.settings.sfx > 0)) return; const t = ac.currentTime; if (last[name] && t - last[name] < d[1]) return; if (voices > 26 && d[0] < .5) return;
+  if (name && name[0] === '~') return sing(name, x, y); name = alias[name] || name; const d = X[name]; if (!d || !ac || ac.state !== 'running' || !(G.settings.sfx > 0)) return; const t = ac.currentTime; if (last[name] && t - last[name] < d[1]) return; if (voices > 26 && d[0] < .5) return;
   let v = d[0], pan = 0; if (x != null && y != null && G.state !== 'menu') { const dx = x - G.cam.x, dy = y - G.cam.y, D = Math.hypot(dx, dy), R = Math.max(G.view.w, G.view.h) * .5; v *= D < R ? 1 - .35 * D / R : Math.max(0, .65 * (1 - (D - R) / 220)); pan = cl(dx / 260, -.75, .75); if (v < .02) return; }
   last[name] = t; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf(name); s.playbackRate.value = (rate || 1) * (1 + (Math.random() * 2 - 1) * d[2]); g.gain.value = v; s.connect(g); if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(sfxG); } else g.connect(sfxG); voices++; s.onended = () => { voices--; g.disconnect(); }; s.start();
 };
@@ -146,7 +146,7 @@ const KIT = {
 };
 const ARP = { sparse: '0...2.....1...3.', drip: '..0.....3..1....', roll: '0.2.1.2.0.3.1.2.', machine: '0010200100102030', bubble: '0..12..3..21..0.', waltz: '0.1.2.0.2.1.', fall: '3.2.1.0.3.2.1.0.', up: '0123012301230123', gallop: '0.011.022.011.02', orbit: '0..1..2..3..2..1', chant: '0.......1.......', cascade: '3210321043213210', ember: '0..1..2...3..2..', boss: '0120313201203132' };
 const PROG = { minor: [[0, 5, 2, 6], [0, 3, 5, 4], [0, 6, 5, 4]], dorian: [[0, 3, 0, 6], [0, 2, 3, 6]], phrygian: [[0, 1, 0, 6], [0, 1, 2, 1]], harmonic: [[0, 3, 4, 0], [0, 5, 3, 4], [0, 4, 5, 4]], lydian: [[0, 1, 0, 4], [0, 1, 5, 4]], major: [[0, 4, 5, 3], [0, 3, 1, 4]], wholetone: [[0, 2, 1, 3], [0, 1, 3, 2]] };
-let cur = null, want = null, theme = null, inten = 0, waves = {};
+let cur = null, want = null, theme = null, inten = 0, waves = {}, sungAt = -99;
 function wave(n) { if (waves[n]) return waves[n]; const N = 24, re = new Float32Array(N), im = new Float32Array(N), du = { p12: .125, p25: .25, p50: .5, reed: .18 }[n]; if (n === 'organ') [1, .7, .45, .3, 0, .22, 0, .18].forEach((v, i) => im[i + 1] = v * .6); else if (n === 'box') { im[1] = 1; im[3] = .28; im[4] = .22; im[9] = .08; } else for (let k = 1; k < N; k++) { im[k] = 2 / (k * Math.PI) * Math.sin(Math.PI * k * du) * .9; } return waves[n] = ac.createPeriodicWave(re, im, { disableNormalization: true }); }
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 function tone(out, w, m, t, len, v, send) {
@@ -188,13 +188,63 @@ function step(c, i, t, combat) {
   const bp = p.bass[2]; if (bp[s % bp.length] === 'x') { const o = s % 8 === 6 || (b8 === 7 && s > steps - 5) ? 12 : 0; tone(B, p.bass[0], deg(c, ch) - 12 + o, t, st * (bp.length > 12 && p.bass[2].split('x').length > 7 ? 1.3 : 3), p.bass[1]); }
   const ap = ARP[p.arp[3]], q = ap[s % ap.length]; if (q !== '.' && (combat || p.arp[3] !== 'machine' || s % 2 === 0)) { const d = [0, 2, 4, 7, 9][+q]; tone(B, p.arp[0], deg(c, ch + d) + 12 * p.arp[2], t, st * 2.2, p.arp[1] * (s % 4 ? .75 : 1), p.echo); }
   for (const k in c.kit) { const up = k !== k.toLowerCase(); if (!up && !combat) continue; const pt = c.kit[k]; if (pt[s % pt.length] === 'x') drum(up ? B : K, k.toLowerCase(), t, (up ? .55 : 1) * (s % 4 ? .75 : 1), c.mech); } if (combat && b8 === 7 && s >= steps - 4) drum(K, s % 2 ? 's' : 't', t, .7);
-  const rest = !combat && !p.full ? (bar >> 2) % 2 === 1 : sec === 'A' && (bar >> 3) % 8 === 0 && b8 < 4 && c.boss; if (!rest) { const m = c.mel[sec][(bar >> 1) % 4], ps = s + (bar % 2) * steps; for (let k = 0; k < m.length; k++) if (m[k][0] === ps) { const nx = k + 1 < m.length ? m[k + 1][0] : steps * 2; let d = m[k][1]; if (ps % 4 === 0 && c.nb > 6 && (d % 2 + 2) % 2) d--; tone(B, p.lead[0], deg(c, ch + d) + 12 * p.lead[2], t, st * Math.min(nx - ps, p.lead[3] * 1.6) * .95, p.lead[1] * (combat ? 1 : .72), p.echo); } }
+  const rest = !combat && !p.full ? (bar >> 2) % 2 === 1 : sec === 'A' && (bar >> 3) % 8 === 0 && b8 < 4 && c.boss; if (!rest) { const m = c.mel[sec][(bar >> 1) % 4], ps = s + (bar % 2) * steps; for (let k = 0; k < m.length; k++) if (m[k][0] === ps) { const nx = k + 1 < m.length ? m[k + 1][0] : steps * 2; let d = m[k][1]; if (ps % 4 === 0 && c.nb > 6 && (d % 2 + 2) % 2) d--; tone(B, p.lead[0], deg(c, ch + d) + 12 * p.lead[2], t, st * Math.min(nx - ps, p.lead[3] * 1.6) * .95, p.lead[1] * (combat ? 1 : .72) * (t - sungAt < 2.5 ? .3 : 1), p.echo); } }
 }
 /** theme id | 'menu' | 'boss' | 'victory' | 'gameover' | null */
 G.music = name => { if (name === want) return; want = name; if (name && G.themes[name]) theme = name; if (ac) play(name); };
 G.musicIntensity = v => { inten = v; };
 G.on('floor', f => { inten = 0; G.music(f.theme.id); }); G.on('roomLock', () => { inten = 1; }); G.on('roomClear', () => { inten = 0; });
 G.on('bossStart', () => setTimeout(() => { if (!(G.story && G.story.holding())) G.music('boss'); }, 0)); G.on('kill', k => { if (k.boss && want === 'boss' && !G.enemyList.some(e => e.id !== k.id && (G.enemies[e.type] || {}).boss && !e.dead)) { inten = 0; G.music(theme); } }); G.on('runEnd', w => G.music(w ? 'victory' : null));
+// ---------- the musical clock: one beat grid shared by the soundtrack and anything that wants to play along ----------
+// With music audible it reads the scheduler; otherwise it runs on game time over the same (silent) composition, so key, chords and tempo never change.
+const silent = {}, comp = () => { if (cur) return cur; const n = want && (G.themes[want] || P[want] || want === 'boss') ? want : theme || Object.keys(G.themes)[0], k = n + '|' + theme; return silent[k] || (silent[k] = compose(n)); };
+const mod = (a, n) => ((a % n) + n) % n, chordAt = (c, bar) => { const b = mod(bar, 64); return (c.form[(b >> 3) % 4] === 'A' ? c.A : c.B)[(b >> 1) % 4]; };
+G.clock = {
+  live: () => !!(cur && ac && ac.state === 'running' && G.settings.music > 0),
+  /** {beat: position in beats as heard, bpm, bar: beats per bar, live} */
+  get() { const c = comp(), on = G.clock.live(), t = on ? ac.currentTime - (ac.outputLatency || 0) : G.time; return { beat: (on ? (t - c.t) / c.st + c.i : t / c.st) / 4, bpm: c.bpm, bar: c.steps / 4, live: on, name: c.name }; },
+};
+/** seconds until the next sixteenth, when it is close enough to wait for (so a slightly early note still lands dead on the grid) */
+const snap = () => { if (!G.clock.live()) return 0; const c = cur, q = (ac.currentTime - c.t) / c.st, w = (Math.ceil(q) - q) * c.st; return w < .07 ? w : 0; };
+/** one 4-bar phrase, as scale degrees. Every 4th note is a goal (a chord tone); the three before it are the pickup that walks into it. bars: motif · motif moved · answer · cadence */
+const FILL = {
+  walk: (a, b) => [1, 2, 3].map(i => a + Math.round((b - a) * i / 4)), arp: (a, b) => [a + 2, a + 4, b > a ? b - 2 : b + 2], turn: (a, b) => [a + 1, a, b + (b > a ? -1 : 1)],
+  reach: (a, b) => [a + 1, a + 2, b + 1], lean: (a, b) => [a, b + 1, b - 1], fall: (a, b) => [b + 3, b + 2, b + 1],
+}, tunes = {};
+function phrase(c, sub, ph, every) {
+  const seed = (G.run ? G.run.seed : '') + ':tune:' + c.name + (c.boss ? theme : ''), key = [seed, sub, ph, every].join('|'); if (tunes[key]) return tunes[key]; if (Object.keys(tunes).length > 60) for (const k in tunes) delete tunes[k];
+  const R0 = G.rng(seed), bar = c.steps / 4 * sub, N = bar * 4, NG = Math.ceil(N / every) + 1, form = mod(ph, 4), mot = () => ({ g: Array.from({ length: 4 }, () => R0.pick([0, 2, 4, 2, 5])), f: Array.from({ length: 4 }, () => R0.pick(Object.keys(FILL))), up: R0.pick([1, 2, -1]) }), A = mot(), B = mot(), M = form === 2 ? B : A, V = G.rng(seed + ph);
+  const tones = b => { const h = chordAt(c, ph * 4 + b), L = []; for (let o = -2; o <= 2; o++) for (const q of [0, 2, 4]) L.push(h + q + o * c.nb); return { h, L: L.filter(d => d >= -3 && d <= 8) }; }, near = (L, d, not) => L.filter(x => x !== not).reduce((b, x) => Math.abs(x - d) < Math.abs(b - d) ? x : b, 99);
+  const goals = []; for (let k = 0; k < NG; k++) { const b = Math.min(3, Math.floor(k * every / bar)), j = Math.floor((k * every % bar) / every), T = tones(b), last = k >= NG - 2; let want = M.g[j % 4] + [0, M.up, 3, 1][b]; if (b === 2) want = 6 - want + 1; if (last) want = mod(T.h + (form % 2 ? 0 : 2), c.nb); goals.push(near(T.L, G.clamp(want, -2, 7), goals[k - 1])); }
+  const d = [], out = []; for (let k = 0; k < NG - 1; k++) { const b = Math.min(3, Math.floor(k * every / bar)), j = k % Math.max(1, Math.round(bar / every)), nm = b === 3 ? 'walk' : (form === 1 || form === 3) && b === 1 && V.chance(.5) ? V.pick(Object.keys(FILL)) : M.f[(b === 2 ? 2 : 0) + j % 2], F = FILL[nm](goals[k], goals[k + 1]); d.push(goals[k]); for (let i = 0; i < every - 1; i++) { let q = F[(i + 3 - (every - 1)) % 3] ?? goals[k]; const pv = d[d.length - 1]; q = pv + G.clamp(q - pv, -4, 4); if (q === pv) q += goals[k + 1] >= q ? 1 : -1; d.push(G.clamp(q, -4, 9)); } }
+  for (let i = 0; i < N; i++) out.push({ d: d[i], ch: chordAt(c, ph * 4 + Math.floor(i / bar)) }); return tunes[key] = out;
+}
+const oct = c => c.root < 46 ? 24 : 12, fold = m => { while (m > 81) m -= 12; return m; };
+/** the note at a slot of the grid (sub slots per beat). every: 4 = every 4th note is the heavy one. returns {heavy, sfx(rich 0..2)} */
+G.tune = (sub, slot, every = 4) => {
+  const c = comp(), N = c.steps * sub, L = phrase(c, sub, Math.floor(slot / N), every), n = L[mod(slot, N)], heavy = mod(slot, N) % every === 0, m = d => fold(deg(c, d) + oct(c));
+  return { heavy, midi: m(n.d), sfx: rich => heavy ? '~c,' + [m(n.d), m(n.ch) - 12, m(n.ch + 2) - 12, m(n.ch + 4) - 12, ...(rich > 1 ? [m(n.ch + 6) - 12] : [])].join() : (mod(slot, 2) ? '~g,' : '~m,') + [m(n.d), ...(rich > 0 ? [m(n.d - 2)] : [])].join() };
+};
+/** a sound in the key of the moment. kind: 'a' arpeggio, 's' glide up, 'h' tiny echo, 'x' sour cluster, 'e' full cadence */
+G.inKey = (kind, i = 0) => { const c = comp(), h = chordAt(c, Math.floor(G.clock.get().beat / (c.steps / 4))), m = d => fold(deg(c, d) + oct(c)); return '~' + kind + ',' + ({ a: [h - c.nb, h, h + 2, h + 4], s: [h, h + 1, h + 2, h + 4], h: [m(h + [4, 2, 7, 4, 2][i % 5]) - 0], x: [-c.nb, 1 - c.nb, 3 - c.nb], e: [3, 5, 4, 6, 0, 2, 4, c.nb] }[kind].map(d => kind === 'h' ? d : m(d))).join(); };
+let songG = null, songV = 0, hopT = [];
+function songBus() { songG = ac.createGain(); songG.gain.value = .8; songG.connect(sfxG); const wet = ac.createGain(), lp = ac.createBiquadFilter(); wet.gain.value = .3; lp.type = 'lowpass'; lp.frequency.value = 1500; for (const [d, f] of [[.083, .42], [.127, .4], [.191, .36]]) { const dl = ac.createDelay(.5), fb = ac.createGain(); dl.delayTime.value = d; fb.gain.value = f; songG.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(lp); } lp.connect(wet); wet.connect(sfxG); }
+/** a mellow voice: triangle with a breath of glass an octave up, low-passed. never more than 14 at once */
+function note(m, t, v, len, bend) {
+  if (songV >= 14) return; const f = hz(m), o = ac.createOscillator(), o2 = ac.createOscillator(), g2 = ac.createGain(), lp = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'triangle'; o2.type = 'sine'; o.frequency.setValueAtTime(f, t); o2.frequency.setValueAtTime(f * 2.003, t); if (bend) o.frequency.exponentialRampToValueAtTime(f * bend, t + len); g2.gain.setValueAtTime(.22, t); g2.gain.exponentialRampToValueAtTime(.01, t + len * .4);
+  lp.type = 'lowpass'; lp.Q.value = .3; lp.frequency.setValueAtTime(Math.min(2600, f * 3.2), t); lp.frequency.exponentialRampToValueAtTime(Math.min(1300, f * 1.6), t + len * .6); v *= Math.min(1, Math.pow(440 / f, .35)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0006, t + len);
+  o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(songG); o.start(t); o2.start(t); o.stop(t + len + .02); o2.stop(t + len + .02); songV++; o.onended = () => { songV--; g.disconnect(); };
+}
+/** '~kind,midi,midi…' (safe to send over the network as an ordinary sfx name). G.songQuiet = true while playing someone else's */
+function sing(name, x, y) {
+  if (!ac || ac.state !== 'running' || !(G.settings.sfx > 0)) return; if (!songG) songBus(); const k = name[1], M = name.slice(3).split(',').map(Number).filter(m => m > 24 && m < 96).slice(0, 8); let v = G.songQuiet ? .38 : 1; if (!M.length) return; if (x != null) { const D = Math.hypot(x - G.cam.x, y - G.cam.y); v *= G.clamp(1.25 - D / 400, 0, 1); if (v < .05) return; }
+  const now = ac.currentTime; if (k === 'h') { hopT = hopT.filter(t => now - t < .16); if (hopT.length > 1) return; hopT.push(now); } else if (!G.songQuiet) sungAt = now; const t = now + ('mgc'.includes(k) ? snap() : 0);
+  if (k === 'c') M.forEach((m, i) => note(m, t + i * .006, (i ? .075 : .15) * v, i ? 1.25 : 1)); else if (k === 'm' || k === 'g') M.forEach((m, i) => note(m, t, (k === 'm' ? .15 : .11) * (i ? .5 : 1) * v, k === 'm' ? .62 : .46)); else if (k === 'h') note(M[0], now, .045 * v, .4);
+  else if (k === 's') M.forEach((m, i) => note(m, now + i * .05, .05 * v, .4)); else if (k === 'x') M.forEach(m => note(m, now, .13 * v, .8, .94)); else if (k === 'e') M.forEach((m, i) => note(m, now + (i < 2 ? 0 : i < 4 ? .16 : .34 + (i - 4) * .05), .1 * v, i < 4 ? .4 : 1.8)); else M.forEach((m, i) => note(m, now + i * .075, .1 * v, 1.2));
+}
+{ const os = G.rpc.sfx; G.rpc.sfx = (n, x, y) => { const s = typeof n === 'string' && n[0] === '~'; if (s) G.songQuiet = true; os(n, x, y); if (s) G.songQuiet = false; }; } // songs sent as rpc always come from another machine
+/** offline check of a stretch of melody: returns {data, notes} */
+G.songRender = async (names, dt = .3) => { const sv = [ac, sfxG, songG, songV]; const o = new OfflineAudioContext(1, SR * (names.length * dt + 1.5), SR); ac = o; sfxG = o.createGain(); sfxG.connect(o.destination); songBus(); names.forEach((n, i) => { songV = 0; const k = n[1], M = n.slice(3).split(',').map(Number); M.forEach((m, j) => note(m, .05 + i * dt, k === 'c' ? j ? .075 : .15 : .13 * (j ? .5 : 1), k === 'c' ? 1.2 : .6)); }); const b = await o.startRendering();[ac, sfxG, songG, songV] = sv; return b.getChannelData(0); };
 G.audioDbg = () => ({ state: ac && ac.state, want, bar: cur && cur.i, inten, voices });
 // offline check: render `sec` seconds of a track, returns Float32Array (used in tests)
 G.audioRender = async (name, sec = 8, hot = 1) => { const sv = [ac, cur, waves, echoIn, echo, noiseBuf, musG, theme]; const o = new OfflineAudioContext(1, SR * sec, SR); ac = o; waves = {}; noiseBuf = o.createBuffer(1, SR, SR); noiseBuf.getChannelData(0).set(Float32Array.from({ length: SR }, () => Math.random() * 2 - 1)); musG = o.createGain(); musG.connect(o.destination); if (G.themes[name]) theme = name; const c = compose(name); c.out = musG; c.send = o.createGain(); c.send.gain.value = 0; c.send.connect(musG); c.base = musG; c.cb = musG; cur = c; let n = 0; for (let i = 0, t = .05; t < sec - .3; i++, t += c.st) { step(c, i, t, hot); n++; } const b = await o.startRendering();[ac, cur, waves, echoIn, echo, noiseBuf, musG, theme] = sv; return { data: b.getChannelData(0), bpm: c.bpm, root: c.root, steps: n }; };
