@@ -19,7 +19,8 @@ Between runs everybody is in the tavern: walk about, talk to Nan at the bar and 
 | `js/lore.js`, `talk.js`, `story.js`, `finale.js` | story (spoilers) |
 | `js/tavern.js` | the tavern between runs: the room, who is in it, walking and talking |
 | `js/net.js`, `join-code.js`, `server.cjs`, `server/` | online play |
-| `js/ui.js`, `input.js`, `font.js`, `audio.js`, `css/` | interface, controls, sound |
+| `js/scores.js`, `music.js` | the soundtrack: written tunes, and the live band that times them to the attacks |
+| `js/ui.js`, `input.js`, `font.js`, `audio.js`, `css/` | interface, controls, sound effects |
 | `tools/` | headless test tools (need Playwright and Chrome) |
 
 `DESIGN.md`, `BOSSES.md` and `V2.md` describe the engine contract and design rules.

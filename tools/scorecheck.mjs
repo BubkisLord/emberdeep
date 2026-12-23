@@ -1,0 +1,13 @@
+// node tools/scorecheck.mjs — every score parses, every section fills whole bars, every instrument exists, tunes agree with their chords.
+import fs from 'fs'; import vm from 'vm'; import path from 'path';
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), rd = f => fs.readFileSync(path.join(root, 'js', f), 'utf8');
+const G = { on() { }, rpc: {}, themes: {}, enemies: {}, settings: {}, hash: s => [...String(s)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), rng: () => ({ f: Math.random, i: (a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick: L => L[0], chance: () => false }) };
+vm.runInNewContext(rd('scores.js') + '\n' + rd('music.js'), { G, console, setTimeout, setInterval() { } }); let bad = 0; const say = (...a) => { bad++; console.log('BAD', ...a); };
+for (const k in G.scores) { const T = G.scores[k], m = T.m || 16, boss = k.includes('_'); if (!T.n) say(k, 'no title');
+  for (const q of 'ABX') { if (!T[q]) continue; const L = G.band.parse(T[q]), bars = T[q].split('|'); bars.forEach((b, i) => { const n = G.band.parse(b).len; if (n !== m) say(k, q, 'bar', i + 1, 'has', n, 'of', m, '·', b); }); const ch = (T.ch[q] || T.ch.A).split(' ').map(Number); if (bars.length % ch.length) say(k, q, 'chords', ch.length, 'bars', bars.length);
+    let on = 0, all = 0; for (const n of L) if (n.s % m === 0) { all++; const c = ch[Math.floor(n.s / m / bars.length * ch.length)], r = (((n.d - c) % 7) + 7) % 7; if (r === 0 || r === 2 || r === 4) on++; } if (on / all < .75) say(k, q, 'only', on, 'of', all, 'downbeats are chord notes'); }
+  if (boss && !T.X) say(k, 'no climax'); for (const q of ['ld', 'ld2', 'lx', 'ct', 'bs', 'bx', 'ar', 'ax', 'pd']) if (T[q] && !G.band.INS[T[q][0]]) say(k, q, T[q][0]); if (T.hs && !G.band.INS[T.hs]) say(k, T.hs);
+  for (const q of ['d0', 'd1', 'd2', 'd3', 'dx']) for (const n in T[q] || {}) { if (!G.band.DRM[n]) say(k, q, n); if (T[q][n].length % m) say(k, q, n, 'length', T[q][n].length); } for (const n of T.fl || []) if (!G.band.DRM[n]) say(k, 'fill', n); if (T.hd && !G.band.DRM[T.hd]) say(k, 'hd', T.hd);
+  for (const q of ['bs', 'bx']) if (T[q] && T[q][2].length % m) say(k, q, 'length'); for (const q of ['ar', 'ax']) if (T[q] && T[q][2].length % m && m !== 14) say(k, q, 'length', T[q][2].length); G.band.compose(k); }
+/* the lullaby itself is shared on purpose */ const fp = new Map(); for (const k in G.scores) { const s = G.scores[k].A; if (fp.has(s) && !s.startsWith('7h 4q | 5h 2q | 3q 4q 5q')) say(k, 'same tune as', fp.get(s)); fp.set(s, k); }
+console.log(Object.keys(G.scores).length, 'scores,', bad ? bad + ' problems' : 'ALL OK'); process.exit(bad ? 1 : 0);

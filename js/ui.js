@@ -352,7 +352,7 @@ const T = G.tavern; let talk = null; /** in the tavern with nothing open: the he
 ui.blocking = () => !!cur && !ui.walking(); ui.current = () => cur; const screens = {};
 const isIn = a => a === 'title' || a === 'pause' || a === 'map' || a === 'end' || a === 'closed';
 ui.show = (name, a) => { if (!screens[name]) return; if (name === 'title') atHome = false; if (name !== 'home') hush(); if (name === 'home') { atHome = true; stack = [['title', null]]; } else if (isIn(name)) stack = []; else if (cur && cur !== name) stack.push([cur, arg]); open(name, a); };
-function open(name, a) { crossHud(null); const was = cur; cur = name; arg = a; inp.release(); draw(true); if (was !== name && !G.floor && name !== 'closed') G.music('menu'); if (!G.floor && G.state !== 'menu') G.state = 'menu'; }
+function open(name, a) { crossHud(null); const was = cur; cur = name; arg = a; inp.release(); draw(true); if (was !== name && !G.floor && name !== 'closed') G.music(atHome ? 'tavern' : 'menu'); if (!G.floor && G.state !== 'menu') G.state = 'menu'; }
 ui.back = () => { const S = screens[cur]; if (S && S.back && S.back() === false) return; const p = stack.pop(); if (p) { const k = p[0]; if (k === 'title') atHome = false; if (k !== 'home') { if (k === 'title' || k === 'pot') potOn = false; } open(k, p[1]); } else if (G.floor && G.state === 'play') resume(); else if (cur !== 'title' && !G.floor) open('title'); };
 ui.hideAll = () => { cur = null; stack = []; scr.replaceChildren(); scr.className = ''; dom.classList.remove('open'); setPause(false); inp.release(); };
 const setPause = v => { v = v && !G.online(); if (G.paused !== v) { G.paused = v; if (G.setVolumes) G.setVolumes(); } };
