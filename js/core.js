@@ -1,0 +1,101 @@
+// core.js — namespace, math, RNG, registries, RPC routing, sprite API. Director-owned.
+'use strict';
+const G = window.G = {
+  TILE: 16, DT: 1 / 60, time: 0, frame: 0, state: 'menu', paused: false,
+  view: { w: 480, h: 270, scale: 2 }, cam: { x: 0, y: 0, shake: 0 },
+  // registries (content modules fill these in)
+  enemies: {}, objTypes: {}, classes: {}, relics: {}, themes: {}, puzzles: {}, roomTypes: {},
+  affixes: {}, bulletKinds: {}, minionTypes: {}, buffs: {}, rpc: {}, hooks: {}, fxTypes: {},
+  // live world (see world.js)
+  players: [], enemyList: [], bullets: [], strikes: [], objs: [], minions: [], parts: [], floats: [],
+  floor: null, run: null, net: null,
+};
+// ---------- math ----------
+const TAU = Math.PI * 2;
+G.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+G.lerp = (a, b, t) => a + (b - a) * t;
+G.dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+G.ang = (ax, ay, bx, by) => Math.atan2(by - ay, bx - ax);
+G.angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+G.turn = (a, b, max) => { const d = G.angDiff(a, b); return a + G.clamp(d, -max, max); };
+G.r2 = v => Math.round(v * 100) / 100;
+// ---------- seeded RNG ----------
+G.hash = s => { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+G.rng = seed => {
+  let a = (typeof seed === 'number' ? seed : G.hash(seed)) >>> 0;
+  const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const R = {
+    f, range: (lo, hi) => lo + f() * (hi - lo), i: (lo, hi) => lo + Math.floor(f() * (hi - lo + 1)), // inclusive
+    chance: p => f() < p, pick: arr => arr[Math.floor(f() * arr.length)],
+    shuffle: arr => { const b = arr.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(f() * (i + 1));[b[i], b[j]] = [b[j], b[i]]; } return b; },
+    weighted: (arr, w = x => x.weight || 1) => { let s = 0; for (const x of arr) s += w(x); let r = f() * s; for (const x of arr) { r -= w(x); if (r <= 0) return x; } return arr[arr.length - 1]; },
+    fork: tag => G.rng(G.hash(tag) ^ Math.floor(f() * 4294967296)),
+  };
+  return R;
+};
+G.R = G.rng(Date.now() & 0xffffffff); // NON-deterministic rng: AI, fx, loot rolls (host/local only)
+// ---------- simple event bus (local) ----------
+const bus = {};
+G.on = (ev, fn) => { (bus[ev] = bus[ev] || []).push(fn); };
+G.emit = (ev, ...a) => { for (const f of bus[ev] || []) { try { f(...a); } catch (e) { G.err(ev, e); } } };
+const seenErr = new Set(); G.errors = [];
+G.err = (where, e) => { const k = where + ':' + (e && e.message); G.errors.push(k); if (G.errors.length > 200) G.errors.shift(); if (!seenErr.has(k)) { seenErr.add(k); console.error('[' + where + ']', e); } };
+// ---------- RPC routing ----------
+// G.rpc[type] = fn(...args). Args must be plain JSON, small.
+//  cast   : run on EVERY machine (host-only code or a player's owner calls it)
+//  toHost : run on the host only        toOwner: run on the machine that owns player p
+G.isHost = () => !G.net || G.net.role !== 'guest';
+G.online = () => !!(G.net && (G.net.role === 'guest' || G.net.role === 'host'));
+const call = (t, a) => { const f = G.rpc[t]; if (!f) return G.err('rpc', new Error('no rpc ' + t)); try { f(...a); } catch (e) { G.err('rpc.' + t, e); } };
+G.recv = call;                                  // net layer calls this for incoming messages
+G.cast = (t, ...a) => { if (G.online()) G.net.broadcast(t, a); call(t, a); };
+G.toHost = (t, ...a) => { if (G.isHost()) call(t, a); else G.net.sendHost(t, a); };
+G.toOwner = (p, t, ...a) => { if (!p) return; if (p.local) call(t, a); else if (G.net) G.net.sendPeer(p.peer, t, a); };
+// ---------- sprites ----------
+const S = G.sprites = {};
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+G.canvas = mk;
+function variant(src, fn) { const c = mk(src.width, src.height), x = c.getContext('2d'); fn(x, src); return c; }
+const white = src => variant(src, (x, s) => { x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, s.width, s.height); });
+G.tint = (src, col, a = .5) => variant(src, (x, s) => { x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, s.width, s.height); });
+function outline(src, col) { // grows canvas by 1px each side
+  const c = mk(src.width + 2, src.height + 2), x = c.getContext('2d');
+  for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) x.drawImage(src, dx, dy);
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
+  x.globalCompositeOperation = 'source-over'; x.drawImage(src, 1, 1); return c;
+}
+function reg(name, frames, o) {
+  if (o.outline !== false) frames = frames.map(f => outline(f, o.outline || '#0b0910'));
+  const w = frames[0].width, h = frames[0].height;
+  return S[name] = { name, frames, white: frames.map(() => null), w, h, ox: o.ox != null ? o.ox : w / 2 | 0, oy: o.oy != null ? o.oy : h / 2 | 0, fps: o.fps || 6 };
+}
+/** Pixel art from strings. pal: {char:'#rgb'}; '.' and ' ' transparent. frames: array of multi-line strings (or arrays of rows).
+ *  opts: ox,oy (origin, default centre; use oy near the feet for characters), outline (colour|false), fps */
+G.sprite = (name, { pal, frames, ...o }) => reg(name, frames.map(fr => {
+  const rows = (Array.isArray(fr) ? fr : fr.replace(/^\n|\n\s*$/g, '').split('\n').map(r => r.trimEnd())); const w = Math.max(...rows.map(r => r.length));
+  const c = mk(w, rows.length), x = c.getContext('2d');
+  rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const col = pal[r[i]]; if (col) { x.fillStyle = col; x.fillRect(i, j, 1, 1); } } }); return c;
+}), o);
+/** Pixel art from code: fn(px, f, ctx) per frame. px(x,y,w,h,col) fills crisp rects; px.disc(cx,cy,r,col); px.ell(cx,cy,rx,ry,col); px.line(x0,y0,x1,y1,col,thick) */
+G.paint = (name, w, h, nFrames, fn, o = {}) => { const fr = []; for (let f = 0; f < nFrames; f++) { const c = mk(w, h), x = c.getContext('2d'); fn(G.pen(x), f, x); fr.push(c); } return reg(name, fr, o); };
+G.pen = x => {
+  const px = (X, Y, W, H, c) => { x.fillStyle = c; x.fillRect(Math.round(X), Math.round(Y), Math.round(W), Math.round(H)); };
+  px.ell = (cx, cy, rx, ry, c) => { x.fillStyle = c; for (let y = Math.ceil(-ry); y <= ry; y++) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry || 1)))); if (hw > 0) x.fillRect(Math.round(cx) - hw, Math.round(cy + y), hw * 2, 1); } };
+  px.disc = (cx, cy, r, c) => px.ell(cx, cy, r, r, c);
+  px.line = (x0, y0, x1, y1, c, t = 1) => { x.fillStyle = c; const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) x.fillRect(Math.round(x0 + (x1 - x0) * i / n - (t - 1) / 2), Math.round(y0 + (y1 - y0) * i / n - (t - 1) / 2), t, t); };
+  return px;
+};
+/** Draw sprite at world/ctx coords. o: flip, flash(bool), alpha, rot, sx, sy (scale). f may be fractional. */
+G.draw = (ctx, name, f, x, y, o) => {
+  const s = S[name]; if (!s) return; const i = ((Math.floor(f) % s.frames.length) + s.frames.length) % s.frames.length;
+  let img = s.frames[i]; if (o && o.flash) img = s.white[i] || (s.white[i] = white(img));
+  x = Math.round(x); y = Math.round(y);
+  if (!o || (!o.flip && !o.rot && !o.alpha && !o.sx && !o.sy)) { ctx.drawImage(img, x - s.ox, y - s.oy); return; }
+  ctx.save(); if (o.alpha != null) ctx.globalAlpha *= o.alpha; ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot);
+  ctx.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || o.sx || 1); ctx.drawImage(img, -s.ox, -s.oy); ctx.restore();
+};
+// text fallback; ui.js overrides with a real pixel font. align: 'l'|'c'|'r'
+G.text = (ctx, str, x, y, col = '#fff', align = 'l') => { ctx.font = '8px monospace'; ctx.textAlign = { l: 'left', c: 'center', r: 'right' }[align]; ctx.fillStyle = col; ctx.fillText(str, x, y + 7); };
+// audio fallback; audio.js overrides
+G.sfx = (name, x, y) => { }; G.music = name => { };
+G.castSfx = (n, x, y) => G.cast('sfx', n, x | 0, y | 0); G.rpc.sfx = (n, x, y) => G.sfx(n, x, y);

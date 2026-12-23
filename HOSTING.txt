@@ -1,0 +1,43 @@
+Emberdeep | Public join codes
+
+1. Extract the whole ZIP and run node server.cjs in the game folder.
+   Only the host needs Node.js (20 or later). The ws library is included.
+2. Open the HTTP address printed by the server. Choose Online co-op, leave
+   the code blank and choose Host. Keep the game tab and terminal open.
+3. Share the seven-character public join code. Friends open their copy of
+   the game, choose Online co-op, enter that code and choose Join.
+4. Guests pick a hero and select Ready. The host selects Descend. Join
+   before the run starts. Leaving as host closes the party. Press Ctrl+C
+   to stop the server.
+
+How it works
+Every connection uses TCP port 5000. The code encodes the public IPv4 in
+seven case-insensitive base-32 characters. Anyone with it can recover the
+address. It is not a password. Use the server with people you trust.
+
+When a host opens a lobby, the server uses its public network address if
+available. Otherwise it automatically asks https://api.ipify.org for its
+public IPv4. That service sees the server's outgoing IP. Player names and
+game data stay out of the request. If the lookup fails, enter the public
+IPv4 in the lobby. Set PUBLIC_IPV4 before starting the server to override
+detection and skip the lookup, for example when hosting through a VPN.
+
+Connection help
+The public address must accept inbound TCP connections on port 5000. Behind
+a router you may need port forwarding to this machine. A public code alone
+cannot make a server behind carrier-grade NAT reachable. Friends on the same
+network can use the separate LAN code printed in the terminal if their
+router cannot connect back through its own public address.
+
+BIND selects the local listening IPv4. If port 5000 is busy on the wildcard
+address, the server tries a specific interface on that same port. Open the
+printed URL. If that fails too, free port 5000.
+
+Publishing
+The ZIP has index.html at its root. Static hosting runs the browser game.
+The multiplayer server runs separately. Solo and couch play work offline.
+HTTPS pages require secure WebSockets. Use a TLS endpoint on the advertised
+IPv4 at port 5000 with a certificate valid for that IP. Forward /relay with
+the query string and WebSocket upgrades to the Node server on a separate
+interface or machine at port 5000. For plain WebSocket connections, use
+the downloaded game or the HTTP URL printed by the server.

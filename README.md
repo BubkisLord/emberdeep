@@ -1,0 +1,21 @@
+# Emberdeep
+
+A pixel-art, top-down co-op roguelite with bullet-hell bosses. 1–4 players, six heroes, four floors drawn from twelve biomes, 24 bosses. Plain JavaScript: no build step, and all art and sound are made in code.
+
+## Play
+- **Solo or couch co-op:** open `index.html`.
+- **Online:** run `node server.cjs` (Node 20+), open the printed address and choose Online co-op, then Host. See [HOSTING.txt](HOSTING.txt).
+
+## Layout
+| Path | What it holds |
+|---|---|
+| `js/core.js`, `world.js`, `render.js`, `main.js` | engine: simulation, drawing, main loop |
+| `js/heroes.js`, `relics.js` | hero kits and relics |
+| `js/dungeon.js`, `rooms.js`, `puzzles.js` | floor generation, room logic, puzzles |
+| `js/floors/` | biomes, enemies and bosses |
+| `js/lore.js`, `talk.js`, `story.js`, `finale.js` | story (spoilers) |
+| `js/net.js`, `join-code.js`, `server.cjs`, `server/` | online play |
+| `js/ui.js`, `input.js`, `font.js`, `audio.js`, `css/` | interface, controls, sound |
+| `tools/` | headless test tools (need Playwright and Chrome) |
+
+`DESIGN.md`, `BOSSES.md` and `V2.md` describe the engine contract and design rules.

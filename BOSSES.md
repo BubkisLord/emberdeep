@@ -1,0 +1,9 @@
+# Boss overhaul (director's rules, from player feedback)
+Player: "bosses shouldn't just sit there and spew bullets everywhere. they should move and their attacks should be unique."
+1. A boss is a CREATURE, not a turret. It is always going somewhere on purpose: stalking, leaping, rolling, skating, circling, retreating. Never stationary > 2 s except in a stagger or a big telegraphed set piece. Movement style is unique per boss, with anticipation, squash/stretch, landing dust.
+2. Each boss has at least 4 SIGNATURE attacks which only make sense for that body/prop/theme: physical moves, grabs, arena-scale props, geometry, objects that interact with each other. At most a third of its moves may be plain bullet patterns, and those must come OUT of an action (landing, sneeze, swing), never from standing still. Delete generic ring/spiral/fan filler.
+3. Every signature has: a readable wind-up, a rule the player can learn, a skilful answer (position, timing, dash through, bait), and usually a punish window afterwards.
+4. Grabs/bites: 2 damage (use dmg:2), long clear tell, always escapable by dash; while held: short, dramatic, everybody else can free the victim by damage. Implement holds through replicated player-safe means (host decides; victim's owner machine applies position through an rpc in your file).
+5. Large overlays (clock hands etc.) must hit exactly where drawn, be drawn under actors with a bright leading edge, show a faint ghost of their NEXT position before each step, and leave reachable safe space.
+6. Phases change the RULES, not just density. Moves chain differently as hp falls. No move twice in a row.
+7. Still fully multiplayer-correct, G.stagger counters kept, arena restored, no unavoidable damage. Bosses solo 60–100 s. Skill-based: player walk ≈ 94 px/s, dash ≈ 47 px with i-frames, 1.1 s cooldown; perfect dodges refund.
