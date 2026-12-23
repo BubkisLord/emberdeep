@@ -6,7 +6,7 @@
 //   ld/ld2/lx lead, second singer, climax singer [instrument, octave, volume, length?] · ct inner voice · can: canon, n bars behind
 //   bs/bx bass [instrument, octave, pattern, volume, longest note]: x root, o octave, 5 fifth, 3 third, 7 seventh, - fourth below
 //   ar/ax arpeggio [instrument, octave, pattern, volume, plays-while-calm, length]: digits climb the chord · pd pad [instrument, volume, chord tones]
-//   d0 calm drums, d1 fight, d2 + d3 pile on, dx climax: x hit, o soft, X hard · fl fill drums · hs stab instrument, hd drum for attack hits · form sections for phase 1 and 2 (the last phase is always X B X lullaby) · lift volume of each of the six rungs, if the usual climb sags
+//   d0 calm drums, d1 fight, d2 + d3 pile on, dx climax: x hit, o soft, X hard · fl fill drums · hs stab instrument, hd drum for attack hits · form sections for phase 1 and 2 (the last phase is always X B X lullaby)
 'use strict';
 G.scores = {
 // ------------------------------------------------------------ BIOMES
@@ -96,10 +96,10 @@ bonecrypt_maestro: { n: 'The Final Movement', bpm: 142.857, root: 50, sc: 'harmo
   A: '0q 0e 0e 2q 4q | 7h 4h | 5q 5e 5e 7q 9q | 8h 6h | 7e 8e 9e 7e 4q 7q | 5e 7e 10e 7e 5q 3q | 4e 6e 8e 6e 4e 3e 1e -1e | 0h. rq', B: '5h. 4q | 3h 5h | 4h. 2q | 0h. rq | 10h. 9q | 8q 7q 5q 3q | 6h 8h | 11h. rq', X: '7q. 7e 9q 8e 7e | 9q. 9e 12q 11e 9e | 10q. 10e 12q 10q | 11q 8q 6q 4q',
   ld: ['str', 1, .72], ld2: ['brass', 1, .52], lx: ['brass', 1, .62], ct: ['horn', 0, .5], bs: ['low', -1, 'x.x.x.x.x.x.5.7.', .85, 2], bx: ['tuba', -1, 'x.xxx.x.x.xxx.5.', .9, 2], ar: ['spic', 1, '0.0010200.001020', .5], ax: ['spic', 1, '0123210101232101', .6], pd: ['str', .2],
   d1: { timp: 'x.......x.....x.', msnr: '....x..o....x.oo', cast: 'x...x...x...x...' }, d2: { kick: 'x.....x.x.......', tamb: '..x...x...x...x.', ratl: '....x.......x...' }, d3: { toml: '..x..x....x..x.x', crash: 'x...............' }, dx: { timp: 'x.xxx.x.x.xxx.xx', crash: 'x.......x.......', msnr: 'xxxxx.xxxxxxx.xx' }, fl: ['msnr', 'timp', 'toml'], hd: 'timp' },
-bonecrypt_ottoline: { n: 'Measured Twice', lift: [.82, .84, 1.06, 1.14, 1, 1.2], bpm: [118, 126, 136], root: 43, sc: 'harmonic', rv: 'room', sw: .2,   // a tango for hammer, saw and six lids
+bonecrypt_ottoline: { n: 'Measured Twice', bpm: [118, 126, 136], root: 43, sc: 'harmonic', rv: 'room', sw: .2,   // a tango for hammer, saw and six lids
   ch: { A: '0 0 3 3 4 4 0 0', B: '5 5 0 0 1 1 4 4', X: '0 3 4 0' },
   A: '0e 2e 4e 2e 0q rq | 4e 3e 2e 1e 0q rq | 3e 5e 7e 5e 3q rq | 7e 8e 7e 5e 3q rq | 6e 8e 6e 4e 6q rq | 11q. 10e 8q 6q | 7q 4q 2q 4q | 0h. rq', B: '9q. 8e 7q 5q | 7h. rq | 7q. 5e 4q 2q | 4h. rq | 8q. 7e 5q 3q | 5q 3q 1h | 4q 6q 8q 10q | 11h. rq', X: '7e 9e 11e 9e 7e 9e 11q | 10e 12e 14e 12e 10e 12e 14q | 13e 11e 10e 8e 6e 8e 10e 11e | 7q 11q 7q rq',
-  ld: ['banjo', 1, .95], ld2: ['viol', 1, .6], lx: ['viol', 1, .7], ct: ['clar', 1, .45], bs: ['ubass', -1, 'x.....x.5...7...', 1, 3], bx: ['ubass', -1, 'x...5...x.5.7.o.', 1.05, 3], ar: ['harpsi', 1, '..0...1...2...1.', .4], pd: ['low', .22],
+  ld: ['banjo', 1, 1.28], ld2: ['viol', 1, .6], lx: ['viol', 1, .7], ct: ['clar', 1, .45], bs: ['ubass', -1, 'x.....x.5...7...', 1, 3], bx: ['ubass', -1, 'x...5...x.5.7.o.', 1.05, 3], ar: ['harpsi', 1, '..0...1...2...1.', .4], pd: ['low', .22],
   d1: { wood: 'x...x.x...x.....', woodl: '............x.xx', stomp: 'x.......x.......', shak: '..x...x...x...x.' }, d2: { bonk: '....x.......x...', kick: 'x.....x...x.....', cast: 'x.xx..x.x.xx..x.' }, d3: { snare: '....x.......x..x', anvil: '..x.......x.....' }, dx: { bonk: 'x.x.x.xxx.x.x.xx', stomp: 'x...x...x...x...', clap: '....x.......x...' }, fl: ['wood', 'bonk', 'woodl'], hs: 'low', ho: 1, hd: 'bonk' },
 sewers_toadking: { n: 'Is That Supper?', bpm: [134, 146, 160], root: 41, sc: 'major', rv: 'cave',   // an oompah band, half submerged
   ch: { A: '0 0 4 4 4 4 0 0', B: '3 3 0 0 1 1 4 4', X: '0 5 3 4' },
@@ -142,10 +142,10 @@ fungal_morel: { n: 'Where Does It Hurt?', bpm: [104, 112, 122], root: 44, sc: 'h
   A: '0e re 2e re 4e 3#e 4q | 7e 6e 4e 2e 0q rq | 1e re 3e re 5e 4#e 5q | 6e 4e 3e 1e -1q rq | 0e re 2e re 4e 3#e 4q | 9e 8e 7e 4e 7q rq | 8e 7e 5e 3e 1e 3e 5q | 4q 6q 8q rq', B: '10q. 9e 7q 5q | 7q. 5e 3h | 9q. 7e 4q 2q | 4h. rq | 9q. 8e 7q 5q | 7q 5q 2h | 6q 6e 8e 11q 8q | 10q 8q 6q rq', X: '7q 7e 9e 11q 10#e 11e | 12q 10e 7e 10h | 8q 8e 10e 12q 11#e 12e | 13q 11e 8e 6h',
   ld: ['clar', 1, .9], ld2: ['glass', 1, .9], lx: ['brass', 1, .6], ct: ['reed', 0, .4], bs: ['ubass', -1, 'x...3...5...7...', 1.05, 4], bx: ['ubass', -1, 'x.x.3.3.5.5.7.7.', 1.05, 2], ar: ['harpsi', 1, '......1.......2.', .5], pd: ['low', .18, [0, 3]],
   d1: { ride: 'x...x.x.x...x.x.', kick: 'x.........x.....', rim: '....x.......x...', clik: '..............x.' }, d2: { snare: '......o.....o..o', bonk: '..x.......x.....', heart: 'x.......x.......' }, d3: { toml: 'x..x..x...x..x..', clap: '....x.......x...' }, dx: { kick: 'x...x...x...x...', snare: '..x...x...x...x.', crash: 'x.......x.......', ride: 'x.x.x.x.x.x.x.x.' }, fl: ['snare', 'bonk', 'toml'], hs: 'clar', ho: 1, hd: 'gong' },
-library_boss: { n: 'Shhh', lift: [.8, .84, 1.2, 1.12, 1, 1.12], bpm: [132, 142, 154], root: 43, sc: 'harmonic', rv: 'hall',   // everybody creeps. She does not
+library_boss: { n: 'Shhh', bpm: [132, 142, 154], root: 43, sc: 'harmonic', rv: 'hall',   // everybody creeps. She does not
   ch: { A: '0 0 4 4 0 3 4 0', B: '5 5 0 0 1 1 4 4', X: '0 5 3 4' },
   A: '0e re 2e re 4e re 2e re | 7e 6e 4e 3e 2q rq | 1e re 3e re 4e re 6e re | 8e 6e 4e 3e 1q rq | 0e 2e 4e 7e 9q 7q | 10e 9e 7e 5e 3q 5q | 6e 8e 6e 4e 3e 1e -1e 1e | 0q rq 0q rq', B: '9q. 8e 9q 7q | 5h. rq | 7q. 6#e 7q 4q | 2h. rq | 8q. 7e 8q 5q | 3h 1h | 4e 6e 8e 11e 10q 8q | 6h. rq', X: '7e 9e 11e 14e 13e 11e 9e 7e | 9e 12e 14e 16e 14e 12e 9e 7e | 10e 12e 14e 17e 14e 12e 10e 9e | 8e 11e 13e 15e 13q 11q',
-  ld: ['pizz', 2, 1], ld2: ['celes', 2, .8], lx: ['str', 1, .85], ct: ['clar', 1, .4], bs: ['pizz', -1, 'x.......5.......', 1.2, 4], bx: ['low', -1, 'x.xxx.xxx.xxx.xx', .85, 1], ar: ['harpsi', 1, '..0...1...2...1.', .38], ax: ['harpsi', 2, '0123210101232101', .5], pd: ['str', .14],
+  ld: ['pizz', 2, 1.6], ld2: ['celes', 2, .8], lx: ['str', 1, .85], ct: ['clar', 1, .4], bs: ['pizz', -1, 'x.......5.......', 1.2, 4], bx: ['low', -1, 'x.xxx.xxx.xxx.xx', .85, 1], ar: ['harpsi', 1, '..0...1...2...1.', .38], ax: ['harpsi', 2, '0123210101232101', .5], pd: ['str', .14],
   d1: { tick: 'x...x...x...x...', type: '..xx..x...xx.xx.', kick: 'x.......x.......', rim: '....x.......x...' }, d2: { cast: 'x.x.x.x.x.x.x.x.', thud: 'x.....x...x.....', tamb: '....x.......x...' }, d3: { snare: '....x..o....x.oo', toml: 'x..x..x..x..x...' }, dx: { timp: 'x...x...x...x...', msnr: 'x.xxx.xxx.xxx.xx', crash: 'x.......x.......' }, fl: ['type', 'wood', 'thud'], hs: 'str', ho: 0, hd: 'thud' },
 library_errata: { n: 'Stet', bpm: [150, 160, 172], m: 14, root: 45, sc: 'minor', rv: 'dry', ec: .3,   // seven-eight. Every phrase plays a wrong note, then goes back and corrects it
   ch: { A: '0 0 5 5 3 3 4 4', B: '5 6 0 0 5 6 4 4', X: '0 5 2 6' },
@@ -189,15 +189,15 @@ void_astronomer: { n: 'One Thousand and Eleven', bpm: [144, 152, 164], root: 50,
   A: '4q. 7e 8q 7q | 6h 4h | 5q. 8e 10q 8q | 7h 5h | 9q. 7e 5q 7q | 12h 9h | 10q 8q 7q 5q | 6q 8q 11q rq', B: '11q. 9e 6h | 9q. 7e 5h | 8q. 10e 12h | 11h. rq | 13q. 11e 9h | 12q. 9e 7h | 8e 10e 12e 14e 15q 12q | 15h. rq', X: '14h. 11q | 15h. 12q | 16h 14q 12q | 15h 12h',
   ld: ['syn', 1, .85], ld2: ['ther', 1, .7], lx: ['choir', 1, 1.15], ct: ['choir', 0, .5], bs: ['syn', -1, 'x..x..x.x..x..5.', .95, 3], bx: ['organ', -1, 'x.......x.......', .9, 8], ar: ['box', 2, '0123012301240123', .42], ax: ['syn', 1, '0123432101234321', .5], pd: ['choir', .28, [0, 2, 4, 6]],
   d1: { kick: 'x..x..x.x..x..x.', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', tick: 'x...x...x...x...' }, d2: { ride: 'x...x...x...x...', tom: '..x..x....x..x..' }, d3: { glit: '.x..x.x..x..x.x.', taiko: 'x.......x..x....' }, dx: { taiko: 'x.....x.x.....x.', crash: 'x.......x.......', timp: 'x.......x.......', ride: 'x.x.x.x.x.x.x.x.' }, fl: ['snare', 'tom', 'toml'], hs: 'choir', ho: 0, hd: 'gong' },
-void_parallax: { n: 'Good Night, Good Night', lift: [.84, .88, .94, 1, .9, 1.25], bpm: [140, 148, 160], root: 47, sc: 'dorian', rv: 'vast', ec: .5,   // two towers, left and right. The high notes are B-A-C-K B-Y in Morse
+void_parallax: { n: 'Good Night, Good Night', bpm: [140, 148, 160], root: 47, sc: 'dorian', rv: 'vast', ec: .5,   // two towers, left and right. The high notes are B-A-C-K B-Y in Morse
   ch: { A: '0 6 3 3 0 6 4 4', B: '2 6 0 3 2 6 4 4', X: '0 2 6 3' }, can: 1, pan: { ld: -.75, ct: .75, ar: 0 },
   A: '7q. 8e 7q 4q | 6h. rq | 5q. 7e 10q 7q | 5h. rq | 9q. 8e 7q 4q | 8h. rq | 8q. 6e 4q 6q | 8h. rq', B: '9h 11q 9q | 8h 6h | 7h 9q 7q | 5h. rq | 9h 11q 13q | 13h 10h | 11q 8q 6q 8q | 8h. rq', X: '7q 9q 11q 14q | 13q 11q 9q 11q | 13q 10q 8q 13q | 12q 14q 10q 12q',
   ld: ['syn', 1, .9], ld2: ['glass', 1, 1], lx: ['saw', 1, .6], ct: ['syn', 1, .6], bs: ['syn', -1, 'x.x.x.x.x.x.x.5.', .85, 2], bx: ['ebass', -1, 'x.xxx.xxx.xxx.xx', .75, 2], ar: ['pls', 3, '4...4.4.4.....4.4.......4...4.4...............4...4.4...4.......4...4.4.4.....4...4.4...4.......', .4, 1, 1.2], pd: ['choir', .24],
   d1: { kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', glit: '.......x......x.' }, d2: { clap: '....x.......x...', tom: 'x..x..x..x..x...', ride: 'x.x.x.x.x.x.x.x.' }, d3: { kick: '..x....x..x....x', taiko: 'x.......x.......' }, dx: { kick: 'x...x...x...x...', snare: '....x..x....x.xx', crash: 'x.......x.......', tom: 'x..x..x..x..x.x.' }, fl: ['snare', 'glit', 'tom'], hs: 'saw', ho: 0, hd: 'taiko' },
-crimson_saint: { n: 'Let It Go Out, Child', lift: [.72, .76, 1.05, 1.08, .96, 1.18], bpm: [117.073, 126.316, 137.143], root: 45, sc: 'harmonic', rv: 'nave', up: [0, 0, 0],   // one bar = one turn of the rose window
+crimson_saint: { n: 'Let It Go Out, Child', bpm: [117.073, 126.316, 137.143], root: 45, sc: 'harmonic', rv: 'nave', up: [0, 0, 0],   // one bar = one turn of the rose window
   ch: { A: '0 0 4 4 0 3 4 0', B: '5 5 0 0 3 3 4 4', X: '0 5 3 4' },
   A: '7s 6s 7s re. 4s 2s 0s 2s 4s 7s 4s 2s 4s 0s | 7q 9q 7h | 8s 7s 8s re. 6s 4s 3s 4s 6s 8s 6s 4s 6s 1s | 8q 6q 4h | 7s 9s 7s 4s 9s 7s 4s 2s 7s 4s 2s 0s 4s 2s 0s 2s | 3s 5s 7s 5s 10s 7s 5s 7s 12s 10s 7s 5s 10s 7s 5s 3s | 4s 6s 8s 6s 11s 8s 6s 8s 13s 11s 8s 6s 11s 8s 6s 4s | 7h. rq', B: '9h. 7q | 9q 8q 7q 5q | 7h. 4q | 7h. rq | 10h. 12q | 10q 9q 7q 5q | 8h 11h | 10q 8q 6h', X: '7h 11h | 12h 9h | 10h 14h | 13h 11q 8q',
-  ld: ['organ', 1, .72], ld2: ['choir', 1, .95], lx: ['choir', 1, 1.2], ct: ['mchoir', 0, .5], bs: ['organ', -1, 'x...x...x...5...', .8, 4], bx: ['organ', -1, 'x.......5.......', 1, 8], ar: ['harpsi', 1, '0.1.2.1.0.1.2.3.', .34], ax: ['organ', 1, '0121012101210123', .42], pd: ['mchoir', .3],
+  ld: ['organ', 1, 1.15], ld2: ['choir', 1, .95], lx: ['choir', 1, 1.2], ct: ['mchoir', 0, .5], bs: ['organ', -1, 'x...x...x...5...', .8, 4], bx: ['organ', -1, 'x.......5.......', 1, 8], ar: ['harpsi', 1, '0.1.2.1.0.1.2.3.', .34], ax: ['organ', 1, '0121012101210123', .42], pd: ['mchoir', .3],
   d1: { timp: 'x.......x.....x.', kick: 'x.......x.......', msnr: '....x.......x...' }, d2: { taiko: 'x.....x...x.....', tamb: '....x.......x...', bell: 0 }, d3: { msnr: 'x.xxx.x.x.xxx.xx', toml: 'x..x..x...x..x..' }, dx: { taiko: 'x.......x...x.xx', timp: 'x...............', crash: 'x...............', msnr: '....x..xx...x.xx' }, fl: ['msnr', 'timp', 'taiko'], hs: 'organ', ho: 0, hd: 'gong' },
 crimson_confessor: { n: 'Through One Small Window', bpm: [160, 170, 182], m: 12, root: 42, sc: 'minor', rv: 'nave',   // the Dies Irae, at a gallop, on furniture
   ch: { A: '0 4 0 0 5 6 4 0', B: '5 5 2 2 3 3 4 4', X: '0 5 6 4' },
@@ -259,4 +259,48 @@ crimson_saint: { dr: .73, bs: 2.11, pd: .83, ar: 2.01, ld: 3.33, ct: 1.18 },
 crimson_confessor: { dr: .88, bs: 2.28, pd: 1.1, ar: 1.34, ld: 1.26, ct: 1.46 },
 crystal_oneira: { dr: 1.04, bs: .97, pd: 1.1, ar: .78, ld: 1.18, ct: 1.17 },
 crystal_adagio: { dr: 1, bs: 1.43, pd: 1.87, ar: 1.07, ld: .92, ct: 2.04 },
+};
+// measured by tools/levels.mjs, so more players never means louder. Biomes: calm, fight, elite. Bosses: each section on each rung (X and L only on the last two)
+G.levels = {
+bonecrypt: [2.44, 1.54, 1.21],
+sewers: [1.62, 1.28, 1.02],
+rootruin: [2.06, 1.19, 1.12],
+foundry: [2.03, 1.26, 1.06],
+fungal: [1.67, 1.15, 1.01],
+library: [2.77, 1.57, 1.22],
+frost: [1.79, 1.21, 1.05],
+forge: [1.92, 1.41, 1.14],
+sands: [1.99, 1.43, 1.23],
+void: [1.8, 1.23, 1.06],
+crimson: [1.86, 0.99, 0.98],
+crystal: [1.9, 0.85, 1.08],
+menu: [1.16],
+tavern: [0.93],
+victory: [1.05],
+gameover: [1.65],
+cradle: [1.95, 1.25, 1.09],
+bonecrypt_ottoline: { A: [1.3, 1.12, 1.1, 1.08], B: [1.22, 1.05, 1.04, 1.02, 0.93, 0.84], X: [0.78, 0.78], L: [0.93, 0.85] },
+rootruin_oakenhart: { A: [1.36, 1.12, 1.1, 0.92], B: [1.32, 1.11, 1.08, 0.91, 0.87, 0.64], X: [0.53, 0.53], L: [0.86, 0.64] },
+foundry_nine: { A: [1.53, 1.45, 1.39, 1.08], B: [1.61, 1.51, 1.45, 1.11, 0.99, 0.73], X: [0.82, 0.82], L: [0.98, 0.73] },
+library_boss: { A: [1, 0.96, 0.93, 0.84], B: [1.16, 1.09, 1.09, 0.95, 0.9, 0.75], X: [0.76, 0.76], L: [0.93, 0.77] },
+frost_halloran: { A: [1.03, 0.94, 0.92, 0.7], B: [0.99, 0.91, 0.9, 0.69, 0.64, 0.49], X: [0.5, 0.5], L: [0.66, 0.5] },
+sands_sphinx: { A: [1.52, 1.2, 1.2, 0.99], B: [1.48, 1.18, 1.19, 0.98, 0.9, 0.63], X: [0.58, 0.58], L: [0.92, 0.64] },
+void_parallax: { A: [1.24, 1.05, 1.05, 0.88], B: [1.19, 0.98, 0.98, 0.85, 0.78, 0.62], X: [0.37, 0.37], L: [0.75, 0.61] },
+crystal_oneira: { A: [1.2, 1.11, 1.15, 1.06], B: [1.23, 1.14, 1.13, 1.04, 1, 0.71], X: [0.63, 0.63], L: [1.01, 0.71] },
+sewers_toadking: { A: [1.28, 1.21, 1.18, 1], B: [1.24, 1.16, 1.13, 0.97, 0.9, 0.75], X: [0.77, 0.77], L: [0.86, 0.73] },
+rootruin_quill: { A: [1.41, 1.15, 1.12, 0.95], B: [1.36, 1.13, 1.11, 0.94, 0.85, 0.71], X: [0.75, 0.75], L: [0.84, 0.7] },
+fungal_boss: { A: [1.24, 1.12, 1.09, 0.95], B: [1.22, 1.11, 1.09, 0.95, 0.84, 0.6], X: [0.64, 0.64], L: [0.84, 0.6] },
+library_errata: { A: [1.28, 1.19, 1.17, 1.13], B: [1.28, 1.19, 1.18, 1.14, 1.03, 0.71], X: [0.79, 0.79], L: [1.06, 0.72] },
+forge_smith: { A: [1.42, 1.19, 1.2, 0.87], B: [1.27, 1.1, 1.1, 0.84, 0.8, 0.54], X: [0.6, 0.6], L: [0.75, 0.53] },
+sands_ibbet: { A: [1.52, 1.19, 1.17, 0.99], B: [1.47, 1.16, 1.14, 0.97, 0.92, 0.72], X: [0.75, 0.75], L: [0.89, 0.7] },
+crimson_saint: { A: [0.79, 0.75, 0.76, 0.73], B: [0.74, 0.71, 0.71, 0.69, 0.62, 0.57], X: [0.46, 0.46], L: [0.57, 0.53] },
+crystal_adagio: { A: [1.48, 1.25, 1.22, 1.16], B: [1.42, 1.22, 1.22, 1.13, 1.06, 0.82], X: [0.75, 0.75], L: [1.09, 0.83] },
+bonecrypt_maestro: { A: [1.28, 1.12, 1.12, 1.02], B: [1.28, 1.12, 1.12, 1.02, 0.96, 0.71], X: [0.59, 0.59], L: [0.93, 0.7] },
+sewers_sluice: { A: [1.29, 1.07, 1.05, 0.92], B: [1.28, 1.06, 1.03, 0.91, 0.86, 0.68], X: [0.57, 0.57], L: [0.84, 0.67] },
+foundry_boss: { A: [1.59, 1.39, 1.36, 1.2], B: [1.6, 1.4, 1.37, 1.21, 1.12, 0.92], X: [0.98, 0.98], L: [1.09, 0.9] },
+fungal_morel: { A: [1.64, 1.39, 1.37, 1.19], B: [1.47, 1.28, 1.26, 1.11, 1, 0.79], X: [0.84, 0.84], L: [0.96, 0.77] },
+frost_sisters: { A: [1.04, 0.96, 0.97, 0.72], B: [0.99, 0.91, 0.93, 0.71, 0.66, 0.49], X: [0.49, 0.49], L: [0.66, 0.48] },
+forge_hound: { A: [1.23, 1.21, 1.18, 1.05], B: [1.23, 1.21, 1.18, 1.04, 0.97, 0.71], X: [0.76, 0.76], L: [0.99, 0.72] },
+void_astronomer: { A: [1.1, 1.03, 1.03, 0.87], B: [1.1, 1.03, 1.04, 0.88, 0.83, 0.67], X: [0.54, 0.54], L: [0.81, 0.65] },
+crimson_confessor: { A: [1.24, 1.16, 1.16, 0.91], B: [1.21, 1.15, 1.14, 0.9, 0.83, 0.6], X: [0.37, 0.37], L: [0.83, 0.6] },
 };
