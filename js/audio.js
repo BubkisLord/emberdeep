@@ -3,7 +3,7 @@
 // ---------- persistent save ----------
 {
 const KEY = 'emberdeep.save', DEF = { embers: 0, hearth: {}, codex: { relics: {}, enemies: {} }, stats: { runs: 0, wins: 0, best: 0, kills: 0 }, name: '', cls: '', diff: 1, seen: {}, settings: {} };
-const SET = { music: .6, sfx: .8, shake: 1, hitbox: true, zoom: 1, swap: false, autoaim: true, autofire: false, touchSize: 1, minimap: true, talk: 'full' };
+const SET = { music: .6, sfx: .8, shake: 1, hitbox: true, zoom: 1, swap: false, autoaim: true, autofire: false, touchSize: 1, minimap: true, talk: 'full', dev: false };
 let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { }
 G.save = { ...DEF, ...s, codex: { ...DEF.codex, ...s.codex }, stats: { ...DEF.stats, ...s.stats }, seen: { ...s.seen }, hearth: { ...s.hearth } };
 G.settings = G.save.settings = { ...SET, ...s.settings }; G.settingsDefault = SET;

@@ -10,10 +10,10 @@ inp.setMap = m => { inp.map = m || {}; };
 // ---------- bindings ----------
 // Codes: KeyboardEvent.code, 'Mouse0'…'Mouse4', 'WheelUp', 'WheelDown'; gamepad buttons are 'B0'…'B16'. Two per action.
 const DEFB = {
-  kbm: { up: ['KeyW'], dn: ['KeyS'], lf: ['KeyA'], rt: ['KeyD'], fire: ['Mouse0'], a1: ['KeyQ', 'Mouse2'], a2: ['KeyE'], ult: ['KeyR'], dash: ['Space'], use: ['KeyF'], map: ['Tab'], pause: ['Escape'] },
+  kbm: { up: ['KeyW'], dn: ['KeyS'], lf: ['KeyA'], rt: ['KeyD'], fire: ['Mouse0'], a1: ['KeyQ', 'Mouse2'], a2: ['KeyE'], ult: ['KeyR'], dash: ['Space'], use: ['KeyF'], map: ['Tab'], pause: ['Escape'], dmgUp: ['Equal', 'NumpadAdd'], dmgDn: ['Minus', 'NumpadSubtract'] },
   kb2: { up: ['ArrowUp'], dn: ['ArrowDown'], lf: ['ArrowLeft'], rt: ['ArrowRight'], fire: ['KeyK', 'Numpad0'], a1: ['KeyL', 'Numpad1'], a2: ['Semicolon', 'Numpad2'], ult: ['KeyP', 'Numpad3'], dash: ['KeyM', 'NumpadEnter', 'ShiftRight'], use: ['KeyO', 'Numpad5'] },
   pad: { up: ['B12'], dn: ['B13'], lf: ['B14'], rt: ['B15'], fire: ['B7'], a1: ['B4'], a2: ['B5'], ult: ['B3'], dash: ['B0', 'B6'], use: ['B2'], map: ['B8'], pause: ['B9'] } };
-inp.ACTS = [['up', 'Move up'], ['dn', 'Move down'], ['lf', 'Move left'], ['rt', 'Move right'], ['fire', 'Attack'], ['a1', 'Ability 1'], ['a2', 'Ability 2'], ['ult', 'Ultimate'], ['dash', 'Dash'], ['use', 'Interact'], ['map', 'Map'], ['pause', 'Pause']];
+inp.ACTS = [['up', 'Move up'], ['dn', 'Move down'], ['lf', 'Move left'], ['rt', 'Move right'], ['fire', 'Attack'], ['a1', 'Ability 1'], ['a2', 'Ability 2'], ['ult', 'Ultimate'], ['dash', 'Dash'], ['use', 'Interact'], ['map', 'Map'], ['pause', 'Pause'], ['dmgUp', 'Dev: more damage'], ['dmgDn', 'Dev: less damage']];
 const KEYACT = ['fire', 'a1', 'a2', 'ult', 'dash', 'use'], B = inp.binds = {}; let GAME = new Set(), KB2ACT = new Set(), KB2MOVE = new Set();
 /** settings.binds keeps only what differs from the defaults, so new actions added later still get their default key */
 const loadBinds = () => { const sv = G.settings.binds || {}; for (const s in DEFB) { B[s] = {}; for (const a in DEFB[s]) { const v = sv[s] && sv[s][a]; B[s][a] = Array.isArray(v) ? v.filter(c => typeof c === 'string').slice(0, 3) : DEFB[s][a].slice(); } } derive(); };

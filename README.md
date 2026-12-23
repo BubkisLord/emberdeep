@@ -20,6 +20,7 @@ Between runs everybody is in the tavern: walk about, talk to Nan at the bar and 
 | `js/tavern.js` | the tavern between runs: the room, who is in it, walking and talking |
 | `js/net.js`, `join-code.js`, `server.cjs`, `server/` | online play |
 | `js/scores.js`, `music.js` | the soundtrack: written tunes, and the live band that times them to the attacks |
+| `js/dev.js` | developer mode (Settings → Developer): damage keys, whole map, travel anywhere |
 | `js/ui.js`, `input.js`, `font.js`, `audio.js`, `css/` | interface, controls, sound effects |
 | `tools/` | headless test tools (need Playwright and Chrome) |
 
