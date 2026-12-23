@@ -5,11 +5,12 @@
 //  Spectators: whoever joins during a run watches it. They have no entry in G.players and send nothing but acknowledgements.
 //           G.net.spectating (true while the watched run is on screen), G.net.spectate = {target, next(), prev()}, event 'net:spectate' (playerId).
 //           Rows of G.net.lobby.players carry spectating:true. Seats 0-3 play, seats 4-7 are the bench and watch the next run too unless a seat frees up.
+//  Tavern: G.net.here([x,y,face,moving,dashing,busy]) tells everybody where I stand; event 'net:here' (peer, d). No two players in seats 0-3 hold the same hero: the host grants or refuses what setMe asks for.
 //  Kick: G.net.kick(peer), host only.
 //           A custom rpc that a GUEST may originate must be opted in: G.rpc.foo.guest = true, or = (args, pid) => boolean (validator).
 'use strict';
 {
-const PROTO = 4, PERIOD = 55, MAXB = 3850, SNAP_RAW = 1950, MAXP = 4, MAXW = 4, SEATS = MAXP + MAXW, MAXMETA = 14000;
+const PROTO = 5, PERIOD = 55, MAXB = 3850, SNAP_RAW = 1950, MAXP = 4, MAXW = 4, SEATS = MAXP + MAXW, MAXMETA = 14000;
 const now = () => performance.now();
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const isO = v => v !== null && typeof v === 'object' && !Array.isArray(v), num = v => typeof v === 'number' && isFinite(v), int = v => Number.isInteger(v), str = v => typeof v === 'string';
@@ -90,7 +91,7 @@ function connect(role, { code, name } = {}) {
       startTimer();
       if (role === 'guest') return sendHello();
       hostPeer = me;
-      lob = [{ peer: me, slot: 0, ...mine, rev: 0 }];
+      lob = [{ peer: me, slot: 0, ...mine, want: mine.cls, rev: 0 }];
       lobbyChanged();
       status('Waiting for players…');
       joinWait.ok();
@@ -372,6 +373,7 @@ function onMsg(o) {
   if (o.k === 'g') { if (P && N.role) onGame(P, o); pump(); }
   else if (o.k === 'j') { if (N.role === 'host') onHello(o); }
   else if (o.k === 'l') onLobby(o);
+  else if (o.k === 't') { if (P && Array.isArray(o.d) && o.d.length <= 8 && o.d.every(num)) emit('here', f, o.d); }
   else if (o.k === 'x') { if (o.to === me && N.role !== 'host') { const why = text(o.y, 120) || 'The host refused.'; if (joinWait) joinWait.no(Error(why)); else if (P && f === hostPeer) closed(why); } }
   else if (o.k === 'b' && P) { if (N.role === 'host') dropPeer(f, 'left'); else if (f === hostPeer) closed('The host left the game.'); }
 }
@@ -386,8 +388,14 @@ const SLOT_OF = L => { for (let i = 0; i < SEATS; i++) if (!L.some(r => r.slot =
 const publicLobby = rows => { rows = rows.slice().sort((a, b) => a.slot - b.slot); N.lobby = { code: N.code, playing: N.role === 'host' ? !!inProgress() : hostBusy, players: rows.map(r => ({ peer: r.peer, id: r.slot + 1, slot: r.slot, name: r.name, cls: r.cls, ready: !!r.ready, isMe: r.peer === me, isHost: r.peer === hostPeer, spectating: N.role === 'host' ? rowSpec(r) : !!r.spectating })) }; emit('lobby', N.lobby); };
 /** between runs the bench moves up into free seats */
 function promote() { if (inProgress()) return; for (const r of lob.slice().sort((a, b) => a.slot - b.slot)) { const s = SLOT_OF(lob); if (r.slot >= MAXP && s >= 0 && s < MAXP) { r.slot = s; const P = peers.get(r.peer); if (P) P.slot = s; } } }
-function sendLobby() { lastLob = now(); promote(); for (const r of lob) { const P = peers.get(r.peer); if (P) P.spec = rowSpec(r); } ctl({ k: 'l', v: ver, q: ++lobQ, g: inProgress() ? 1 : 0, p: lob.map(r => [r.peer, r.slot, r.name, r.cls, r.ready ? 1 : 0, r.rev, rowSpec(r) ? 1 : 0]) }); }
-function lobbyChanged() { promote(); publicLobby(lob); sendLobby(); }
+/** no two players hold the same hero. Whoever has one keeps it; r.want is what they asked for, r.cls what they got. The bench holds nobody until it moves up */
+function settleHeroes() {
+  const L = lob.filter(r => r.slot < MAXP).sort((a, b) => a.slot - b.slot), used = new Set(); for (const r of lob) if (r.slot >= MAXP) r.cls = null;
+  for (const r of L) if (r.cls && used.has(r.cls)) r.cls = null; else if (r.cls) used.add(r.cls);
+  for (const r of L) { if (r.want && r.want !== r.cls && !used.has(r.want)) { used.delete(r.cls); r.cls = r.want; used.add(r.cls); } else if (!r.cls) { r.cls = Object.keys(G.classes).find(c => !used.has(c)) || null; used.add(r.cls); } r.want = r.cls; }
+}
+function sendLobby() { lastLob = now(); promote(); settleHeroes(); for (const r of lob) { const P = peers.get(r.peer); if (P) P.spec = rowSpec(r); } ctl({ k: 'l', v: ver, q: ++lobQ, g: inProgress() ? 1 : 0, p: lob.map(r => [r.peer, r.slot, r.name, r.cls, r.ready ? 1 : 0, r.rev, rowSpec(r) ? 1 : 0]) }); }
+function lobbyChanged() { promote(); settleHeroes(); publicLobby(lob); sendLobby(); }
 let ackRev = 0; // newest of my changes the host has: the bulky meta is only sent with news
 function sendHello() { lastLob = now(); ctl({ k: 'j', v: ver, n: mine.name, c: mine.cls, r: mine.ready ? 1 : 0, m: ackRev < myRev ? mine.meta : undefined, q: myRev }); }
 const okCls = c => str(c) && own(G.classes, c) ? c : null;
@@ -396,7 +404,7 @@ function onHello(o) {
   if (kicked.has(o.f)) return ctl({ k: 'k', to: o.f }); // an old hello was still on its way
   if (o.v !== ver) return no('Different game version. Both players should reload the page.');
   if (!r) { if (inProgress() ? lob.filter(rowSpec).length >= MAXW || lob.length >= SEATS : lob.length >= SEATS) return no('That game is full (4 players and 4 spectators).'); r = { peer: o.f, slot: SLOT_OF(lob), rev: -1 }; const P = newPeer(o.f, r.slot); peers.set(o.f, P); lob.push(r); }
-  if (num(o.q) && o.q > r.rev) { const fresh = r.rev < 0; r.rev = o.q; let nm = text(o.n, 16) || 'Player ' + (r.slot + 1); r.name = nm; r.cls = okCls(o.c); r.ready = !!o.r; r.meta = okMeta(isO(o.m) ? clean(o.m, 60) : {}); lobbyChanged(); if (fresh) status(r.name + (rowSpec(r) ? ' is watching' : ' joined')); } else if (!playing) sendLobby();
+  if (num(o.q) && o.q > r.rev) { const fresh = r.rev < 0; r.rev = o.q; let nm = text(o.n, 16) || 'Player ' + (r.slot + 1); r.name = nm; r.want = okCls(o.c); r.ready = !!o.r; r.meta = okMeta(isO(o.m) ? clean(o.m, 60) : {}); lobbyChanged(); if (fresh) status(r.name + (rowSpec(r) ? ' is watching' : ' joined')); } else if (!playing) sendLobby();
 }
 function onLobby(o) {
   if (N.role !== 'guest' || !num(o.q) || !Array.isArray(o.p)) return; if (hostPeer && o.f !== hostPeer) return;
@@ -447,11 +455,13 @@ const N = G.net = {
   },
   setMe(o = {}) {
     if (o.name != null) mine.name = text(o.name, 16) || 'Player'; if (o.cls !== undefined) mine.cls = okCls(o.cls); if (o.ready != null) mine.ready = !!o.ready; if (isO(o.meta)) { try { mine.meta = okMeta(JSON.parse(JSON.stringify(o.meta))); } catch (e) { G.err('net', e); } }
-    myRev++; if (N.role === 'host' && lob.length) { Object.assign(lob[0], { name: mine.name, cls: mine.cls, ready: mine.ready, meta: mine.meta }); lobbyChanged(); }
+    myRev++; if (N.role === 'host' && lob.length) { Object.assign(lob[0], { name: mine.name, want: mine.cls, ready: mine.ready, meta: mine.meta }); lobbyChanged(); }
     else if (N.role === 'guest' && tp && N.lobby) { const r = N.lobby.players.find(p => p.isMe); if (r) { r.name = mine.name; r.cls = mine.cls; r.ready = mine.ready; N._sig = null; emit('lobby', N.lobby); } if (tokens > 4) sendHello(); }
   },
+  /** where I stand in the tavern, to everybody: [x, y, face, moving, dashing, busy] */
+  here(d) { if (tp && N.role && tokens > 8) ctl({ k: 't', d }); },
   start({ seed, diff = 1, ...more } = {}) {
-    if (N.role !== 'host') return false; if (G.run) G.run.over = true; promote(); const ids = Object.keys(G.classes); if (seed == null) seed = Math.random() * 4294967296 >>> 0;
+    if (N.role !== 'host') return false; if (G.run) G.run.over = true; promote(); settleHeroes(); const ids = Object.keys(G.classes); if (seed == null) seed = Math.random() * 4294967296 >>> 0;
     const players = lob.filter(r => r.slot < MAXP).sort((a, b) => a.slot - b.slot).map(r => ({ id: r.slot + 1, peer: r.peer, slot: r.slot, name: r.name, cls: r.cls || ids[r.slot % ids.length], meta: okMeta(r.meta) })); G.startRun({ ...more, seed, diff, players }); lobbyChanged(); return true;
   },
   /** host: send somebody home, in the lobby or mid-run. The server closes their connection and keeps them out until this party ends. */

@@ -49,6 +49,23 @@ L.nan = [
     'I do hope whoever you belong to knows where you are.',
     'I am sorry, I do not know your name. I feel I should be embarrassed. Six bowls, look. Help yourself.' ] },
 ];
+/** first thing Nan says at the bar after a run that went badly, by stage. {K}/{k} what did it, {f} where */
+L.nanBack = [
+  [ 'There you are. {K}, was it? I heard it from here. Sit by the fire until you have stopped steaming.',
+    '{n}. Out of the chimney again, and soot to the ears. {K}, I suppose. It is always something.',
+    'You went down with both boots and you came back with both boots. I call that a success. I put a bit of something on the fire for you, and we shall say no more about it.' ],
+  [ 'Back up the chimney, {h}. Good. {K}, you say. I put something on the fire for you. I forget what. It went up lovely.',
+    'Come here, you have ash on your nose. {f}, was it? I had a story about that place. It will come to me.',
+    'That is you home, then. I was half way through telling somebody something. It cannot have mattered.' ],
+  [ 'You again. No, that came out wrong. I am glad. I am nearly sure that I am glad. {K}, was it?',
+    'The fire wanted feeding before it would give you back. I gave it a good one. I watched it go and I thought, that was a good one.',
+    'Sit, {w}. {h}. Sit. One of you was always falling off things.' ],
+  [ 'There is a draught in that chimney, and then there is a person. It is the oddest thing. Are you hurt, dear?',
+    'Somebody should tell your mother that you go down there. Is that me? I do hope that somebody tells her.',
+    'I gave it something just now so that you could come up. My hands knew what to do. They did not tell me.' ],
+  [ 'Oh! Out of the fireplace. Well, you had better come in, then. There is soup.',
+    'You look as though you have been somewhere dreadful. I would ask, but I should only lose it.',
+    'Are you the one for the fire? It burned very bright a minute ago. I clapped.' ] ];
 L.nanWin = [
   'Did you see it? SUN. A whole day of it. Mrs. Pell hung her washing out. It had gone out again by supper, but still. A whole day.',
   'It held until morning this time. Everybody took their gloves off in the road and stood about, showing each other their hands.',
@@ -172,4 +189,38 @@ L.nanAfter = [
   'Tell me about the stairs again. Tell me one where they win.',
 ];
 L.afterStart = 'Tell her one where they win';   // replaces "Descend" once the ending is seen
+// ================= The Sixth Bowl: Nan's tavern, between runs =================
+/* The six sit at three of the tables. The town sits at the others and talks past them: it cannot see them, and nobody says so.
+   Mossop can, because he is a toad and has manners. {h} is whoever is listening. */
+L.tavern = {
+  name: 'The Sixth Bowl',
+  /** called across the room when you come out of the chimney, by stage */
+  call: [ 'There you are! Over here, love.', 'Is that you? Come to the bar.', 'Come here. Let me look at you.', 'Somebody has come up the chimney.', 'Oh! Hello, dear. Are you lost?' ],
+  callWin: 'Did you SEE it? Come here!', callPot: '…', callDawn: 'Come and sit. Tell me one.',
+  more: 'Go on', bye: 'Later, Nan', leave: 'Never mind',
+  heroes: {
+    warden: [ 'Sit if you like. Mind the stool, it has a short leg. It has always had a short leg. I keep meaning to.', 'I counted the stairs once. I got to six hundred, and then I was counting something else.', 'If you are going down, go in front of me. No. Behind. Behind me is better.', 'I dreamed that I was cold. Then I woke up, and I could not tell which part had been the dream.' ],
+    cinderwitch: [ 'Everybody says I did the curtains. There were two of us there, and one of us was Pim.', 'It is not that I like burning things. It is that things are so pleased about it.', 'She is always feeding that fire. Have you ever seen her put any wood on it?', 'I held my hand in the candle just now. Nothing. Do not tell Nan, she will say that I am showing off.' ],
+    falconer: [ 'The bird would like to know if you are eating that. The bird has decided that you are not.', 'I can hit a coin at a hundred paces. I cannot get anybody at the next table to pass the salt.', 'He goes out of the window every morning and has a look at the town. I have stopped asking him about it. He goes quiet.', 'Somebody sang, the other night. Five parts of it, anyway.' ],
+    shade: [ 'I took the councillor’s hat off and put it back on. He told the toad that there was a draught.', 'I am not hiding. I am sitting on a chair in the middle of a room. You would think somebody would say good evening.', 'We do not talk about the geese.', 'I know every way out of this building. I have never once got further than the gate. Funny, that.' ],
+    tinker: [ 'Ten to five. It is always ten to five. That is not a broken watch. That is a watch with an opinion.', 'There are six coats and five hooks. I have raised it. I have been told that it is character.', 'I mended the pump, the bellows and the back door. Nobody has said thank you. The back door nearly did.', 'That pot has never once gone cold. I would like a look inside. She hits me with the spoon.' ],
+    chorister: [ 'I am trying to remember the sixth part. It is somebody’s. It is not mine.', 'When you come back up the chimney you make a note. It is very nearly a B.', 'Nan says to sing something cheerful. I only know the one song, and it has a stair in it.', 'Mrs. Pell cried when I sang. I was very pleased, until I saw that she was looking at the empty chair.' ],
+  },
+  /** said when they get up and you sit down: the hero you take over */
+  swap: { warden: 'Right. Boots.', cinderwitch: 'Finally.', falconer: 'Come on, bird.', shade: 'I was never here.', tinker: 'Ten to five. Good.', chorister: 'From the top, then.' },
+  folk: {
+    pell: { name: 'Mrs. Pell', says: [ 'Six bowls again. I counted them while she had her back turned. Poor Mrs. Tallow.', 'I could have sworn that there was somebody standing there. Is that window shut?', 'You must not ask her about the coats. My sister asked her about the coats.', 'I hung the washing out in the dark on Tuesday. One gets used to it. One gets used to anything, that is what is so horrible.' ],
+      dawn: [ 'She told me about them this morning, all six. She had every birthday.', 'It is still up. I have been outside four times to check, and it is still up.' ] },
+    baker: { name: 'The baker', says: [ 'Six loaves, every day. I stopped charging her for one of them. Then I stopped charging her for the others.', 'It is cold on this side. There is a draught that comes over and sits down.', 'You can bake in the dark. You just cannot tell when it is done.', 'They stole buns. They were very fair about it, though. They always left one.' ],
+      dawn: [ 'I did six loaves this morning. Nobody had asked me to.', 'I left the shop door open all day. In case of buns.' ] },
+    council: { name: 'The councillor', says: [ 'The council has asked for volunteers. The council has looked at its boots. The council has gone for a drink.', 'Somebody keeps moving my hat.', 'It cannot be helped. That was the motion. It was carried.', 'We are drafting a notice. It will say that the sun is expected.' ],
+      dawn: [ 'There are to be six names cut at the head of the shaft. It was carried. I could not read the motion out.', 'I wear my hat a little loose, these days. One never knows.' ] },
+    mossop: { name: 'Mossop', says: [ 'Ah! My customers. All six of you. You tip terribly.', 'They cannot hear you, no. They cannot hear me either, but with me it is manners.', 'I come up on Tuesdays. The old lady calls me “dear”. Nobody calls me “dear” in the sewers.', 'I do not ask why you keep coming down my stairs in the same boots. A shopkeeper does not ask that. Ribbit.' ],
+      dawn: [ 'It is quiet, below. Terrible for business. I went and sat with them a while. They were good customers.', 'I still set the stall out. Habit. Six of everything.' ] },
+  },
+  board: 'WANTED: company on the stairs. Must have own boots. Up to four at a time, the stair is old.',
+  hearth: 'It is warm all the way through. It leans toward you a little when you come near.',
+  hearthPot: 'You have the pot under your arm. The fire has gone down to nothing much, and it is watching you.',
+  hearthDawn: 'Swept bare. The bricks are still warm, but only from the sun.',
+};
 }

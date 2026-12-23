@@ -6,6 +6,8 @@ A pixel-art, top-down co-op roguelite with bullet-hell bosses. 1–4 players, si
 - **Solo or couch co-op:** open `index.html`.
 - **Online:** run `node server.cjs` (Node 20+), open the printed address and choose Online co-op, then Host. See [HOSTING.txt](HOSTING.txt).
 
+Between runs everybody is in the tavern: walk about, talk to Nan at the bar and to whoever is at the tables, take over a hero, then use the stairs to descend.
+
 ## Layout
 | Path | What it holds |
 |---|---|
@@ -15,6 +17,7 @@ A pixel-art, top-down co-op roguelite with bullet-hell bosses. 1–4 players, si
 | `js/dungeon.js`, `rooms.js`, `puzzles.js` | floor generation, room logic, puzzles |
 | `js/floors/` | biomes, enemies and bosses |
 | `js/lore.js`, `talk.js`, `story.js`, `finale.js` | story (spoilers) |
+| `js/tavern.js` | the tavern between runs: the room, who is in it, walking and talking |
 | `js/net.js`, `join-code.js`, `server.cjs`, `server/` | online play |
 | `js/ui.js`, `input.js`, `font.js`, `audio.js`, `css/` | interface, controls, sound |
 | `tools/` | headless test tools (need Playwright and Chrome) |

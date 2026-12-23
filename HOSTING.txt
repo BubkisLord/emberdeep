@@ -6,7 +6,9 @@ Emberdeep | Public join codes
    the code blank and choose Host. Keep the game tab and terminal open.
 3. Share the seven-character public join code. Friends open their copy of
    the game, choose Online co-op, enter that code and choose Join.
-4. Guests pick a hero and select Ready. The host selects Descend.
+4. Everybody walks about in the tavern. Talk to a hero to take over as them;
+   no two players can be the same one. Guests use the stairs to say they are
+   ready. The host uses the stairs and selects Descend.
    Leaving as host closes the party. Press Ctrl+C to stop the server.
 
 Joining during a run
@@ -15,7 +17,7 @@ That includes players who lost their connection and come back. A party has
 room for four players and four spectators.
 
 Sending someone home
-The host can remove a player or spectator in the lobby or during a run. They
+The host can remove a player or spectator at the stairs or during a run. They
 cannot come back until the host closes the party. The server recognises their
 browser, not the person: someone who clears their browser data or switches
 browser can join again if they still have the code.
@@ -25,11 +27,11 @@ Every connection uses TCP port 5000. The code encodes the public IPv4 in
 seven case-insensitive base-32 characters. Anyone with it can recover the
 address. It is not a password. Use the server with people you trust.
 
-When a host opens a lobby, the server uses its public network address if
+When a host opens a room, the server uses its public network address if
 available. Otherwise it automatically asks https://api.ipify.org for its
 public IPv4. That service sees the server's outgoing IP. Player names and
 game data stay out of the request. If the lookup fails, enter the public
-IPv4 in the lobby. Set PUBLIC_IPV4 before starting the server to override
+IPv4 at the stairs. Set PUBLIC_IPV4 before starting the server to override
 detection and skip the lookup, for example when hosting through a VPN.
 
 Connection help

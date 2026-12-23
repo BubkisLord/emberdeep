@@ -102,10 +102,10 @@ sockets.on('connection', (socket, req) => {
     if (socket === host) {
       if (packet.k === 'k') return kick(packet.to);
       if (packet.k === 'x') return send(socketOf(packet.to), JSON.stringify(packet));
-      if (packet.k !== 'g' && packet.k !== 'l') return;
+      if (packet.k !== 'g' && packet.k !== 'l' && packet.k !== 't') return;
     } else {
       if (packet.k === 'j') return send(host, JSON.stringify(packet)); // hellos only concern the host
-      if (packet.k !== 'g') return;
+      if (packet.k !== 'g' && packet.k !== 't') return; // t: where they stand in the tavern
     }
     broadcast(socket, JSON.stringify(packet));
   });
