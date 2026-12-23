@@ -10,7 +10,8 @@ A pixel-art, top-down co-op roguelite with bullet-hell bosses. 1–4 players, si
 | Path | What it holds |
 |---|---|
 | `js/core.js`, `world.js`, `render.js`, `main.js` | engine: simulation, drawing, main loop |
-| `js/heroes.js`, `relics.js` | hero kits and relics |
+| `js/heroes.js`, `relics.js`, `perks.js` | hero kits and variants, relics, the upgrade tree |
+| `js/biomes.js` | per-biome rules, usable objects and events |
 | `js/dungeon.js`, `rooms.js`, `puzzles.js` | floor generation, room logic, puzzles |
 | `js/floors/` | biomes, enemies and bosses |
 | `js/lore.js`, `talk.js`, `story.js`, `finale.js` | story (spoilers) |
