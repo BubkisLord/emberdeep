@@ -146,7 +146,7 @@ const aimSpec = G.aimSpec = (p, A) => A && (typeof A.aim === 'function' ? A.aim(
 const castMode = p => G.bot ? 'quick' : G.settings && G.settings.cast || 'confirm';   // 'confirm' press then click/press again · 'release' hold and let go · 'quick' instant
 function cast(p, k, A, pt) {
   const inf = G.infusionOf && G.infusionOf(p, k), at = inf && G.castSpot(p, A, pt); p.aimPt = pt || null; let ok = false; try { ok = A.use(p) !== false; } catch (e) { G.err(p.cls + '.' + k, e); } p.aimPt = null; if (!ok) { G.sfx('deny'); return false; }
-  if (k === 'ult') p.ult = 0; else p.cd[k] = A.cd * (inf && inf.cd || 1); if (!A.minor) G.hook(p, 'onAbility', k); if (inf && inf.cast) try { inf.cast(p, k, at, k === 'ult' ? 2 : 1, A); } catch (e) { G.err('infuse.' + inf.id, e); } return true;
+  if (k === 'ult') p.ult = 0; else p.cd[k] = A.cd * (inf && inf.cd || 1); if (!A.minor) { G.hook(p, 'onAbility', k); G.castFx('abil', p.x, p.y - 6, { pid: p.id, u: k === 'ult' ? 1 : 0 }); } if (inf && inf.cast) try { inf.cast(p, k, at, k === 'ult' ? 2 : 1, A); } catch (e) { G.err('infuse.' + inf.id, e); } return true;
 }
 function stepTarget(p, dt, pressed) {
   const I = p.input, T = p.tgt, A = G.kit(p, T.slot), S = aimSpec(p, A); T.t += dt; if (!S || T.t > 8 || pressed('dash') || pressed('cancel') || !ready(p, T.slot)) { p.tgt = null; p.noFire = true; return; }
