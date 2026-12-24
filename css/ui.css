@@ -156,7 +156,7 @@
 .val{display:flex;flex-direction:column;align-items:center;min-width:calc(var(--u)*58)}
 .ticks{display:inline-flex;gap:calc(var(--u)*2);height:calc(var(--u)*14);align-items:center}.ticks i{width:calc(var(--u)*1.5);height:100%;background:rgba(110,74,66,.3);transform:rotate(7deg)}.ticks i:nth-child(3n){transform:rotate(-4deg)}.ticks i.on{background:#8a2a1c;width:calc(var(--u)*2)}.ticks i.x{transform:rotate(-58deg) scaleY(1.7);margin-left:calc(var(--u)*-7)}
 #ui .tog{min-width:74px;font-size:calc(var(--u)*13)}
-.pbtn{padding-top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:12px}#ui .pbtn>:nth-child(2){margin-left:22px}#ui .pbtn>:nth-child(3){margin-left:44px}#ui .pbtn>:nth-child(4){margin-left:30px}
+.pbtn{padding-top:14px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:12px}#ui .pbtn>:nth-child(2){margin-left:22px}#ui .pbtn>:nth-child(3){margin-left:44px}#ui .pbtn>:nth-child(4){margin-left:30px}#ui .pbtn>:nth-child(5){margin-left:22px}
 
 /* slate */
 .m-how .body{background:var(--tx-slate) 0 0/calc(var(--u)*128);image-rendering:pixelated;box-shadow:0 0 0 calc(var(--u)*3) #3a2427,0 0 0 calc(var(--u)*4) #120b12;margin:6px 12px 12px;transform:rotate(.4deg)}
