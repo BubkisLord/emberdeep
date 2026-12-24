@@ -56,7 +56,8 @@ const S = G.sprites = {};
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
 G.canvas = mk;
 function variant(src, fn) { const c = mk(src.width, src.height), x = c.getContext('2d'); fn(x, src); return c; }
-const white = src => variant(src, (x, s) => { x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, s.width, s.height); });
+// hit flash: the art goes white but its dark rim stays, so a struck thing still reads as itself (built once per frame, then cached)
+const white = src => variant(src, (x, s) => { x.drawImage(s, 0, 0); try { const im = x.getImageData(0, 0, s.width, s.height), D = im.data; for (let k = 0; k < D.length; k += 4) { if (!D[k + 3]) continue; if (D[k] * .3 + D[k + 1] * .59 + D[k + 2] * .11 < 26) { D[k] = 11; D[k + 1] = 8; D[k + 2] = 20; } else D[k] = D[k + 1] = D[k + 2] = 255; } x.putImageData(im, 0, 0); } catch (e) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, s.width, s.height); } });
 G.tint = (src, col, a = .5) => variant(src, (x, s) => { x.drawImage(s, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, s.width, s.height); });
 function outline(src, col) { // grows canvas by 1px each side
   const c = mk(src.width + 2, src.height + 2), x = c.getContext('2d');
