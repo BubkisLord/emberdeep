@@ -183,7 +183,6 @@ G.clock = {
 };
 /** for audio.js (the Chorister sings along) */
 G.band = { now: () => ac ? ac.currentTime : 0, comp, deg, mod, chordAt: (c, bar) => chordAt(c, bar), sungAt() { singQ = G.time; },
-  snap() { if (!live() || !cur.seg) return 0; const t = ac.currentTime; for (const [a] of cur.seg.concat([[cur.t]])) if (a >= t) return a - t < .07 ? a - t : 0; return 0; },
   attach(ctx, out) { ac = ctx; outG = soften(out); setInterval(() => { try { sched(); } catch (e) { G.err('music', e); cur = null; } }, 50); if (want) play(want); }, dbg: () => ({ want, bossT, inten, id: cur && cur.id, i: cur && cur.i, E: cur && cur.E, L: cur && cur.L, ph: cur && cur.ph, vamp: cur && cur.vamp, log: cur && cur.log, sec: cur && barAt(cur, floor(cur.i / cur.m)).k, hits: hits.length, bpm: cur && cur.bpm }), INS, DRM, parse, compose: n => compose(n) };
 G.on('floor', f => { inten = 0; bossT = bossE = null; G.music(f.theme.id); if (ac) for (const b of f.theme.bosses || []) if (G.scores[b]) { bossT = b; warm(compose('boss')); bossT = null; } });
 G.on('roomLock', r => { inten = r && (r.type === 'miniboss' || r.type === 'elite') ? 2 : 1; }); G.on('roomClear', () => { inten = 0; });

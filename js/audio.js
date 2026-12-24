@@ -114,7 +114,7 @@ for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListen
 G.setVolumes = () => { if (!ac) return; const t = ac.currentTime; sfxG.gain.setTargetAtTime(G.settings.sfx * G.settings.sfx * .95, t, .02); musG.gain.setTargetAtTime(G.settings.music * G.settings.music * .62 * (G.paused ? .4 : 1), t, .08); };
 document.addEventListener('visibilitychange', () => { if (ac) { if (document.hidden) ac.suspend().catch(() => { }); else ac.resume().catch(() => { }); } });
 // ---------- the band (music.js) keeps the key, the chords and the beat; everything below sings along with it ----------
-const { comp, deg, mod, chordAt, snap, sungAt } = G.band, hz = m => 440 * Math.pow(2, (m - 69) / 12);
+const { comp, deg, mod, chordAt, sungAt } = G.band, hz = m => 440 * Math.pow(2, (m - 69) / 12);
 /** one 4-bar phrase, as scale degrees. Every 4th note is a goal (a chord tone); the three before it are the pickup that walks into it. bars: motif · motif moved · answer · cadence */
 const FILL = {
   walk: (a, b) => [1, 2, 3].map(i => a + Math.round((b - a) * i / 4)), arp: (a, b) => [a + 2, a + 4, b > a ? b - 2 : b + 2], turn: (a, b) => [a + 1, a, b + (b > a ? -1 : 1)],
@@ -147,7 +147,7 @@ function note(m, t, v, len, bend) {
 /** '~kind,midi,midi…' (safe to send over the network as an ordinary sfx name). G.songQuiet = true while playing someone else's */
 function sing(name, x, y) {
   if (!ac || ac.state !== 'running' || !(G.settings.sfx > 0)) return; if (!songG) songBus(); const k = name[1], M = name.slice(3).split(',').map(Number).filter(m => m > 24 && m < 96).slice(0, 8); let v = G.songQuiet ? .38 : 1; if (!M.length) return; if (x != null) { const D = Math.hypot(x - G.cam.x, y - G.cam.y); v *= G.clamp(1.25 - D / 400, 0, 1); if (v < .05) return; }
-  const now = ac.currentTime; if (k === 'h') { hopT = hopT.filter(t => now - t < .16); if (hopT.length > 1) return; hopT.push(now); } else if (!G.songQuiet) sungAt(); const t = now + ('mgc'.includes(k) ? snap() : 0);
+  const now = ac.currentTime; if (k === 'h') { hopT = hopT.filter(t => now - t < .16); if (hopT.length > 1) return; hopT.push(now); } else if (!G.songQuiet) sungAt(); const t = now;
   if (k === 'c') M.forEach((m, i) => note(m, t + i * .006, (i ? .075 : .15) * v, i ? 1.25 : 1)); else if (k === 'm' || k === 'g') M.forEach((m, i) => note(m, t, (k === 'm' ? .15 : .11) * (i ? .5 : 1) * v, k === 'm' ? .62 : .46)); else if (k === 'h') note(M[0], now, .045 * v, .4);
   else if (k === 's') M.forEach((m, i) => note(m, now + i * .05, .05 * v, .4)); else if (k === 'x') M.forEach(m => note(m, now, .13 * v, .8, .94)); else if (k === 'e') M.forEach((m, i) => note(m, now + (i < 2 ? 0 : i < 4 ? .16 : .34 + (i - 4) * .05), .1 * v, i < 4 ? .4 : 1.8)); else M.forEach((m, i) => note(m, now + i * .075, .1 * v, 1.2));
 }
