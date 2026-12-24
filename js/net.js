@@ -225,14 +225,15 @@ function interpolate(el) {
 // ================= state audit & resync. The audit travels inside the ordered stream, so both sides compare the very same moment. =================
 const hObjs = () => { let h = 0; for (const o of G.objs) h = (h + Math.imul(o.id, 2654435761) ^ G.hash(o.type)) >>> 0; return h; };
 const hTiles = () => { const t = G.floor.tiles, m = G.floor.meta; let h = 5381; for (let i = 0; i < t.length; i++) h = Math.imul(h, 33) + t[i] * 7 + (m ? m[i] : 0) | 0; return h >>> 0; };
-const audit = () => [G.objs.length, hObjs(), hTiles(), G.run.gold, G.run.keys];
+const purses = () => G.players.map(p => p.id + ':' + p.gold).sort().join();
+const audit = () => [G.objs.length, hObjs(), hTiles(), purses(), G.run.keys];
 const rle = u => { const o = []; for (let i = 0; i < u.length;) { let n = 1; while (n < 255 && u[i + n] === u[i]) n++; o.push(u[i], n); i += n; } return b64e(Uint8Array.from(o)); };
 const unrle = (s, n) => { const u = b64d(s); if (!u) return null; const o = new Uint8Array(n); let k = 0; for (let i = 0; i + 1 < u.length; i += 2) for (let j = 0; j < u[i + 1] && k < n; j++) o[k++] = u[i]; return k === n ? o : null; };
 function onAudit(a) { if (!G.floor || !G.run) return; const b = audit(), bad = a.some((v, i) => v !== b[i]); if (!bad) { needResync = 0; badResync = 0; return; } N.stats.mismatch++; if (badResync < 3 && !needResync) { badResync++; needResync = now(); } else if (badResync >= 3 && !warned.has('aud' + epoch)) { warned.add('aud' + epoch); console.warn('[net] state still differs after resync', a, b); } }
 function sendFull(P, join) {
   const f = G.floor, objs = []; for (const o of G.objs) { let s = {}; try { s = JSON.parse(JSON.stringify(o.s)); } catch (e) { } objs.push([o.id, o.type, r2(o.x), r2(o.y), s, o.room ? o.room.id : -1]); }
   for (let i = 0; i < objs.length; i += 120) rel(C.FULL, [1, objs.slice(i, i + 120), i === 0 ? 1 : 0], P.peer);
-  rel(C.FULL, [2, { w: f.w, h: f.h, t: rle(f.tiles), m: f.meta ? rle(f.meta) : '', g: G.run.gold, k: G.run.keys, u: G.run.kills, rs: f.rooms.map(r => r.state), rf: f.rooms.map(r => (r.seen ? 1 : 0) | (r.visited ? 2 : 0) | (r.entered ? 4 : 0)), rl: G.players.map(p => [p.id, p.relics, p.infuse]) }], P.peer);
+  rel(C.FULL, [2, { w: f.w, h: f.h, t: rle(f.tiles), m: f.meta ? rle(f.meta) : '', g: G.players.map(p => [p.id, p.gold]), k: G.run.keys, u: G.run.kills, rs: f.rooms.map(r => r.state), rf: f.rooms.map(r => (r.seen ? 1 : 0) | (r.visited ? 2 : 0) | (r.entered ? 4 : 0)), rl: G.players.map(p => [p.id, p.relics, p.infuse]) }], P.peer);
   if (!join) return;
   const st = []; for (const s of G.strikes) { if (s.dead || s.t > s.delay + s.active) continue; const { p, mine, done, objs, fired, dead, t, ...o } = s; st.push([o, r2(t)]); }
   const mn = G.minions.map(m => [m.id, m.type, m.pid, r2(m.x), r2(m.y), r2(m.life), m.data || {}, r2(m.t)]);
@@ -288,7 +289,7 @@ function onFull(a) {
     if (d.sn && G.revealTile) { const u = unrle(d.sn, f.w * f.h); if (u) for (let i = 0; i < u.length; i++) if (u[i]) G.revealTile(i % f.w, i / f.w | 0); } return; }
   if (a[0] !== 2) return; G.objs = G.objs.filter(o => fullIds.has(o.id)); if (d.w !== f.w || d.h !== f.h) return G.err('net', Error('floor layout differs from host'));
   const t = unrle(d.t, f.w * f.h), m = d.m ? unrle(d.m, f.w * f.h) : null; if (t) for (let i = 0; i < t.length; i++) if (t[i] !== f.tiles[i] || m && m[i] !== f.meta[i]) G.rpc.tile(i % f.w, i / f.w | 0, t[i], m ? m[i] : null);
-  G.run.gold = d.g; G.run.keys = d.k; G.run.kills = d.u; if (Array.isArray(d.rs)) d.rs.forEach((s, i) => { if (f.rooms[i] && str(s)) f.rooms[i].state = s; });
+  if (Array.isArray(d.g)) for (const q of d.g) { const p = Array.isArray(q) && G.player(q[0]); if (p) p.gold = n0(q[1]); } G.run.keys = d.k; G.run.kills = d.u; if (Array.isArray(d.rs)) d.rs.forEach((s, i) => { if (f.rooms[i] && str(s)) f.rooms[i].state = s; });
   if (Array.isArray(d.rf)) d.rf.forEach((b, i) => { const q = f.rooms[i]; if (!q || !int(b)) return; if (b & 1) G.revealRoom(q); if (b & 2) q.visited = true; if (b & 4) q.entered = true; });
   if (Array.isArray(d.rl)) for (const q of d.rl) if (isO(q[2])) for (const k in q[2]) G.rpc.infuse(q[0], k, q[2][k], 1);
   if (syncing && Array.isArray(d.rl)) for (const [id, L] of d.rl) { const p = G.player(id); if (p && Array.isArray(L)) { p.relics = L.filter(q => own(G.relics, q)); G.recalc(p); } } // same order as on the host: it matters for the sums
@@ -304,7 +305,7 @@ const okTile = a => int(a[0]) && int(a[1]) && int(a[2]) && G.floor && a[0] >= 0 
 const okMin = a => str(a[0]) && own(G.minionTypes, a[1]) && !!G.player(a[2]) && num(a[3]) && num(a[4]) && num(a[5]) && (isO(a[6]) || (a[6] = {}, true)) && G.minions.length < 120 && !G.minions.some(m => m.id === a[0]);
 const okPat = a => str(a[0]) && okShot(a[1]) && (a[1].n == null || num(a[1].n)) && (a[1].n = Math.min(a[1].n == null ? 8 : a[1].n, 220), a[1].arms = Math.min(a[1].arms || 1, 24), a[1].gap == null || Array.isArray(a[1].gap)) && (a[1].gapI == null || Array.isArray(a[1].gapI));
 const okSpot = a => !!G.player(a[0]) && num(a[1]) && num(a[2]) && a[1] >= 0 && a[2] >= 0 && a[1] <= G.floor.w * 16 && a[2] <= G.floor.h * 16;
-const HOSTV = { shot: a => (a[0] === 'e' || a[0] === 'p') && okShot(a[1]), pat: okPat, strike: a => okStrike(a[0]), fx: okFx, sfx: a => str(a[0]), tile: okTile, 'obj+': a => int(a[0]) && own(G.objTypes, a[1]) && num(a[2]) && num(a[3]) && isO(a[4]) && G.objs.length < 3000 && (G.floor.rooms[a[5]] || (a[5] = -1)), obj: a => int(a[0]) && isO(a[1]), edie: a => int(a[0]) && own(G.enemies, a[1]) && num(a[2]) && num(a[3]), relic: a => !!G.player(a[0]) && own(G.relics, a[1]), gold: a => num(a[0]), keys: a => num(a[0]), 'min+': okMin,
+const HOSTV = { shot: a => (a[0] === 'e' || a[0] === 'p') && okShot(a[1]), pat: okPat, strike: a => okStrike(a[0]), fx: okFx, sfx: a => str(a[0]), tile: okTile, 'obj+': a => int(a[0]) && own(G.objTypes, a[1]) && num(a[2]) && num(a[3]) && isO(a[4]) && G.objs.length < 3000 && (G.floor.rooms[a[5]] || (a[5] = -1)), obj: a => int(a[0]) && isO(a[1]), edie: a => int(a[0]) && own(G.enemies, a[1]) && num(a[2]) && num(a[3]), relic: a => !!G.player(a[0]) && own(G.relics, a[1]), gold: a => num(a[0]) && !!G.player(a[1]), keys: a => num(a[0]), 'min+': okMin,
   stagger: a => str(a[0]) && own(G.enemies, a[0]), d_slide: a => okSpot(a), d_tp: a => okSpot(a) };
 /** what a guest may originate. pid = the sender's own player id */
 const GUESTV = {
@@ -313,7 +314,7 @@ const GUESTV = {
   down: (a, pid) => a[0] === pid && (a[1] = text(a[1], 60), true), revive: a => !!G.player(a[0]), relic: (a, pid) => a[0] === pid && own(G.relics, a[1]) && G.player(pid).relics.length < 80,
   'min+': (a, pid) => okMin(a) && a[2] === pid && a[0].endsWith('.' + pid), 'min-': (a, pid) => str(a[0]) && a[0].endsWith('.' + pid),
   use: (a, pid) => int(a[0]) && a[1] === pid, crack: a => int(a[0]) && int(a[1]) && lim(a, 2, 0, 1e4), objshot: (a, pid) => int(a[0]) && lim(a, 1, 0, 1e5) && lim(a, 2, -100, 100) && (a[3] === pid || !a[3]),
-  r_status: a => int(a[0]) && isO(a[1]) && Object.keys(a[1]).every(k => ['burn', 'poison', 'slow', 'stun', 'mark'].includes(k) && num(a[1][k])) && (Object.keys(a[1]).forEach(k => { a[1][k] = G.clamp(a[1][k], 0, 60); }), true), r_gold: a => lim(a, 0, -1e5, 100),
+  r_status: a => int(a[0]) && isO(a[1]) && Object.keys(a[1]).every(k => ['burn', 'poison', 'slow', 'stun', 'mark'].includes(k) && num(a[1][k])) && (Object.keys(a[1]).forEach(k => { a[1][k] = G.clamp(a[1][k], 0, 60); }), true), r_gold: (a, pid) => a[1] === pid && lim(a, 0, -1e5, 100),
   warp: (a, pid) => a.length === 2 && a[0] === pid && int(a[1]) && !!G.floor.rooms[a[1]], // rooms.js decides on the host whether the trip is allowed
   dmg: (a, pid) => { if (!int(a[0]) || !(a[5] === pid || !a[5])) return false; lim(a, 1, 0, 1e5); lim(a, 2, -2000, 2000); lim(a, 3, -100, 100); if (a[4] && !isO(a[4])) a[4] = 0; if (a[4]) for (const k in a[4]) a[4][k] = num(a[4][k]) ? G.clamp(a[4][k], 0, 60) : 0; return true; },
   heal: a => !!G.player(a[0]) && lim(a, 1, 0, 20), shield: a => !!G.player(a[0]) && lim(a, 1, 0, 20) && lim(a, 2, 0, 20), buff: a => !!G.player(a[0]) && own(G.buffs, a[1]) && lim(a, 2, 0, 120),

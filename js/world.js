@@ -43,7 +43,7 @@ G.FLOORS = 4;
 /** cfg: {seed, diff:0|1|2, players:[{id,peer,slot,name,cls,meta?}]} — cast by host; every machine builds identical state. meta: that player's permanent-upgrade object */
 G.startRun = cfg => G.cast('run', cfg);
 G.rpc.run = cfg => {
-  G.run = { seed: cfg.seed, diff: cfg.diff || 0, floorN: 0, loop: 0, gold: 0, keys: 1, kills: 0, time: 0, themes: [], usedPuzzles: [], embers: 0, over: false, pot: !!cfg.pot };
+  G.run = { seed: cfg.seed, diff: cfg.diff || 0, floorN: 0, loop: 0, keys: 1, kills: 0, time: 0, themes: [], usedPuzzles: [], embers: 0, over: false, pot: !!cfg.pot };
   const me = G.net ? G.net.myPeer : 'local';
   G.players = cfg.players.map(c => G.makePlayer({ ...c, local: !G.online() || c.peer === me }));
   if (cfg.pot) for (const p of G.players) p.phoenix = 0;
@@ -78,7 +78,7 @@ G.dmgOf = n => n > 0 ? Math.max(n, Math.min(2, n * G.scale().dmg)) : n;
 // ---------- players ----------
 const BASE = { dmg: 1, rate: 1, speed: 78, maxHp: 10, crit: .05, critMul: 2, range: 1, shotSpeed: 1, cdr: 1, luck: 0, dashCd: 1.1, pierce: 0, bounce: 0, lifesteal: 0, armor: 0, ultGain: 1, magnet: 36, extraShots: 0, knock: 1, size: 1 };
 G.makePlayer = c => {
-  const p = { id: c.id, peer: c.peer, slot: c.slot, name: c.name || 'P' + (c.slot + 1), cls: c.cls, local: c.local, meta: c.meta || {}, x: 0, y: 0, vx: 0, vy: 0, r: 5, hitR: 2.5, aim: 0, face: 1, moving: false, hp: 1, maxHp: 1, shield: 0, downed: false, dead: false, revive: 0, iframes: 0, dashT: 0, dashCdT: 0, dashAng: 0, cd: { fire: 0, a1: 0, a2: 0 }, ult: 0, relics: [], infuse: {}, stats: { ...BASE }, buffs: {}, anim: 0, at: 0, flash: 0, casting: 0, phoenix: 1, input: { mx: 0, my: 0, aim: 0, fire: false, a1: false, a2: false, ult: false, dash: false, use: false }, prev: {}, data: {}, kills: 0, dealt: 0 };
+  const p = { id: c.id, peer: c.peer, slot: c.slot, name: c.name || 'P' + (c.slot + 1), cls: c.cls, local: c.local, meta: c.meta || {}, x: 0, y: 0, vx: 0, vy: 0, r: 5, hitR: 2.5, aim: 0, face: 1, moving: false, hp: 1, maxHp: 1, shield: 0, downed: false, dead: false, revive: 0, iframes: 0, dashT: 0, dashCdT: 0, dashAng: 0, cd: { fire: 0, a1: 0, a2: 0 }, ult: 0, relics: [], infuse: {}, stats: { ...BASE }, buffs: {}, anim: 0, at: 0, flash: 0, casting: 0, phoenix: 1, input: { mx: 0, my: 0, aim: 0, fire: false, a1: false, a2: false, ult: false, dash: false, use: false }, prev: {}, data: {}, kills: 0, dealt: 0, gold: 0 };
   G.recalc(p); p.hp = p.maxHp; const d = G.classes[p.cls]; if (p.local && d && d.init) d.init(p); return p;
 };
 /** recompute p.stats = base + class.stats + meta + relic.stats (add) + relic.mul (multiply) + active buffs */
@@ -132,8 +132,9 @@ G.rpc.shield = (id, n, m) => { const p = G.player(id); if (p && p.local) G.shiel
 G.buffPlayer = (p, id, dur) => { if (p.local) { const had = p.buffs[id] > 0; p.buffs[id] = Math.max(p.buffs[id] || 0, dur); if (!had) G.recalc(p); } else G.toOwner(p, 'buff', p.id, id, dur); };
 G.rpc.buff = (id, b, d) => { const p = G.player(id); if (p && p.local) G.buffPlayer(p, b, d); };
 G.giveRelic = (p, id) => G.cast('relic', p.id, id);                       // host (or owner) calls; every machine records it
-G.rpc.relic = (pid, id) => { const p = G.player(pid), r = G.relics[id]; if (!p || !r) return; if (p.relics.filter(q => q === id).length >= G.maxLv(id)) { G.addGold(40); return; } p.relics.push(id); G.recalc(p); if (p.local && r.onGet) r.onGet(p); G.emit('relic', p, id); };   // a copy past the last star is worth a little gold
-G.addGold = n => { if (G.isHost()) G.cast('gold', n); }; G.rpc.gold = n => { G.run.gold = Math.max(0, G.run.gold + n); };
+G.rpc.relic = (pid, id) => { const p = G.player(pid), r = G.relics[id]; if (!p || !r) return; if (p.relics.filter(q => q === id).length >= G.maxLv(id)) { G.addGold(40, p); return; } p.relics.push(id); G.recalc(p); if (p.local && r.onGet) r.onGet(p); G.emit('relic', p, id); };   // a copy past the last star is worth a little gold
+/** every player has a purse of their own (p.gold); keys belong to the party. Host only. Without a player everybody gets n */
+G.addGold = (n, p) => { if (G.isHost()) for (const q of p ? [p] : G.players) G.cast('gold', n, q.id); }; G.rpc.gold = (n, pid) => { const p = G.player(pid); if (p) p.gold = Math.max(0, p.gold + n); };
 G.addKeys = n => { if (G.isHost()) G.cast('keys', n); }; G.rpc.keys = n => { G.run.keys = Math.max(0, G.run.keys + n); };
 
 // ---------- skill rewards ----------

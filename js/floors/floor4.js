@@ -557,7 +557,7 @@ const about = v => { const k = G.R.pick([.5, .7, 1.4, 1.8]); return max(5, round
 const QUEST = [
   () => ({ q: `Have ${many() ? 'any of ' : ''}you been struck since you came to this floor?`, a: know.hurt > 0 }),
   () => ({ q: `Do ${many() ? 'any of ' : ''}you carry a cursed thing?`, a: G.players.some(p => p.relics.some(id => (G.relics[id] || {}).rarity === 'cursed')) }),
-  () => { const n = about(G.run.gold); return { q: `Is your purse heavier than ${n} gold?`, a: G.run.gold > n }; },
+  () => { const g = G.players.reduce((s, p) => s + p.gold, 0), n = about(g); return { q: `Do you carry more than ${n} gold${many() ? ' between you' : ''}?`, a: g > n }; },
   () => ({ q: `Did ${many() ? 'one of ' : ''}you fall on the way down here?`, a: know.fell > 0 }),
   () => { const n = about(G.run.kills); return { q: `Have you put out more than ${n} lights to get here?`, a: G.run.kills > n }; },
   () => ({ q: 'Is there a key left in your pocket?', a: G.run.keys > 0 }),

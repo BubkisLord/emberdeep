@@ -43,7 +43,7 @@ h('perk', 'friend', -2, 4, ['swift', 'lunch'], 60, 'Strong Grip', 'You pull fall
 h('perk', 'k_hearth', 0, 4, ['swift', 'pockets'], 320, 'Hearthkeeper', 'KEYSTONE. Once a floor, clearing a room at a third of your health or less heals 3. Only one keystone can be held.', ['heart', '#ffb04a', '#c8602c'], {}, { key: true, excl: ['k_spark', 'k_ash'] });
 h('stat', 'pockets', 1, 3, ['change', 'head'], [25, 45], 'Deep Pockets', r => `Pickups fly to you from ${r * 30}% further`, ['hands', '#ffd86a', '#a8762a'], { stats: { magnet: 11 } });
 h('stat', 'luck', 3, 3, ['change'], [60, 120], 'Lucky Penny', r => `+${r} luck: better relics, better odds`, ['coin', '#e0a05a', '#8a5428'], { stats: { luck: 1 } });
-h('perk', 'eyes', 2, 4, ['pockets', 'luck'], [50, 90], 'Sharp Eyes', r => `Kills have a ${r * 6}% chance to turn up a coin`, ['eye', '#ffd86a', '#6e4020'], { onKill(p) { if (G.R.chance(.06 * G.rank(p, 'eyes'))) G.toHost('r_gold', 1); } });
+h('perk', 'eyes', 2, 4, ['pockets', 'luck'], [50, 90], 'Sharp Eyes', r => `Kills have a ${r * 6}% chance to turn up a coin`, ['eye', '#ffd86a', '#6e4020'], { onKill(p) { if (G.R.chance(.06 * G.rank(p, 'eyes'))) G.toHost('r_gold', 1, p.id); } });
 h('perk', 'bounty', 4, 4, ['luck', 'eyes'], [80, 140, 220], 'Ember Sense', r => `+${r * 5}% embers from every run`, ['flame', '#ffd86a', '#ff9a3c'], {}, { embers: .05 });
 h('perk', 'cold', 3, -1, ['heart'], [60, 110], 'Cold Open', r => `When the doors lock, abilities recover ${r}.5s at once`, ['door', '#8fb4d8', '#dfe6f0']);
 h('perk', 'pilot', 4, -2, ['cold', 'heart'], [70, 130], 'Pilot Light', r => `Start each floor with at least ${r * 15}% ultimate`, ['flame', '#8ae0ff', '#2a5ad0']);
