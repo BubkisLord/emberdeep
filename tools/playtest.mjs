@@ -6,7 +6,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[f.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(0);
 const list = s => String(s).split(',').flatMap(x => { const m = x.match(/^(\d+)-(\d+)$/); return m ? Array.from({ length: m[2] - m[1] + 1 }, (_, i) => +m[1] + i) : [isNaN(+x) ? x : +x]; });
-const ALL = ['warden', 'cinderwitch', 'falconer', 'shade', 'tinker', 'chorister', 'gambler', 'puppeteer', 'gravedigger'], cls = !A.cls || A.cls === 'all' ? ALL : list(A.cls), seeds = list(A.seeds || '1');
+const ALL = ['warden', 'cinderwitch', 'falconer', 'shade', 'tinker', 'chorister', 'gambler', 'angler', 'gravedigger'], cls = !A.cls || A.cls === 'all' ? ALL : list(A.cls), seeds = list(A.seeds || '1');
 const BF = { bonecrypt_maestro: 'bonecrypt', bonecrypt_ottoline: 'bonecrypt', sewers_toadking: 'sewers', sewers_sluice: 'sewers', rootruin_oakenhart: 'rootruin', rootruin_quill: 'rootruin' };
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu'] }); const done = [];
 const jobs = [];

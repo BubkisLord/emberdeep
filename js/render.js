@@ -67,7 +67,7 @@ Object.assign(G.fxTypes, {
   crumb: (x, y) => G.burst(x, y, 6, ['#998', '#665'], 50, .5, { grav: 160 }), rubble: (x, y) => { G.burst(x, y, 24, ['#aa9', '#776', '#443'], 90, .8, { grav: 140 }); G.shake(5); },
   phoenix: (x, y) => { G.burst(x, y, 60, ['#ffd84a', '#ff8a2a', '#fff'], 180, 1); G.part({ x, y, shape: 'ring', r0: 6, r1: 150, life: .5, col: '#ffd84a', size: 3 }); }, down: (x, y) => G.burst(x, y, 30, ['#a33', '#fff'], 70, .9), revive: (x, y) => { G.burst(x, y, 30, ['#7dff9a', '#fff'], 90, .8); G.part({ x, y, shape: 'ring', r0: 4, r1: 30, life: .4, col: '#7dff9a', size: 2 }); },
   dust: (x, y) => G.burst(x, y, 4, ['#aaa8', '#8888'], 22, .4), spawn: (x, y, o) => { G.part({ x, y, shape: 'ring', r0: 16, r1: 2, life: .6, col: o.color || '#c07aff', size: 1 }); },
-  ghost: (x, y, o) => { const p = o.p; G.part({ x, y, life: .22, shape: 'fn', fn: (c, q) => { c.globalAlpha = .4 * (1 - q.t / q.life); drawPlayerSprite(c, p, q.x, q.y); c.globalAlpha = 1; } }); },
+  ghost: (x, y, o) => { const p = o.p; G.part({ x, y, life: .22, shape: 'fn', fn: (c, q) => { c.globalAlpha = .4 * (1 - q.t / q.life); drawPlayerSprite(c, p, q.x, q.y, { ghost: true }); c.globalAlpha = 1; } }); },
   perfect: (x, y) => { G.part({ x, y: y - 3, shape: 'ring', r0: 5, r1: 34, life: .28, col: '#9ff4ff', size: 2 }); G.burst(x, y - 3, 14, ['#9ff4ff', '#fff'], 130, .35); G.float(x, y - 18, 'PERFECT', '#9ff4ff'); }, graze: (x, y) => G.burst(x, y, 2, ['#fff', '#9ff4ff'], 40, .18),
   coin: (x, y) => G.burst(x, y, 6, ['#ffd84a', '#fff'], 45, .35), smoke: (x, y, o) => G.burst(x, y, o.n || 10, [o.color || '#889', '#667', '#aab'], 30, .9, { size: 3, drag: 1.5 }),
 });

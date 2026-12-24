@@ -5,7 +5,7 @@
 const T = G.T, TAU = Math.PI * 2, clamp = G.clamp, lerp = G.lerp, sm = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16);
 const CX = 20.5 * 16, CY = 33 * 16, NEAR = 52, HERO = ['warden', 'cinderwitch', 'falconer', 'shade', 'tinker', 'chorister'], flat = { outline: false, ox: 0, oy: 0 };
 // six places, left to right: shield, matches, watch, glove, scarf, lantern (the echoes say: shield first, watch third)
-const PLACE = { warden: 184, cinderwitch: 128, tinker: 246, falconer: 302, shade: 62, chorister: 4 }; const at = (h, k = 1) => { const a = (PLACE[h] == null ? { gambler: 215, puppeteer: 325, gravedigger: 95 }[h] || 90 : PLACE[h]) * Math.PI / 180; if (PLACE[h] == null) k *= 1.35; // not one of the six: they stand further back
+const PLACE = { warden: 184, cinderwitch: 128, tinker: 246, falconer: 302, shade: 62, chorister: 4 }; const at = (h, k = 1) => { const a = (PLACE[h] == null ? { gambler: 215, angler: 325, gravedigger: 95 }[h] || 90 : PLACE[h]) * Math.PI / 180; if (PLACE[h] == null) k *= 1.35; // not one of the six: they stand further back
    return [CX + Math.cos(a) * 34 * k, CY + 3 + Math.sin(a) * 26 * k]; };
 const RELIC = {
   warden: 'A shield, set on its edge against the draught. The frost is all on the outside of it.', cinderwitch: 'A match-tin. She had been making them last.', tinker: 'A watch, stopped at ten to five.',

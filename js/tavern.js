@@ -10,7 +10,7 @@ const TABLES = [[74, 178, 'warden', 'cinderwitch'], [186, 170, 'falconer', 'shad
 const SEAT = {}; for (const t of TABLES) t.who.forEach((id, i) => { const s = i ? 1 : -1; SEAT[id] = { id, x: t.x + s * 33, y: t.y + 4, face: -s, out: [t.x + s * 34, t.y + 20], t }; });
 const STOOLS = [312, 338, 412].map(x => [x, 160]);
 // the ones who are not Nan's sit up at the bar
-['gambler', 'puppeteer', 'gravedigger'].forEach((id, i) => { const [x, y] = STOOLS[i]; SEAT[id] = { id, x, y, face: i > 1 ? -1 : 1, out: [x, y + 15], bar: 1 }; });
+['gambler', 'angler', 'gravedigger'].forEach((id, i) => { const [x, y] = STOOLS[i]; SEAT[id] = { id, x, y, face: i > 1 ? -1 : 1, out: [x, y + 15], bar: 1 }; });
 T.folk = Object.keys(LO.folk);
 // ================= walking about =================
 const inEll = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;

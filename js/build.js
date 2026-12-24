@@ -64,7 +64,7 @@ S('thirdshadow', 'Abilities recharge 10% faster.', { mul: { cdr: .9 } }, 'Your f
 S('unioncard', 'Gadgets recharge 12% faster.', { mul: { cdr: .88 } }, '+10% attack speed and damage.', { mul: { rate: 1.1, dmg: 1.1 } });
 S('metronome', '+8% attack speed.', { mul: { rate: 1.08 } }, 'Your ultimate charges a quarter faster.', { stats: { ultGain: .25 } });
 S('fifthace', 'It works every 9s.', {}, 'Exactly 21 also Marks everyone near you for 4s.', { onTwentyOne(p) { for (const e of foesNear(p, 140)) add(e, { mark: 4 }); } });
-S('sparespool', 'Strings cut 20% deeper.', {}, 'Dashing grants Might for 2s.', { onDash(p) { might(p, 2); } });
+S('luckylure', 'It is ready again in less than half the time.', {}, 'Hooking a foe also grants Haste for 2s.', { onAbility(p, k) { if (k === 'a1') G.buffPlayer(p, 'haste', 2); } });
 S('graveboots', 'The dead last 3s longer and hit 20% harder.', {}, 'Your first ability also grants 1 shield.', { onAbility(p, k) { if (k === 'a1') up(p); } });
 // ───────── epic ─────────
 S('cometjar', 'Two more comets.', { onAbility(p) { const L = foesNear(p, 210); if (L.length) for (let i = 0; i < 2; i++) comet(p, G.R.pick(L), .9 + i * .18, 30); } }, 'And a great one, on the strongest foe.', { onAbility(p) { const e = foesNear(p, 210).sort((a, b) => b.hp - a.hp)[0]; if (e) comet(p, e, 1.3, 60, 38); } });
@@ -175,7 +175,7 @@ for (const id in INF) INF[id].id = id;
 G.on('kill', q => { const p = G.player(q.pid); if (p && p.local) for (const s of ['a1', 'a2']) if (p.infuse[s] === 'hound' && G.time < (st(p)['inf_h' + s] || 0) && p.cd[s] > 0) p.cd[s] -= 1.5; });
 G.infusionOf = (p, slot) => p.infuse && INF[p.infuse[slot]] || null;
 /** abilities that would gain nothing from happening twice */
-const once = (p, s) => { const v = ((p.meta || {}).load || {})[s]; return p.cls === 'warden' && s === 'a1' && !v || p.cls === 'shade' && (s === 'a1' && v === 'shadow' || s === 'a2' && !v) || p.cls === 'chorister' && s === 'a1' || p.cls === 'gambler' && s === 'a2' || p.cls === 'puppeteer' && (s === 'a1' && v === 'reel' || s === 'a2' && v !== 'bow') || p.cls === 'gravedigger' && s === 'a2' && v === 'play'; };
+const once = (p, s) => { const v = ((p.meta || {}).load || {})[s]; return p.cls === 'warden' && s === 'a1' && !v || p.cls === 'shade' && (s === 'a1' && v === 'shadow' || s === 'a2' && !v) || p.cls === 'chorister' && s === 'a1' || p.cls === 'gambler' && s === 'a2' || p.cls === 'angler' && s === 'a2' && v === 'zip' || p.cls === 'gravedigger' && s === 'a2' && v === 'play'; };
 const fits = (p, s, id) => !((G.kit(p, s) || {}).minor && !['quick', 'hound'].includes(id)) && p.infuse[s] !== id && (!INF[id].slots || INF[id].slots.includes(s)) && !(id === 'echo' && once(p, s));
 /** where an ability is about to happen */
 G.castSpot = (p, A, pt) => { const Z = G.aimSpec(p, A); if (pt) return { x: pt.x, y: pt.y }; if (!Z) return { x: p.x, y: p.y }; if (Z.range) { const q = G.aimPoint(p, Z.range, Z.range * .6); return { x: q.x, y: q.y }; } let d = 0; const L = (Z.len || 0) * .55; for (; d < L; d += 6) if (!G.shootable(G.tileAt(p.x + cos(p.aim) * (d + 6), p.y + sin(p.aim) * (d + 6)))) break; return { x: p.x + cos(p.aim) * d, y: p.y + sin(p.aim) * d }; };
