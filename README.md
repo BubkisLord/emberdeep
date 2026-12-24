@@ -1,6 +1,6 @@
 # Emberdeep
 
-A pixel-art, top-down co-op roguelite with bullet-hell bosses. 1–4 players, nine heroes, four floors drawn from twelve biomes, 24 bosses. Plain JavaScript: no build step, and all art and sound are made in code.
+A pixel-art, top-down co-op roguelite with bullet-hell bosses. 1–4 players, nine heroes, six floors drawn from sixteen biomes, 28 bosses. Plain JavaScript: no build step. Enemies and bosses are pictures in `js/art/`; the rest of the art and all sound are made in code.
 
 ## Play
 - **Solo or couch co-op:** open `index.html`.
@@ -18,7 +18,8 @@ Between runs everybody is in the tavern: walk about, talk to Nan at the bar and 
 | `js/biomes.js` | per-biome rules, usable objects and events |
 | `js/dungeon.js`, `rooms.js`, `puzzles.js` | floor generation, room logic, puzzles |
 | `js/floors/` | biomes, enemies and bosses |
-| `js/lore.js`, `talk.js`, `story.js`, `finale.js` | story (spoilers) |
+| `js/art/*.png`, `js/art.js` | pictures of the enemies and bosses, one sheet per biome, and where each one sits in its sheet. Edit a picture to change how something looks; the game adds the outline |
+| `js/people.js` | who is in the tavern and what they say |
 | `js/tavern.js` | the tavern between runs: the room, who is in it, walking and talking |
 | `js/net.js`, `join-code.js`, `server.cjs`, `server/` | online play |
 | `js/scores.js`, `music.js` | the soundtrack: written tunes, and the live band that times them to the attacks |
