@@ -13,7 +13,7 @@ Between runs everybody is in the tavern: walk about, talk to Nan at the bar and 
 |---|---|
 | `js/grain.js` | keeps everything drawn in play at one pixel size |
 | `js/core.js`, `world.js`, `render.js`, `main.js` | engine: simulation, drawing, main loop |
-| `js/heroes.js`, `newcomers.js`, `relics.js`, `perks.js` | hero kits and variants, relics, the upgrade tree |
+| `js/heroes.js`, `newcomers.js`, `relics.js`, `morerelics.js`, `perks.js` | hero kits and variants, relics, the upgrade tree |
 | `js/build.js` | relic stars, fusions and the forge, ability infusions |
 | `js/biomes.js` | per-biome rules, usable objects and events |
 | `js/dungeon.js`, `rooms.js`, `puzzles.js` | floor generation, room logic, puzzles |

@@ -122,6 +122,8 @@ G.on('sealIn', p => { if (G.run) G.hook(p, 'onLock'); });
 for (const [ev, h] of [['roomClear', 'onClear'], ['floor', 'onFloor']]) G.on(ev, () => { if (G.run) for (const p of G.locals()) if (!p.dead && !p.downed) G.hook(p, h); });
 G.on('graze', p => { if (p.local) G.hook(p, 'onGraze'); });
 
+Object.assign(G.rx, { S, F });   // for morerelics.js
+
 // ═════════ what a player carries, and what an offer means to them ═════════
 G.partnerOf = id => PARTNER[id] || null;
 const recipe = id => Object.values(FUSED).find(f => f.from.includes(id));

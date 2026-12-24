@@ -40,7 +40,7 @@ function danger(p, dir, s, look) { // cost of walking in dir for ~hor seconds
     if (G.threats && (t < .35 || t > .45)) for (const T of G.threats) if (T({ x, y, id: p.id, hitR: p.hitR, iframes: 0, dashT: 0, local: true, r: 5, _dsh: 1, safeX: x, safeY: y }, t, s.react)) { c += 13 * w; break; }
     for (const e of look.e) { const d = Math.hypot(e.x + e.vx * t - x, e.y + e.vy * t - y); if (d < e.tr + (look.m ? 3 : 6)) c += 8 * w; else if (!look.m && d < e.tr + 16) c += 1.2 * w; } }
   return c; }
-function pickTarget(p, b, room) { let best = null, bs = 1e9; for (const e of G.enemyList) { if (e.dead || e.flags & 32 || e.spawnT > 0) continue; if (room && e.room !== room && !G.inRoom(room, e.x, e.y, -30)) continue; const d = G.dist(p.x, p.y, e.x, e.y); let s = d; if (e.flags & 16) s += 400; if (G.enemies[e.type].hp >= 900 && !G.enemies[e.type].boss) s += 300; if (!G.los(p.x, p.y, e.x, e.y)) s += 90; if (e.id === b.tgt) s -= 35; if (s < bs) { bs = s; best = e; } } if (best) b.tgt = best.id; return best; }
+function pickTarget(p, b, room) { let best = null, bs = 1e9; for (const e of G.enemyList) { if (e.dead || e.flags & 32 || e.spawnT > 0) continue; if (room && e.room !== room && !G.inRoom(room, e.x, e.y, -30)) continue; const d = G.dist(p.x, p.y, e.x, e.y); let s = d; if (e.flags & 16) s += 400; if (G.enemies[e.type].hp >= 900 && !G.enemies[e.type].boss && e.type !== 'storm_fist') s += 300; if (!G.los(p.x, p.y, e.x, e.y)) s += 90; if (e.id === b.tgt) s -= 35; if (s < bs) { bs = s; best = e; } } if (best) b.tgt = best.id; return best; }
 function fight(p, b, s, dt, room, want) {
   const I = p.input, e = pickTarget(p, b, room), cls = G.classes[p.cls]; I.use = false;
   // aim: chases the true angle with lag and wobble
