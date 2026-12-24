@@ -597,7 +597,7 @@ enemy('crystal_hobby', { name: 'Nightmare', hp: 60, speed: 40, r: 12, cost: 4, h
 /** prism wasp: a glass-winged wasp, faceted and narrow-waisted; red compound eyes and a long stinger */
 
 enemy('crystal_bee', { name: 'Glass Hornet', hp: 21, speed: 50, r: 7, cost: 2, fly: true, color: '#ffb0dc', light: 20, sh: 13,
-  draw(c, e, o) { G.draw(c, 'crystal_bee', e.t * 16, e.x, e.y - 6 + sin(e.t * 2.6) * 4, { ...o, rot: sin(e.t * 2.6) * .15 }); if (G.frame % 40 === 0) { const s = 1 + (G.frame / 40 & 1); G.part({ x: e.x + 6, y: e.y - 14, vx: 8, vy: -12, life: 1.2, shape: 'fn', fn: (q, p) => { q.globalAlpha = 1 - p.t / p.life; G.text(q, 'z', round(p.x), round(p.y), '#fff', 'c', s); } }); } },
+  draw(c, e, o) { G.draw(c, 'crystal_bee', e.t * 16, e.x, e.y - 6 + sin(e.t * 2.6) * 4, { ...o, rot: sin(e.t * 2.6) * .15 }); },
   *brain(e) { yield* during(e, G.R.range(1.3, 2), (e, d, u) => { const t = G.ai.target(e); if (t) G.ai.go(e, G.ang(e.x, e.y, t.x, t.y) + (G.ai.dist(e) < 80 ? 1.9 : .9) * sin(u * 2.6 + e.id), e.speed, d); }); const t = G.ai.target(e); G.setAnim(e, 1); if (t) G.strike({ team: 'e', shape: 'circle', x: t.x, y: t.y, r: 30, delay: .7, active: 3.2, dmg: 0, slowMul: .5, style: 'void', color: '#c88aff', quiet: 1, src: 'a droning song' }); G.castSfx('whisper', e.x, e.y); yield .8; for (let i = 0; i < 2; i++) { G.shoot({ k: 'crystal_bub', x: e.x, y: e.y - 5, a: G.ai.aim(e) + (i ? .35 : -.35), s: 62, acc: -10, min: 30, life: 1.7, end: 'ring5', src: 'a Glass Hornet', sfx: 'splash' }); yield .25; } G.setAnim(e, 0); yield .4; } });
 // ---------- miniboss: The Grand Kaleidoscope
 

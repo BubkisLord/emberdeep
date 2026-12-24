@@ -102,6 +102,22 @@ G.skull = (px, x, y, r, o = {}) => {
   for (const s of [-1, 1]) { const ex = x + s * r * .42, ey = y + r * .12, a = Math.max(1, r * .32); px.ell(ex, ey, a, a, hole); for (let i = 0; i <= a; i++) px(R(ex + (s < 0 ? a - i : i - a) - .5), R(ey - a + i * .7) - 1, 1, 1 + R(i * .2), dk); if (!o.blind) { const k = r > 9 ? 3 : r > 5 ? 2 : 1; px(R(ex - k / 2), R(ey - k / 2 + .5), k, k, eye); if (k > 1) px(R(ex - k / 2), R(ey - k / 2 + .5), 1, 1, '#fff'); } }
   px(R(x - r * .08), R(y + r * .4), Math.max(1, R(r * .18)), Math.max(1, R(r * .2)), hole);
 };
+// one jointed arm or leg, shaded like the sprites: lit from the upper left, creased cloth, a cuff and a gloved or bony hand.
+// ramp and hand are five colours, dark to light. o: w width at the shoulder, w1 at the wrist, bend, side, cuff colours, claw, flash
+G.limb = (c, x0, y0, x1, y1, ramp, hand, o = {}) => {
+  const w = o.w || 7, w1 = o.w1 || w * .72, sd = o.side || 1, bend = o.bend ?? 5, hw = o.hw || w1 * .62 + .8, len = o.len || hw * 1.5, O = '#0b0910', FL = '#fff'; x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const mx = (x0 + x1) / 2 + sd * bend, my = (y0 + y1) / 2 + bend * .65, wm = (w + w1) / 2 + .6, a = Math.atan2(y1 - my, x1 - mx), ca = Math.cos(a), sa = Math.sin(a), l1 = Math.hypot(mx - x0, my - y0) || 1, P = [[x0, y0, mx, my, w / 2, wm / 2, ramp, 0], [mx, my, x1, y1, wm / 2, w1 / 2, ramp, l1]], cu = o.cuff;
+  if (cu) P.push([x1 - ca * 2.6, y1 - sa * 2.6, x1, y1, w1 / 2 + .5, w1 / 2 + 1, cu, -1]);
+  if (hand) { P.push([x1 + ca * .6, y1 + sa * .6, x1 + ca * len * .75, y1 + sa * len * .75, hw * .8, hw, hand, -1]); const n = o.claw ? 3 : 4, f = o.claw ? len * 1.1 : hw * .7; for (let i = 0; i < n; i++) { const q = (i / (n - 1) - .5) * 2, X = x1 + ca * len * .8 - sa * q * hw * .8, Y = y1 + sa * len * .8 + ca * q * hw * .8, b = a + q * (o.claw ? .5 : .12); P.push([X, Y, X + Math.cos(b) * f, Y + Math.sin(b) * f, hw * .36, hw * .28, hand, -2]); } }
+  const R = w + hw + len * 2 + 3, X0 = Math.floor(Math.min(x0, mx, x1) - R), X1 = Math.ceil(Math.max(x0, mx, x1) + R), Y0 = Math.floor(Math.min(y0, my, y1) - R), Y1 = Math.ceil(Math.max(y0, my, y1) + R), W = X1 - X0, M = new Array(W * (Y1 - Y0));
+  for (const [ax, ay, bx, by, r0, r1, rp, al] of P) { const vx = bx - ax, vy = by - ay, L = vx * vx + vy * vy || 1, l = Math.sqrt(L), r = Math.max(r0, r1) + 1.2;
+    for (let y = Math.max(Y0, Math.floor(Math.min(ay, by) - r)); y < Math.min(Y1, Math.max(ay, by) + r); y++) for (let x = Math.max(X0, Math.floor(Math.min(ax, bx) - r)); x < Math.min(X1, Math.max(ax, bx) + r); x++) {
+      const px = x + .5 - ax, py = y + .5 - ay, t = Math.max(0, Math.min(1, (px * vx + py * vy) / L)), dx = px - vx * t, dy = py - vy * t, d = Math.hypot(dx, dy), q = r0 + (r1 - r0) * t, k = (y - Y0) * W + x - X0; if (d > q + 1) continue; if (d > q) { if (!M[k] || al === -1) M[k] = O; else if (al === -2) M[k] = rp[0]; continue; }
+      const u = d / q, nx = d ? dx / d * u : 0, ny = d ? dy / d * u : 0; let v = nx * -.53 + ny * -.63 + Math.sqrt(1 - u * u) * .57;
+      if (al >= 0 && q > 2) { const s = (dx * vy - dy * vx) / l, g = al + t * l; if (Math.sin(g * .95 + s * .9) > .62) v -= .24; if (al && t < .12) v -= .15; }
+      M[k] = o.flash ? FL : rp[Math.max(0, Math.min(4, Math.floor((v + .12) * 4.9)))]; } }
+  for (let y = 0; y < Y1 - Y0; y++) for (let x = 0; x < W;) { const q = M[y * W + x]; let n = 1; if (q) { while (x + n < W && M[y * W + x + n] === q) n++; c.fillStyle = q; c.fillRect(X0 + x, Y0 + y, n, 1); } x += n; }
+};
 G.pen = x => {
   const px = (X, Y, W, H, c) => { x.fillStyle = c; x.fillRect(Math.round(X), Math.round(Y), Math.round(W), Math.round(H)); };
   px.ell = (cx, cy, rx, ry, c) => { x.fillStyle = c; for (let y = Math.ceil(-ry); y <= ry; y++) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry || 1)))); if (hw > 0) x.fillRect(Math.round(cx) - hw, Math.round(cy + y), hw * 2, 1); } };
