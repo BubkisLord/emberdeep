@@ -1,6 +1,6 @@
 # Emberdeep
 
-A pixel-art, top-down co-op roguelite with bullet-hell bosses. 1–4 players, six heroes, four floors drawn from twelve biomes, 24 bosses. Plain JavaScript: no build step, and all art and sound are made in code.
+A pixel-art, top-down co-op roguelite with bullet-hell bosses. 1–4 players, nine heroes, four floors drawn from twelve biomes, 24 bosses. Plain JavaScript: no build step, and all art and sound are made in code.
 
 ## Play
 - **Solo or couch co-op:** open `index.html`.
@@ -12,7 +12,7 @@ Between runs everybody is in the tavern: walk about, talk to Nan at the bar and 
 | Path | What it holds |
 |---|---|
 | `js/core.js`, `world.js`, `render.js`, `main.js` | engine: simulation, drawing, main loop |
-| `js/heroes.js`, `relics.js`, `perks.js` | hero kits and variants, relics, the upgrade tree |
+| `js/heroes.js`, `newcomers.js`, `relics.js`, `perks.js` | hero kits and variants, relics, the upgrade tree |
 | `js/build.js` | relic stars, fusions and the forge, ability infusions |
 | `js/biomes.js` | per-biome rules, usable objects and events |
 | `js/dungeon.js`, `rooms.js`, `puzzles.js` | floor generation, room logic, puzzles |

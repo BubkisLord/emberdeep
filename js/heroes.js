@@ -132,14 +132,14 @@ const EXTRA = {
   tinker: { leg: ['b', 'B', 'B', 3, 4, 3], back(px, P, s, f, y) { const w = s === 'run' && f & 1 ? 1 : 0; px(3, y + 5 + w, 6, 8, P.M); px(3, y + 5 + w, 5, 7, P.m); px(3, y + 7 + w, 6, 1, P.Y); px(3, y + 10 + w, 6, 1, P.Y); px(3, y + 1 + w, 2, 4, P.M); px(2, y + w, 4, 1, P.m); px(4, y + 8 + w, 2, 2, f & 1 ? '#ff8a4a' : '#ffd84a'); }, front(px, P, s, f, y) { px(11, y - 1, 2, 1, P.n); } },
   chorister: { leg: ['G', 'G', 'G', 2, 3, 1], back(px, P, s, f, y) { const w = s === 'run' ? [1, 2, 2, 1][f] : s === 'dash' ? 5 : f; px(5 - w, y + 11, 4 + w, 2, P.c); px(3 - w, y + 12, 4 + (w > 3 ? 3 : 0), 3, P.C); px(2 - w, y + 14, 2, 2, P.c); } },
 };
-for (const id in BODY) {
+const build = id => {
   const P = PAL[id], B = BODY[id], X = EXTRA[id], [la, lb, lf, lw, lg, lh = 3] = X.leg, W = Math.max(...B.map(r => r.length)), x0 = 12 - (W >> 1), base = 23 - lh - B.length;
   const fr = (nm, n, fn) => G.paint('h_' + id + '_' + nm, 26, 24, n, fn, { ox: 13, oy: 23 });
   const one = (px, s, f, dy, lean, lf2) => { if (X.back) X.back(px, P, s, f, base + dy); legs(px, lf2, 23 - lh, P[la], P[lb], P[lf], lw, lg, lh); blit(px, B, P, x0, base + dy, lean); if (X.front) X.front(px, P, s, f, base + dy); };
   fr('idle', 2, (px, f) => one(px, 'idle', f, f, 0, -1));
   fr('run', 4, (px, f) => one(px, 'run', f, f & 1 ? -1 : 0, .06, f));
   fr('dash', 2, (px, f) => one(px, 'dash', f, 1, .22, 0));
-}
+}; for (const id in BODY) build(id);
 // falconer rolls: a tucked feathery ball
 G.paint('h_falconer_roll', 16, 16, 4, (px, f, c) => { const P = PAL.falconer; c.translate(8, 8); c.rotate(f * Math.PI / 2); c.translate(-8, -8); px.disc(8, 8, 6.4, P.G); px.disc(7, 7, 5.2, P.g); px(3, 4, 4, 2, P.l); px(8, 5, 4, 4, P.f); px(10, 6, 1, 2, P.e); px(5, 10, 7, 2, P.c); px(3, 8, 2, 4, P.b); px(11, 11, 2, 2, P.B); px(1, 2, 3, 3, P.r); }, { oy: 13 });
 G.paint('h_mech', 30, 28, 4, (px, f) => { const P = PAL.tinker, b = f & 1 ? 0 : 1, l = [2, 0, -2, 0][f]; for (const [x, d, c, e] of [[17, l, P.M, '#3c4454'], [8, -l, P.m, P.M]]) { px(x + d, 20, 5, 6, c); px(x + d - 1, 25, 8, 3, e); px(x + d, 22, 5, 1, P.Y); } px(4, 9 + b, 21, 12, P.Y); px(4, 8 + b, 20, 11, P.y); px(6, 7 + b, 17, 1, '#ffe08a'); px(4, 18 + b, 21, 2, '#7a4f1c'); px(8, 9 + b, 13, 8, '#23405a'); px(9, 9 + b, 11, 7, P.K); px(10, 9 + b, 4, 1, P.k); px(11, 11 + b, 7, 5, P.f); px(11, 10 + b, 7, 2, P.w); px(12, 12 + b, 2, 2, P.k); px(15, 12 + b, 2, 2, P.k); px(11, 14 + b, 7, 2, P.w); px(9, 3 + b, 11, 4, P.y); px(8, 6 + b, 13, 1, P.Y); px(11, 4 + b, 2, 1, '#fff'); px(1, 10 + b, 5, 7, P.m); px(1, 15 + b, 5, 2, P.M); px(23, 10 + b, 5, 7, P.M); for (const x of [5, 22]) px(x, 19 + b, 1, 1, '#ffe08a'); px(2, 4 + b, 2, 6, P.M); px(1, 3 + b, 4, 1, f & 1 ? '#ff8a4a' : '#889'); }, { ox: 16, oy: 28 });
@@ -426,7 +426,8 @@ def('chorister', {
   onDashEnd(p) { for (let i = 0; i < 6; i++) { const q = G.fire({ p, k: 'h_note', x: p.x, y: p.y - 4, a: i / 6 * TAU, s: 170, life: .35, dmg: 6 }); if (q) q.noProc = true; } },
 });
 // ═════════ ability icons (14×14) ═════════
-const icon = (id, k, fn) => G.paint('h_' + id + '_' + k, 14, 14, 1, px => { const P = { warden: ['#28344e', '#4a6488'], cinderwitch: ['#3e1c30', '#8c3a44'], falconer: ['#1f3a28', '#3f7040'], shade: ['#231c42', '#5a2c6e'], tinker: ['#3e2a1c', '#80581f'], chorister: ['#1c3450', '#33708e'] }[id]; px(1, 0, 12, 14, P[1]); px(0, 1, 14, 12, P[1]); px(1, 1, 12, 12, P[0]); fn(px); }, { outline: false });
+const BACK = { warden: ['#28344e', '#4a6488'], cinderwitch: ['#3e1c30', '#8c3a44'], falconer: ['#1f3a28', '#3f7040'], shade: ['#231c42', '#5a2c6e'], tinker: ['#3e2a1c', '#80581f'], chorister: ['#1c3450', '#33708e'] };
+const icon = (id, k, fn) => G.paint('h_' + id + '_' + k, 14, 14, 1, px => { const P = BACK[id]; px(1, 0, 12, 14, P[1]); px(0, 1, 14, 12, P[1]); px(1, 1, 12, 12, P[0]); fn(px); }, { outline: false });
 icon('warden', 'primary', px => { px.line(3, 11, 8, 6, '#a87444', 2); px(6, 2, 6, 4, '#8599b0'); px(8, 4, 4, 5, '#8599b0'); px(6, 2, 5, 2, '#c6d4e0'); px(9, 5, 2, 2, '#f0c255'); });
 icon('warden', 'a1', px => { px(4, 2, 6, 10, '#a87444'); px(3, 3, 8, 9, '#a87444'); px(4, 3, 1, 9, '#c99158'); px(7, 3, 1, 9, '#6e4528'); px(3, 4, 8, 1, '#c6d4e0'); px(3, 9, 8, 1, '#c6d4e0'); px(9, 6, 1, 2, '#ffd860'); px(12, 5, 1, 1, '#ff8a6a'); px(11, 6, 1, 2, '#ff8a6a'); });
 icon('warden', 'a2', px => { px(7, 3, 4, 8, '#a87444'); px(7, 3, 1, 8, '#c99158'); px(7, 4, 4, 1, '#c6d4e0'); px(7, 9, 4, 1, '#c6d4e0'); for (const [y, x] of [[4, 2], [7, 1], [10, 3]]) px(x, y, 5, 1, '#fff'); px(12, 5, 1, 4, '#ffe9a0'); });
@@ -572,6 +573,8 @@ for (const [id, fn] of Object.entries({
 })) { const u = C[id].update; C[id].update = (p, dt) => { u(p, dt); fn(p, dt); }; }
 { const k = C.shade.onKill; C.shade.onKill = (p, i) => { k(p, i); if (p.buffs.lightsout > 0 && G.time < p.data.loCap) p.buffs.lightsout += .5; }; }
 G.heroKit = { kindle, heatUp, song, landing, reach, mine };
+/** everything a later file needs to add a hero (newcomers.js) */
+G.forge = { PAL, COL, BODY, EXTRA, BACK, build, W, C, M, VIS, FX, def, icon, VI, prim, at, bk, wp, wpn, volley, rate, thin, reach, fired, mark, landing, self, ps, mine, has, R_, ultLock, fnPart, plot, shade, eat, dest };
 // ═════════ portraits (32×32) ═════════
 const port = (id, bg, fn) => G.paint('h_' + id + '_portrait', 32, 32, 1, (px, f, c) => { px(0, 0, 32, 32, bg[0]); px.disc(16, 15, 14, bg[1]); px.disc(16, 14, 10, bg[2]); fn(px, PAL[id]); c.globalCompositeOperation = 'destination-in'; px(1, 0, 30, 32, '#000'); }, { outline: false });
 port('warden', ['#1b2238', '#26314e', '#334268'], (px, P) => {
@@ -604,4 +607,5 @@ port('chorister', ['#12243a', '#1f4260', '#34708c'], (px, P) => {
   px.disc(16, 15, 10.6, P.H); px.disc(15, 14, 10, P.h); px(5, 14, 5, 11, P.h); px(22, 14, 5, 11, P.H); px.ell(16, 18, 7, 7, P.F); px.ell(15, 18, 7, 7, P.f); px(8, 9, 15, 5, P.h); px(8, 13, 4, 2, P.h); px(10, 6, 7, 1, '#ffd0e2');
   px(10, 18, 4, 1, P.e); px(18, 18, 4, 1, P.e); px(10, 19, 1, 1, P.e); px(21, 19, 1, 1, P.e); px(11, 17, 2, 1, P.e); px(19, 17, 2, 1, P.e); px(10, 21, 2, 1, '#e07a7a'); px(20, 21, 2, 1, '#e07a7a'); px(14, 21, 4, 3, '#4a1c20'); px(15, 23, 2, 1, '#e07a7a'); px(15, 19, 2, 1, P.F);
   px(9, 1, 2, 7, P.g); px(20, 1, 2, 7, P.G); px(9, 7, 13, 2, P.g); px(16, 8, 6, 1, P.G); px(14, 6, 3, 4, P.c); px(14, 6, 1, 2, '#fff'); px(9, 1, 1, 2, '#fff'); px(27, 8, 1, 6, '#fff'); px(25, 13, 3, 2, '#fff'); px(28, 9, 1, 2, '#fff'); px(3, 5, 1, 5, P.c); px(1, 9, 3, 2, P.c); });
+G.forge.port = port;
 }

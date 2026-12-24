@@ -8,7 +8,9 @@ const BAR = { x: 282, x1: 422, y: 122, y1: 152 }, NAN = { x: 378, y: 122 };
 /** the round tables. who: left seat, right seat */
 const TABLES = [[74, 178, 'warden', 'cinderwitch'], [186, 170, 'falconer', 'shade'], [240, 240, 'tinker', 'chorister'], [118, 246, 'pell', 'baker'], [362, 226, 'council', 'mossop']].map(([x, y, a, b]) => ({ x, y, who: [a, b] }));
 const SEAT = {}; for (const t of TABLES) t.who.forEach((id, i) => { const s = i ? 1 : -1; SEAT[id] = { id, x: t.x + s * 33, y: t.y + 4, face: -s, out: [t.x + s * 34, t.y + 20], t }; });
-const STOOLS = [300, 326, 404].map(x => [x, 160]);
+const STOOLS = [312, 338, 412].map(x => [x, 160]);
+// the ones who are not Nan's sit up at the bar
+['gambler', 'puppeteer', 'gravedigger'].forEach((id, i) => { const [x, y] = STOOLS[i]; SEAT[id] = { id, x, y, face: i > 1 ? -1 : 1, out: [x, y + 15], bar: 1 }; });
 T.folk = Object.keys(LO.folk);
 // ================= walking about =================
 const inEll = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
@@ -182,7 +184,7 @@ T.draw = (c, dt, o = {}) => {
   for (const a of L) if (a.mark && t - a.mark[2] < .7) { const q = (t - a.mark[2]) / .7; c.globalAlpha = 1 - q; c.strokeStyle = '#ffd890'; c.lineWidth = 1; c.beginPath(); c.ellipse(Math.round(a.mark[0]) + .5, Math.round(a.mark[1]) + .5, 4 + q * 5, 2 + q * 2.5, 0, 0, 6.3); c.stroke(); c.globalAlpha = 1; }
   // everybody and everything, back to front
   const A = [[NAN.y, () => nan(c, p, dt)], [BAR.y1, () => { c.drawImage(counter(), 281, 119); p(285, 112, 12, 3, ink); p(286, 109, 11, 6, ink); p(287, 110, 9, 4, '#7a2430'); p(287, 110, 9, 1, '#b8485a'); p(287, 113, 9, 1, '#e8d8b0'); const n = 6; for (let i = 0; i < n; i++) bowl(p, 302 + i * 10, 117); if (!dawn()) for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) { const q = (t * .3 + i * .37 + j * .5) % 1; c.globalAlpha = .45 * (1 - q); p(306 + i * 10 + Math.sin(q * 6 + i) * 2, 115 - q * 13, 2, 2, '#e8dccc'); } c.globalAlpha = 1; bits.mug(p, 408, 115); }]];
-  for (const s of STOOLS) A.push([s[1], () => c.drawImage(stool(), s[0] - 9, s[1] - 9)]);
+  for (const s of STOOLS) A.push([s[1], () => c.drawImage(stool(), s[0] - 9, s[1] - 9)]); for (const id in SEAT) if (SEAT[id].bar && !dawn()) { const s = SEAT[id], m = men.find(a => a.cls === id); if (m ? m.away : npcOf(id).sit) A.push([s.y + .1, () => G.draw(c, sitting('h_' + id + '_idle'), (m ? m.at : npcOf(id).at) * 2, s.x, s.y - 7, { flip: s.face < 0 })]); }
   TABLES.forEach((q, i) => { A.push([q.y + 10, () => { c.drawImage(setTable(i), q.x - 30, q.y - 14); if (!dawn()) { flame(c, p, q.x, q.y - 9, i); G.glow(c, q.x, q.y - 9, 30, '#ffa040', cold ? .12 : .26 + .02 * Math.sin(t * 8 + i)); } }]); q.who.forEach(id => { const s = SEAT[id], f = !!LO.folk[id], m = !f && men.find(a => a.cls === id), n = f ? null : npcOf(id), in_ = f || !dawn() && (m ? m.away : n.sit); A.push([s.y, () => seated(c, p, in_ ? id : null, s, m)]); }); });
   if (!dawn()) for (const id in npc) if (!npc[id].sit && !T.held(id)) A.push([npc[id].y, () => hero(c, p, npc[id])]); for (const a of men) if (!a.away) A.push([a.y + (a.local ? .1 : 0), () => { const r = a.pop != null ? t - a.pop : 9; if ((men.length > 1 || r < 2.2) && a.cls) { c.strokeStyle = men.length > 1 ? G.SLOT_COLS[a.slot % 4] : '#ffc861'; c.globalAlpha = men.length > 1 ? .8 : 1 - r / 2.2; c.lineWidth = 1; c.beginPath(); c.ellipse(Math.round(a.x) + .5, Math.round(a.y) + 1.5, 10, 4, 0, 0, 6.3); c.stroke(); c.globalAlpha = 1; } hero(c, p, a); }]);
   A.sort((a, b) => a[0] - b[0]); for (const q of A) q[1]();
