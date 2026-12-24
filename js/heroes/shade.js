@@ -44,7 +44,7 @@
     name: 'Shade',
     title: 'Technically Not Here',
     botRange: 38,
-    stats: { maxHp: 8, speed: 90, ultGain: 0.5, crit: 0.12, dashCd: 0.85 },
+    stats: { maxHp: 9, speed: 90, ultGain: 0.5, crit: 0.12, dashCd: 0.85 },
     blurb: 'Faked their own death to get out of a dinner party. Has not found a good moment to mention it.',
     primary: { name: 'Knife Fan', desc: 'A short-range fan of knives. Devastating up close.' },
     passive: {

@@ -302,7 +302,7 @@
       yield* spawnAll(r, compose(b * 0.33, r));
       yield 1;
       yield* until(r, 1, 12);
-      elite(r, 1, 0.45);
+      elite(r, 1, 0.3, { captain: true });
       say('A captain joins the fray', '#ffd86a');
       yield* spawnAll(r, compose(b * 0.33, r));
       yield 0.8;
@@ -395,19 +395,21 @@
     },
   };
 
-  /** an elite's health does not depend on what it was: 'part' of the pool for this floor, about a third of what the guardian has */
+  /** an elite's health does not depend on what it was: 'part' of the pool for this floor, about a third of what the guardian has.
+   *  captain: it fights among other enemies, so it is slower to act and never does two things at once (see champion in elites.js) */
   const POOL = [0, 680, 900, 1250, 1600, 1600, 1650];
-  function elite(r, nAff, part = 1, id = null) {
+  function elite(r, nAff, part = 1, { captain = false } = {}) {
     const L = pool().filter(i => !G.enemies[i].noElite);
     const big = L.filter(i => cost(i) >= 2 && cost(i) <= 3);
-    id = id || R.pick(big.length ? big : L);
+    const id = R.pick(big.length ? big : L);
     const s = spot(r, 90);
     const e = G.spawnEnemy(id, s.x, s.y, {
       room: r,
       elite: rollAffixes(nAff).concat('champion'),
       hpMul: (POOL[Math.min(6, N())] * part) / G.enemies[id].hp,
+      data: { captain },
     });
-    if (e) e.speed *= 1.25;
+    if (e && !captain) e.speed *= 1.25;
     return e;
   }
   /** relics stay special (about 4 a floor): treasure room, boss, and the first champion (elite or miniboss) of each floor pay one; later champions pay supplies.
@@ -451,15 +453,35 @@
       cache(c);
     } else if (R.chance(b === 1 ? 0.6 : 0.24)) roomChest(r, c.x, c.y);
   }
+  /** the escort of the elite room: only this biome's heavier kinds, tougher and quicker than anywhere else */
+  function* guards(r, n) {
+    const heavy = pool().filter(id => cost(id) >= 2 && cost(id) <= 4);
+    const kinds = heavy.length ? heavy : pool();
+    const brutes = kinds.filter(id => cost(id) >= 3);
+    const ids = Array.from({ length: n }, (_, i) => R.pick(i === 0 && brutes.length ? brutes : kinds));
+    for (const id of ids) {
+      const s = spot(r, 72, Math.min(8, G.enemies[id].r || 7));
+      const e = G.spawnEnemy(id, s.x, s.y, { room: r, hpMul: 1.5 });
+      if (e) e.speed *= 1.15;
+      yield 0.09;
+    }
+    G.castSfx('summon', ...Object.values(G.roomCenter(r)));
+  }
   function* eliteRoom(r, p0) {
     yield* seal(r);
-    const b = budget(r);
     const n = N() >= 3 || NP() >= 3 ? 2 : 1;
     const af = N() >= 3 || (N() === 2 && R.chance(0.5)) ? 2 : 1;
-    for (let i = 0; i < n; i++) elite(r, af, n > 1 ? 0.55 : 1);
+    const lords = [];
+    for (let i = 0; i < n; i++) lords.push(elite(r, af, n > 1 ? 0.55 : 1));
     G.castSfx('bossRoar', ...Object.values(G.roomCenter(r)));
-    yield* spawnAll(r, compose(b * 0.22, r));
+    const escort = 1 + (N() > 1) + (N() > 3) + (NP() > 1) + (NP() > 2);
+    yield* guards(r, escort);
     yield 1;
+    // the second half of the escort comes when the elites are half beaten
+    const left = () => lords.reduce((sum, e) => sum + (e && !e.dead ? e.hp / e.maxHp : 0), 0) / n;
+    while (left() > 0.5) yield 0.2;
+    if (left() > 0) yield* guards(r, escort);
+    yield 0.8;
     yield* until(r);
     open(r);
     const c = G.roomCenter(r);

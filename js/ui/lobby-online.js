@@ -36,6 +36,8 @@
       G.net.setMe({ name: myName(), cls: pickDefault(), ready: net.ready, meta: ui.meta() });
     }
   };
+  /** the typed code, or the server this page came from */
+  const joinCode = () => net.code.trim() || (served && JoinCode.encode(location.hostname));
   async function doNet(role) {
     if (net.busy) return;
     const attempt = ++net.attempt;
@@ -43,8 +45,7 @@
     net.err = net.st = '';
     draw();
     try {
-      const code = net.code.trim() || (served && JoinCode.encode(location.hostname));
-      await G.net[role]({ code, name: myName() });
+      await G.net[role]({ code: joinCode(), name: myName() });
       if (attempt !== net.attempt) return;
       net.busy = '';
       net.ready = false;
@@ -91,7 +92,7 @@
         net.err ? h('p.err', { role: 'alert' }, net.err) : net.busy ? h('p.dim', { role: 'status' }, net.st) : null,
         h(
           'p.chalk',
-          'Choose Host to get a code for your public IP. Friends enter the code and choose Join. If the game is already running they watch, and join on the next run.',
+          'Choose Host to get a code for your public IP. Friends enter the code and choose Join. If the game is already running they watch, and join on the next run. Whoever drops out of a run gets their hero back by joining again.',
         ),
         served
           ? null
@@ -295,7 +296,7 @@
       ui.say(net.st);
     } else if (!shared.cur && net.st) ui.toast(net.st);
   });
-  G.on('net:closed', why => {
+  G.on('net:closed', (why, lost) => {
     net.busy = '';
     net.ready = false;
     if (shared.cur === 'online' || shared.cur === 'title') {
@@ -304,8 +305,11 @@
       return;
     }
     if (G.floor || shared.atHome) {
-      if (G.floor && G.run) shared.settle(false);
+      const inRun = !!(G.floor && G.run);
+      if (inRun) shared.settle(false);
       shared.toMenu();
+      rope.on = lost && inRun;
+      if (rope.on) reconnect();
       ui.show('closed', String(why || 'The connection to the room was lost.'));
     }
   });
@@ -327,16 +331,81 @@
       ui.hideAll();
     }
   });
+  /** Lost the connection in the middle of a run: the host keeps the hero, so try again by ourselves for a while. */
+  const rope = { on: false, tries: 0, busy: false, timer: 0 };
+  const TRIES = 10;
+  async function tryAgain() {
+    if (!rope.on || rope.busy || shared.cur !== 'closed') return;
+    rope.busy = true;
+    rope.tries++;
+    draw();
+    const attempt = ++net.attempt;
+    await doNetQuietly(attempt);
+    rope.busy = false;
+    if (!rope.on || shared.cur !== 'closed') return;
+    if (rope.tries < TRIES) rope.timer = setTimeout(tryAgain, 2500);
+    draw();
+  }
+  async function doNetQuietly(attempt) {
+    try {
+      await G.net.join({ code: joinCode(), name: myName() });
+    } catch (e) {
+      return;
+    }
+    if (attempt !== net.attempt) return G.net.leave();
+    rope.on = false;
+    net.ready = false;
+    pushMe();
+    // the host sends the run next, and its first floor closes the menus
+    ui.show('home');
+  }
+  function reconnect() {
+    clearTimeout(rope.timer);
+    rope.tries = 0;
+    rope.timer = setTimeout(tryAgain, 600);
+  }
+  function giveUp() {
+    clearTimeout(rope.timer);
+    if (rope.busy) {
+      net.attempt++;
+      G.net.leave();
+    }
+    rope.on = false;
+    ui.show('home');
+  }
   screens.closed = {
-    view: a =>
-      frame(
+    view(why) {
+      const trying = rope.on && (rope.busy || rope.tries < TRIES);
+      const again = () => {
+        reconnect();
+        draw();
+      };
+      return frame(
         'The rope snapped',
-        scrap('rope', 'paper note', h('p', a), h('p.dim', 'Embers you earned this run are kept.')),
-        btn('Go home', () => ui.show('home'), { cls: 'go', k: 'go' }),
+        scrap(
+          'rope',
+          'paper note',
+          h('p', why),
+          rope.on
+            ? h(
+                'p',
+                { role: 'status' },
+                trying
+                  ? 'Tying a new one. Your hero is waiting.'
+                  : 'Still no answer. Your hero waits until the run ends.',
+              )
+            : null,
+          h('p.dim', 'Embers you earned this run are kept.'),
+        ),
+        [
+          rope.on && !trying ? btn('Try again', again, { cls: 'go', k: 'again' }) : null,
+          btn('Go home', giveUp, { cls: rope.on ? '' : 'go', k: 'go' }),
+        ],
         { noBack: true, cls: 'small fit' },
-      ),
+      );
+    },
     back() {
-      ui.show('home');
+      giveUp();
       return false;
     },
   };

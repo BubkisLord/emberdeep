@@ -5,6 +5,8 @@
 //  Spectators: whoever joins during a run watches it. They have no entry in G.players and send nothing but acknowledgements.
 //           G.net.spectating (true while the watched run is on screen), G.net.spectate = {target, next(), prev()}, event 'net:spectate' (playerId).
 //           Rows of G.net.lobby.players carry spectating:true. Seats 0-3 play, seats 4-7 are the bench and watch the next run too unless a seat frees up.
+//           Whoever drops out of a run gets their hero back: the host keeps it (see "away"), and gives it to the same browser when it joins again.
+//           Event 'net:closed' (why, lost): lost is true if trying again makes sense. G.net.join() is all it takes.
 //  Tavern: G.net.here([x,y,face,moving,dashing,busy]) tells everybody where I stand; event 'net:here' (peer, d). No two players in seats 0-3 hold the same hero: the host grants or refuses what setMe asks for.
 //  Kick: G.net.kick(peer), host only.
 //           A custom rpc that a GUEST may originate must be opted in: G.rpc.foo.guest = true, or = (args, pid) => boolean (validator).
@@ -200,6 +202,7 @@
             : N.role
               ? 'Lost the connection to the server.'
               : 'Cannot reach the server. Check the code and make sure the server is running on port 5000.',
+          e.code < 4000,
         );
       socket.onmessage = e => {
         if (typeof e.data !== 'string' || e.data.length > 20000) return;
@@ -250,6 +253,7 @@
   let peers = new Map(); // other players in the lobby: peer id -> state
   let lob = []; // host's authoritative lobby rows {peer,slot,name,cls,ready,rev,meta}
   let seats = new Set();
+  let away = []; // host: heroes of this run whose player dropped out, see keepHero
   let kicked = new Set();
   let hostBusy = false; // host: peers who play the current run / were sent home. guest: is a run on?
   let spec = false;
@@ -285,7 +289,7 @@
   let rpcIdx = new Map();
   let eKeys = [];
   let eIdx = new Map();
-  const C = { NOOP: 0, FRAG: 1, EP: 2, SPAWN: 3, AUDIT: 4, RSQ: 5, FULL: 6, LEFT: 7, JOIN: 8 };
+  const C = { NOOP: 0, FRAG: 1, EP: 2, SPAWN: 3, AUDIT: 4, RSQ: 5, FULL: 6, LEFT: 7, JOIN: 8, BACK: 9 };
   const BASE_T = 16;
   const UNORD = new Set(['shot', 'pat', 'strike', 'clr', 'clrc']);
   const UNREL = new Set(['fx', 'sfx', 'dotn']);
@@ -315,6 +319,7 @@
   const newPeer = (peer, slot) => ({
     peer,
     slot,
+    key: '', // host: which browser this is
     heard: now(),
     warn: false,
     spec: false,
@@ -345,6 +350,7 @@
     watchId = 0;
     floorPre = null;
     seats.clear();
+    away = [];
     kicked.clear();
     peers = new Map();
     lob = [];
@@ -1095,8 +1101,14 @@
   /** host: hand the running game to waiting spectators. The short wait lets every guest learn about the newcomer first, so that they keep their messages for them. Not during the finale, whose scene lives outside the floor. */
   function admit(t) {
     if (!inProgress() || !G.floor || G.state !== 'play') return;
+    dropGhosts(t);
     for (const P of peers.values()) {
       if (!P.spec) continue;
+      const hero = t >= P.joinAt && t - P.heard < 1000 && takeHero(P);
+      if (hero) {
+        giveBack(P, hero);
+        continue;
+      }
       if (P.lost && t - P.heard < 1000) {
         P.joined = false;
         P.joinAt = t;
@@ -1104,9 +1116,111 @@
       if (!P.joined && t >= P.joinAt && t - P.heard < 4000) sendJoin(P);
     }
   }
+  // ----------------- coming back to a run after dropping out -----------------
+  /** host: remember the hero of somebody who dropped out, for as long as this run lasts */
+  function keepHero(p, P) {
+    if (!P || !P.key || !inProgress() || !G.floor) return;
+    away.push({
+      key: P.key,
+      seat: { id: p.id, slot: p.slot, name: p.name, cls: p.cls, meta: okMeta(p.meta) },
+      relics: p.relics.slice(),
+      infuse: { ...p.infuse },
+      state: {
+        hp: p.hp,
+        shield: p.shield,
+        ult: p.ult,
+        gold: p.gold,
+        kills: p.kills,
+        dealt: p.dealt,
+        perfects: p.perfects || 0,
+        grazes: p.grazes || 0,
+        downed: !!p.downed,
+      },
+      place: { floor: epoch, x: p.x, y: p.y },
+    });
+  }
+  function takeHero(P) {
+    const i = P.key ? away.findIndex(hero => hero.key === P.key && !G.player(hero.seat.id)) : -1;
+    return i < 0 ? null : away.splice(i, 1)[0];
+  }
+  /** host: a player can be back before their old connection has timed out. Then the old one goes at once. */
+  function dropGhosts(t) {
+    for (const P of [...peers.values()]) {
+      if (P.spec || !P.key || t - P.heard < 3500) continue;
+      if ([...peers.values()].some(Q => Q.spec && Q.key === P.key && t - Q.heard < 1000)) {
+        dropPeer(P.peer, 'is reconnecting');
+      }
+    }
+  }
+  /** where a returning hero can stand without being dropped into a locked fight */
+  function safePlace(hero) {
+    const spots = hero.place.floor === epoch ? [hero.place] : [];
+    for (const p of G.players) {
+      if (!p.dead && !p.downed) spots.push(p);
+    }
+    const free = spots.find(q => !G.heldIn(q) && G.tileAt(q.x, q.y) === G.T.FLOOR);
+    const start = G.roomCenter(G.floor.rooms[G.floor.start]);
+    return free ? { x: free.x, y: free.y } : { x: start.x, y: start.y + 10 };
+  }
+  /** host: put the hero back into the run, tell the others, then hand the whole game over */
+  function giveBack(P, hero) {
+    const row = lob.find(q => q.peer === P.peer);
+    const sitter = lob.find(q => q.slot === hero.seat.slot && q !== row);
+    if (sitter) sitter.slot = row.slot;
+    row.slot = hero.seat.slot;
+    for (const q of sitter ? [row, sitter] : [row]) {
+      if (peers.has(q.peer)) peers.get(q.peer).slot = q.slot;
+    }
+    row.want = hero.seat.cls;
+    seats.add(P.peer);
+    P.spec = false;
+    const state = { ...hero.state, ...safePlace(hero) };
+    // carried off the floor by the others, like everybody who is down when a floor ends
+    if (state.downed && hero.place.floor !== epoch) {
+      state.downed = false;
+      state.hp = 0;
+    }
+    const seat = { ...hero.seat, peer: P.peer };
+    const news = [seat, state, hero.relics, hero.infuse];
+    addHero(news);
+    rel(C.BACK, news);
+    sendJoin(P, state);
+    lobbyChanged();
+    status(seat.name + ' is back in the run');
+  }
+  /** every machine that was here all along: the hero walks in again */
+  function addHero([seat, state, relics, infuse]) {
+    if (G.player(seat.id)) return;
+    const p = G.makePlayer({ ...seat, local: false });
+    p.net = {};
+    G.players = [...G.players, p].sort((a, b) => a.slot - b.slot);
+    roster = G.players;
+    p.relics = relics.filter(id => own(G.relics, id));
+    for (const slot in infuse) G.rpc.infuse(p.id, slot, infuse[slot], 1);
+    applyState(p, state);
+    G.fx('revive', p.x, p.y);
+  }
+  function applyState(p, d) {
+    G.recalc(p);
+    p.x = p.safeX = n0(d.x);
+    p.y = p.safeY = n0(d.y);
+    p.hp = G.clamp(n0(d.hp) || (d.downed ? 0 : Math.ceil(p.maxHp / 2)), 0, p.maxHp);
+    p.shield = G.clamp(n0(d.shield), 0, 99);
+    p.ult = G.clamp(n0(d.ult), 0, 100);
+    for (const k of ['gold', 'kills', 'dealt', 'perfects', 'grazes']) p[k] = Math.max(0, n0(d[k]));
+    p.downed = !!d.downed;
+    p.iframes = 2.5;
+  }
+  function onBack(c) {
+    const [seat, state, relics, infuse] = c;
+    if (!isO(seat) || !isO(state) || !Array.isArray(relics) || !isO(infuse)) return bad('back');
+    if (seat.peer === me || !okCfg({ players: [seat] })) return;
+    addHero(c);
+    status(seat.name + ' is back in the run');
+  }
   /** Everything below goes into the ordered stream in one go, so it describes one exact moment; what follows in the stream continues from there.
    *  cut = how far the host had processed each guest's own stream at that moment: the newcomer skips up to there and applies the rest. */
-  function sendJoin(P) {
+  function sendJoin(P, back) {
     const R = G.run;
     const pre = floorPre || {};
     P.joined = true;
@@ -1138,6 +1252,7 @@
           up: pre.up || [],
           themes: pre.themes || [],
           cut: [...peers.values()].filter(q => q !== P).map(q => [q.peer, q.rx.pos, q.rx.ep]),
+          back: back || null, // the newcomer gets their own hero back: its state
         },
       ],
       P.peer,
@@ -1174,9 +1289,24 @@
     R.paid = 1e9;
     Object.defineProperty(R, 'killsPaid', { get: () => R.kills, set() {}, configurable: true });
   }
+  /** my own hero again. The run was counted when it began, and what I earned before I dropped out is paid (see settle in js/ui/results.js) */
+  function asReturning(cfg) {
+    spec = false;
+    watchId = 0;
+    unpaid(() => G.recv('run', [cfg]));
+    const R = G.run;
+    if (!R) return;
+    R.metaDone = true;
+    const had = G.save && G.save.lastRun;
+    if (!isO(had) || had.seed !== R.seed) return;
+    R.paid = n0(had.paid);
+    R.killsPaid = n0(had.kills);
+    R.embers = n0(had.embers);
+  }
   function onJoin(c) {
     if (c[0] === 1) {
       syncing = false;
+      if (!spec) tellEp();
       for (const P of [...peers.values()]) {
         if (P.peer !== hostPeer) {
           drain(P);
@@ -1186,13 +1316,17 @@
       return;
     }
     const d = c[1];
-    if (c[0] !== 0 || !isO(d) || !okCfg(d.cfg) || !int(d.n) || !int(d.e) || d.cfg.players.some(p => p.peer === me)) {
-      return bad('join');
-    }
+    if (c[0] !== 0 || !isO(d) || !okCfg(d.cfg) || !int(d.n) || !int(d.e)) return bad('join');
+    const mineBack = isO(d.back) && d.cfg.players.some(p => p.peer === me);
+    if (!mineBack && d.cfg.players.some(p => p.peer === me)) return bad('join');
     epoch = d.e;
     playing = participant = syncing = true;
     killedSid.clear();
-    asWatcher(d.cfg);
+    if (mineBack) {
+      asReturning(d.cfg);
+    } else {
+      asWatcher(d.cfg);
+    }
     roster = G.players;
     const R = G.run;
     if (!R) return;
@@ -1203,8 +1337,16 @@
 
     // only if it was forced: picking the theme moves the generator's dice on
     R.forceTheme = own(G.themes, d.th) ? d.th : null;
+    const embers = R.embers;
     G.recv('floor', [d.n]);
+    R.embers = embers;
     R.forceTheme = null;
+    if (mineBack) {
+      const p = G.players.find(q => q.local);
+      applyState(p, d.back);
+      G.cam.x = p.x;
+      G.cam.y = p.y;
+    }
     if (Array.isArray(d.cut)) {
       for (const q of d.cut) {
         const P = Array.isArray(q) && peers.get(q[0]);
@@ -1275,7 +1417,7 @@
     const d = a[1];
     if (!isO(d)) return;
     if (a[0] === 3) {
-      if (!spec) return; // only for newcomers
+      if (!syncing) return; // only for newcomers
       if (Array.isArray(d.st)) {
         for (const q of d.st) {
           if (Array.isArray(q) && HOSTV.strike(q) && !G.strikes.some(s => s.sid === q[0].sid)) {
@@ -1661,6 +1803,8 @@
         onAudit(c);
       } else if (t === C.FULL) {
         onFull(c);
+      } else if (t === C.BACK) {
+        onBack(c);
       } else if (t === C.LEFT) removePlayer(c[0]);
       return true;
     }
@@ -1823,7 +1967,7 @@
         if (N.role === 'host') {
           dropPeer(P.peer, 'lost connection');
         } else {
-          return closed('Lost the connection to the host.');
+          return closed('Lost the connection to the host.', true);
         }
       }
     }
@@ -1925,6 +2069,7 @@
       n: mine.name,
       c: mine.cls,
       r: mine.ready ? 1 : 0,
+      w: token().slice(16), // the host knows me by this if I drop out and come back
       m: ackRev < myRev ? mine.meta : undefined,
       q: myRev,
     });
@@ -1943,6 +2088,7 @@
       }
       r = { peer: o.f, slot: SLOT_OF(lob), rev: -1 };
       const P = newPeer(o.f, r.slot);
+      P.key = str(o.w) && /^[a-f0-9]{16}$/.test(o.w) ? o.w : '';
       peers.set(o.f, P);
       lob.push(r);
     }
@@ -1990,7 +2136,7 @@
       hostPeer = o.f;
     }
     lobSeen = o.q;
-    if (!inIt) return closed('You were disconnected from the game.');
+    if (!inIt) return closed('You were disconnected from the game.', true);
     hostBusy = !!o.g;
     ackRev = num(inIt.rev) ? inIt.rev : 0;
     N.slot = inIt.slot;
@@ -2025,11 +2171,13 @@
     const r = lob.find(q => q.peer === f);
     if (!r) return;
     const nm = r.name;
+    const P = peers.get(f);
     lob = lob.filter(q => q !== r);
     peers.delete(f);
     if (playing && G.run) {
       const p = G.players.find(q => q.peer === f);
       if (p) {
+        if (!kicked.has(f)) keepHero(p, P);
         rel(C.LEFT, [p.id]);
         removePlayer(p.id);
       }
@@ -2070,7 +2218,8 @@
     reset();
     return was;
   }
-  function closed(why) {
+  /** lost: the connection broke, nobody ended anything, so trying again makes sense */
+  function closed(why, lost = false) {
     if (joinWait) return joinWait.no(Error(why));
     const run = participant && G.run;
     const wasSpec = spec;
@@ -2081,9 +2230,9 @@
     }
     status(why);
     if (wasSpec) {
-      unpaid(() => emit('closed', why));
+      unpaid(() => emit('closed', why, lost));
     } else {
-      emit('closed', why);
+      emit('closed', why, lost);
     }
   }
   // ================= public object =================
@@ -2118,6 +2267,7 @@
       } // what generateFloor is about to read
       if (N.role === 'host' && t === 'run') {
         seats = new Set(a[0].players.map(p => p.peer));
+        away = [];
         for (const P of peers.values()) {
           P.joined = true;
           P.lost = false;

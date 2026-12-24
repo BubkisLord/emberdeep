@@ -472,15 +472,16 @@
       },
     },
     /** every elite carries this hidden kit on top of its own moves, and plays like a small boss: one signature move after another out of KIT, barely a breath between them,
-     *  two at once when it is down to its last quarter. At half health it blows its top. */
+     *  two at once when it is down to its last quarter. At half health it blows its top. A captain (data.captain) has other enemies around it:
+     *  it uses the small versions of the moves, takes its time between them and keeps its temper. */
     champion: {
       hidden: true,
       think(e, dt) {
         const q = e.data;
         const t = G.ai.target(e);
         if (!t || e.spawnT > 0) return;
-        const n = Math.min(5, N());
-        const h = e.hp / e.maxHp;
+        const n = q.captain ? 1 : Math.min(5, N());
+        const h = q.captain ? 1 : e.hp / e.maxHp;
         if ((q.rage || 0) < (h < 0.25 && n > 2 ? 2 : h < 0.55 ? 1 : 0)) {
           q.rage = (q.rage || 0) + 1;
           q.ck = 0.7;
@@ -519,7 +520,8 @@
           [2, 2, 1.8, 1.45, 1.15, 0.85][n] *
           (G.enemyList.some(o => o !== e && !o.dead && o.elite && o.room === e.room) ? 1.5 : 1) *
           [1, 0.7, 0.5][q.rage || 0] *
-          [1.35, 1, 0.8][G.run.diff];
+          [1.35, 1, 0.8][G.run.diff] *
+          (q.captain ? 1.6 : 1);
         if (!q.bag || !q.bag.length) {
           q.bag = R.shuffle(Object.keys(KIT).filter(k => k !== 'charge' || !D(e).anchored));
         }

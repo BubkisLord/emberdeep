@@ -638,7 +638,15 @@
         if (use && p.near && p.near.id === g.id) {
           I.use = !p.prev.use;
           if (I.use) b.used = (b.used || 0) + 1;
+        } else if (o && d <= 5) {
+          // standing on it and nothing happens: it is not for us
+          b.idle = (b.idle || 0) + 0.1;
+          if (b.idle > 2) {
+            b.idle = 0;
+            b.skip.add(o.id);
+          }
         } else if (d > (g.type === 'd_portal' ? 8 : 5)) {
+          b.idle = 0;
           let a = follow(p, field(g.x, g.y, g.room ? 14 : use ? 2 : 1));
           if (a === undefined) a = follow(p, field(g.x, g.y, g.room ? 14 : 2, true));
           if (a == null) a = G.ang(p.x, p.y, g.x, g.y);
@@ -829,6 +837,10 @@
         unreach: ST.un && ST.un.type,
         near: p.near && p.near.type,
         hp: p.hp,
+        want: (o => o && o.type + JSON.stringify(o.s).slice(0, 90) + ' ' + Math.round(G.dist(p.x, p.y, o.x, o.y)))(
+          objGoal(p),
+        ),
+        next: (q => q && q.id + q.type)(nextRoom(p)),
         map: ascii(hr, p),
       };
       L.stuck.push(info);

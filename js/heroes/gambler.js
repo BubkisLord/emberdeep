@@ -140,7 +140,7 @@
     }
     return t;
   };
-  const stake = t => ({ dmg: t >= 21 ? 110 : 8 + t * t * 0.13, len: 46 + t * 5 });
+  const stake = t => ({ dmg: t >= 21 ? 120 : 9 + t * t * 0.15, len: 46 + t * 5 });
   VIS.fan21 = s => {
     const n = Math.round(6 + s.len / 9);
     for (let i = 0; i < n; i++) {
@@ -240,7 +240,7 @@
     const k = luck(p);
     volley(
       p,
-      { k: 'h_gcard', s: 290, life: 0.42 + total(p) * 0.012, dmg: 6.2 * k, kb: 22, sfx: 'shoot' },
+      { k: 'h_gcard', s: 290, life: 0.42 + total(p) * 0.012, dmg: 7.2 * k, kb: 22, sfx: 'shoot' },
       { ...o, n: 2, spread: 0.13, m: 13 },
     );
   };
@@ -256,7 +256,7 @@
     name: 'Gambler',
     title: 'Never Knowingly Ahead',
     botRange: 78,
-    stats: { maxHp: 9, ultGain: 0.5, speed: 78 },
+    stats: { maxHp: 10, ultGain: 0.5, speed: 78 },
     blurb:
       'Lost a house, a horse and a surname at cards, and won two of them back. Came in out of the snow to ask if anybody fancied a hand.',
     primary: {

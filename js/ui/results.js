@@ -26,6 +26,8 @@
     if (win) s.wins++;
     s.kills = (s.kills || 0) + r.kills - (r.killsPaid || 0);
     r.killsPaid = r.kills;
+    // for somebody who drops out and comes back to the same run: nothing is paid twice
+    G.save.lastRun = { seed: r.seed, paid: r.paid, kills: r.killsPaid, embers: r.embers || 0 };
     G.persist();
     return got;
   }

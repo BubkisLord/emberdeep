@@ -58,7 +58,7 @@
     name: 'Cinderwitch',
     title: 'Struck Off the Coven Register',
     botRange: 85,
-    stats: { maxHp: 8, ultGain: 0.5 },
+    stats: { maxHp: 9, ultGain: 0.5 },
     blurb:
       'Expelled for burning down the coven kitchen. Twice. Carries the last good match in the kingdom and is not saving it.',
     primary: { name: 'Struck Match', desc: 'Ember bolts that set foes alight and stack Kindling.' },
@@ -72,7 +72,7 @@
     volley(p, o) {
       volley(
         p,
-        { k: 'h_bolt', s: 215, life: 0.85, dmg: 9.8, status: { burn: 2 }, kb: 25, sfx: 'fire' },
+        { k: 'h_bolt', s: 215, life: 0.85, dmg: 11, status: { burn: 2 }, kb: 25, sfx: 'fire' },
         { ...o, spread: 0.17, m: 14 },
       );
     },

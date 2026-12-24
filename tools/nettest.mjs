@@ -1,5 +1,5 @@
 // usage: node tools/nettest.mjs [theme]   — direct play end to end: server.cjs on 127.0.0.1:5000, real pages in headless Chrome, no internet.
-//  1 raw sockets: seats, who may kick, who is let back in · 2 two players run, a late spectator watches, switches target, a kick, a refused return, then the spectator plays.
+//  1 raw sockets: seats, who may kick, who is let back in · 2 two players run, a late spectator watches, switches target, a kick, a refused return, then the spectator plays · 3 a cut line: the hero waits and comes back.
 import { createRequire } from 'module';
 const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
 import { spawn } from 'child_process';
@@ -123,6 +123,16 @@ try {
     });
     p.on('console', m => {
       if (/^\[/.test(m.text())) console.log(`  ${name}: ${m.text().slice(0, 260)}`);
+    });
+    // so that a test can cut the line
+    await p.addInitScript(() => {
+      const Real = window.WebSocket;
+      window.WebSocket = class extends Real {
+        constructor(...a) {
+          super(...a);
+          window.__line = this;
+        }
+      };
     });
     await p.goto(URL0, { waitUntil: 'load' });
     await p.evaluate(() => {
@@ -654,17 +664,124 @@ try {
   });
   await sleep(500);
   ok((await S.evaluate(() => G.locals()[0].x)) !== x0, 'and can move');
-  // connection lost mid-run: comes back as a spectator
+  console.log('== dropping out and coming back');
+  const D = await page('third');
+  await D.evaluate(
+    c => G.net.join({ code: c, name: 'Dora' }).then(() => G.net.setMe({ cls: 'angler', ready: true })),
+    code,
+  );
+  await until(D, () => G.net.spectating, 6000);
+  await H.evaluate(() => G.endRun(false));
+  await until(D, () => !G.net.lobby.playing, 3000);
+  await H.evaluate(() => G.net.start({ seed: 'ROPE', diff: 1 }));
+  const inRun = n => G.state === 'play' && G.players.length === n && G.locals().length === 1 && !G.net.spectating;
+  for (const p of [H, S, D]) ok(await until(p, inRun, 5000, 3), 'three in the run');
+  await calm([H, S, D]);
+  const heroId = await S.evaluate(() => G.locals()[0].id);
+  await H.evaluate(id => {
+    const p = G.player(id);
+    G.giveRelic(p, 'grubbybandage');
+    G.giveRelic(p, 'flattonic');
+    G.cast('infuse', p.id, 'a1', Object.keys(G.infusions)[0]);
+    G.addGold(123, p);
+    G.addGold(45);
+  }, heroId);
+  await sleep(600);
+  const hero = () => {
+    const p = G.locals()[0];
+    return JSON.stringify([
+      p.id,
+      p.slot,
+      p.cls,
+      p.relics,
+      p.infuse,
+      p.gold,
+      p.hp,
+      p.maxHp,
+      p.ult,
+      p.kills,
+      p.meta,
+      p.stats,
+    ]);
+  };
+  await S.evaluate(() => {
+    const p = G.locals()[0];
+    G.god = false;
+    p.hp = 3;
+    p.ult = 64;
+    p.kills = 0;
+  });
+  await sleep(500);
+  const before = await S.evaluate(hero);
+  const embers = await S.evaluate(() => G.save.stats.runs);
+  await S.evaluate(() => __line.close());
+  ok(await until(H, () => G.players.length === 2, 3000), 'line cut: the hero leaves the run');
+  ok(await until(D, () => G.players.length === 2, 3000), '… on the other guest too');
+  ok(await until(S, () => G.ui.cur === 'closed' || !G.floor, 3000), 'the page says so');
+  // no help from here on: the page finds its own way back
+  ok(await until(S, inRun, 12000, 3), 'back in the run by itself, playing');
+  for (const p of [H, D]) ok(await until(p, () => G.players.length === 3, 3000), 'the others see them again');
+  await sleep(900);
+  const after = await S.evaluate(hero);
+  ok(
+    after === before,
+    'same hero, relics, infusion, gold, health and ultimate' + (after === before ? '' : before + ' → ' + after),
+  );
+  ok((await S.evaluate(() => G.save.stats.runs)) === embers, 'counted as one run');
+  ok(
+    await S.evaluate(() => {
+      const L = G.save.lastRun;
+      return G.run.paid === L.paid && L.paid > 0;
+    }),
+    'and what was paid stays paid',
+  );
+  await calm([S]);
+  await agree('after the return', [H, S, D]);
+  // the returned player's own actions reach everybody
+  await S.evaluate(() => {
+    G.bot = q => {
+      q.input.mx = 1;
+      q.input.fire = true;
+    };
+  });
+  await sleep(700);
+  await calm([S]);
+  await sleep(500);
+  await agree('and plays on', [H, S, D]);
+  // the hero waits through a floor, and is back on a fresh page (same browser) while somebody else took the seat
   await S.evaluate(() => G.net.leave());
-  await until(H, () => G.players.length === 1, 2000);
+  await until(H, () => G.players.length === 2, 3000);
+  await H.evaluate(() => G.cast('floor', 2));
+  const E = await page('fourth');
+  await E.evaluate(c => G.net.join({ code: c, name: 'Eve' }), code);
+  ok(await until(E, () => G.net.spectating, 6000), 'a stranger only watches');
   await S.evaluate(c => G.net.join({ code: c, name: 'Late' }), code);
-  ok(await until(S, () => G.net.spectating && G.players.length === 1, 5000), 'a returning player watches');
+  ok(await until(S, inRun, 6000, 3), 'back on the next floor');
+  ok(await until(E, () => G.net.spectating && G.players.length === 3, 3000), 'the stranger still watches');
+  ok(
+    await until(S, () => G.locals()[0].relics.length === 2 && G.run.floorN === 2 && !G.heldIn(G.locals()[0]), 2000),
+    'with their relics, not inside a locked room: ' +
+      (await S.evaluate(() => {
+        const p = G.locals()[0];
+        const held = p && G.heldIn(p);
+        return JSON.stringify([p && p.relics, G.run.floorN, held && held.type]);
+      })),
+  );
+  await calm([S]);
   await sleep(1200);
-  await agree('returned', [H, S]);
+  await agree('on floor two', [H, S, D, E]);
+  // sent home means home: nothing is kept
+  const late = await H.evaluate(() => G.net.lobby.players.find(p => p.name === 'Late').peer);
+  await H.evaluate(w => G.net.kick(w), late);
+  ok(await until(S, () => !G.net.role, 3000), 'sent home');
+  await sleep(1500);
+  ok(await S.evaluate(() => !G.net.role), 'and does not try to come back');
   for (const [n, p] of [
     ['host', H],
     ['guest', A],
     ['spectator', S],
+    ['third', D],
+    ['fourth', E],
   ]) {
     const e = await p.evaluate(() => [...new Set(G.errors)]);
     const i = await p.evaluate(() => G.net.stats);
@@ -674,7 +791,7 @@ try {
     );
   }
   await H.evaluate(() => G.net.leave());
-  ok(await until(S, () => __ev.includes('The host left the game.') && !G.camLock, 3000), 'host left → spectator told');
+  ok(await until(D, () => __ev.includes('The host left the game.') && !G.camLock, 3000), 'host left → spectator told');
 } catch (e) {
   fails++;
   console.log('  FAIL exception ' + e.stack.split('\n').slice(0, 3).join(' '));
