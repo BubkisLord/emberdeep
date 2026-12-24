@@ -102,12 +102,40 @@ function drawEnemy(c, e) {
 // ---------- strikes ----------
 const STY = { blast: '#ff7a4a', beam: '#ff5ad1', fire: '#ff8a2a', ice: '#8ae6ff', poison: '#9be04a', shock: '#ffe95a', holy: '#ffe9a8', void: '#a05aff', slash: '#ffffff', none: '#ffffff' };
 function shapePath(c, s, k = 1) { c.beginPath(); if (s.shape === 'line') { const a = s.ang; c.save(); c.translate(s.x, s.y); c.rotate(a); c.rect(0, -s.w / 2 * k, s.len, s.w * k); c.restore(); } else if (s.shape === 'rect') { c.save(); c.translate(s.x, s.y); c.rotate(s.ang); c.rect(-s.len / 2, -s.w / 2 * k, s.len, s.w * k); c.restore(); } else if (s.shape === 'cone') { c.moveTo(s.x, s.y); c.arc(s.x, s.y, s.len * k, s.ang - s.arc / 2, s.ang + s.arc / 2); c.closePath(); } else if (s.shape === 'ring') { c.arc(s.x, s.y, s.r, 0, TAU); c.arc(s.x, s.y, s.r2, 0, TAU, true); } else c.arc(s.x, s.y, s.r * k, 0, TAU); }
+// ---------- strike art: hits are painted once per size into a few pixel frames, then just played back ----------
+const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], SA = {}, SAN = 8; let saN = 0;
+const mixC = (a, b, k) => { const p = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16), q = i => Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16).padStart(2, '0'); return '#' + q(0) + q(1) + q(2); };
+const full = h => h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h, hexC = h => typeof h === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h);
+const rgbC = {}, rgbOf = h => rgbC[h] || (rgbC[h] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+/** a pixel buffer: put(i, j, '#rrggbb'), then done() hands back the canvas */
+function pixBuf(n) { const cv = G.canvas(n, n), x = cv.getContext('2d'), im = x.createImageData(n, n), D = im.data; return { cv, x, put(i, j, h) { if (i < 0 || j < 0 || i >= n || j >= n) return; const c = rgbOf(h), k = (j * n + i) * 4; D[k] = c[0]; D[k + 1] = c[1]; D[k + 2] = c[2]; D[k + 3] = 255; }, done() { x.putImageData(im, 0, 0); return cv; } }; }
+function artCache(k, mk) { if (SA[k]) return SA[k]; if (++saN > 160) { for (const q in SA) delete SA[q]; saN = 1; } return SA[k] = mk(); }
+/** a swing: a bright crescent sweeps across the arc and leaves a fading tail. Points along +x; rotate to s.ang. */
+function swingArt(len, arc, body) {
+  len = Math.max(8, Math.round(len / 2) * 2); arc = Math.min(6.2832, Math.round(arc * 10) / 10); return artCache('sw' + len + '|' + arc + body, () => { const n = len * 2 + 4, o = n / 2, lt = mixC(body, '#ffffff', .55), dk = mixC(body, '#0b0814', .35), fr = [];
+    return f => fr[f] || (fr[f] = paintSwing(f)); function paintSwing(f) { const q = (f + .5) / SAN, sw = 1 - Math.pow(1 - Math.min(1, q / .55), 2), lead = -arc / 2 + arc * sw, tail = Math.min(arc, Math.max(.9, arc * .75)), fade = q > .55 ? 1 - (q - .55) / .45 : 1, B = pixBuf(n);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const dx = i + .5 - o, dy = j + .5 - o, d = Math.hypot(dx, dy); if (d > len || d < len * .3) continue; let a = Math.atan2(dy, dx); let u = lead - a; if (arc > 6.2) { u = ((u % 6.2832) + 6.2832) % 6.2832; } else if (a < -arc / 2 - .01 || a > arc / 2 + .01) continue; if (u < 0 || u > tail) continue; u /= tail; const inner = len - Math.max(2, len * (.08 + .3 * (1 - u) * (1 - u))) * (.4 + .6 * fade); if (d < inner) continue; const I = (1 - u) * fade, edge = d > len - 1.2; let col = I > .85 ? '#ffffff' : I > .55 ? lt : I > .3 ? body : dk; if (I <= .3 && I * 50 < BAY[(j & 3) * 4 + (i & 3)]) continue; if (edge && I > .5) col = '#ffffff'; B.put(i, j, col); }
+      return B.done(); } });
+}
+/** a burst: white-hot core, a ring that runs out to the edge, a dithered wash and a few flecks flying off */
+function burstArt(r, col, style) {
+  r = Math.max(6, Math.round(r / 2) * 2); return artCache('bu' + r + col + style, () => { const n = r * 2 + 10, o = n / 2, lt = mixC(col, '#ffffff', .6), dk = mixC(col, '#0b0814', .4), fr = [], R = G.rng('burst' + r + style);
+    const fl = Array.from({ length: Math.max(6, Math.round(r / 3)) }, () => [R.range(0, 6.2832), R.range(.7, 1.1), R.f() < .5]);
+    return f => fr[f] || (fr[f] = paintBurst(f)); function paintBurst(f) { const q = (f + .5) / SAN, e = 1 - Math.pow(1 - q, 2), rr = r * (.4 + .6 * e), th = Math.max(1, Math.round(3.5 * (1 - q))), core = r * .62 * (1 - q * 2.2), B = pixBuf(n);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const dx = i + .5 - o, dy = j + .5 - o, d = Math.hypot(dx, dy), b = BAY[(j & 3) * 4 + (i & 3)]; let c2 = null;
+        if (d < core) c2 = d < core * .6 ? '#ffffff' : lt; else if (d <= rr && d > rr - th) c2 = q < .3 ? '#ffffff' : q < .6 ? lt : col; else if (d <= rr + 1 && d > rr && q < .7) c2 = dk; else if (d < rr - th && q < .5 && (1 - q * 2) * Math.pow(d / rr, 3) * 10 > b) c2 = q < .25 ? col : dk;
+        if (c2) B.put(i, j, c2); }
+      for (const [a, k, big] of fl) { const D = r * k * (.5 + e * .75) + 2, X = Math.round(o + Math.cos(a) * D), Y = Math.round(o + Math.sin(a) * D * (style === 'fire' ? .8 : 1) - (style === 'fire' ? q * 5 : 0)); if (q > .85 && !big) continue; const fc = q < .35 ? '#ffffff' : style === 'ice' ? lt : col; if (style === 'ice' || style === 'shock') { const L = big ? 3 : 2; for (let t = 0; t < L; t++) B.put(Math.round(X + Math.cos(a) * t), Math.round(Y + Math.sin(a) * t), fc); } else { B.put(X, Y, fc); if (big) { B.put(X + 1, Y, fc); B.put(X, Y + 1, fc); B.put(X + 1, Y + 1, fc); } } }
+      return B.done(); } });
+}
 function drawStrikes(c, over) {
   for (const s of G.strikes) { if (s.style === 'none') continue; const col = s.color || STY[s.style] || '#fff', enemy = s.team === 'e';
     if (s.t < s.delay) { if (over) continue; const k = s.t / s.delay; c.save(); c.globalAlpha = enemy ? .16 + .1 * Math.sin(G.time * 24) : .12; c.fillStyle = enemy ? '#ff2a4a' : col; shapePath(c, s); c.fill(); c.globalAlpha = enemy ? .38 : .2; shapePath(c, s, k); if (s.shape !== 'ring') c.fill(); c.globalAlpha = .9; c.strokeStyle = enemy ? '#ff5a6a' : col; shapePath(c, s); c.stroke(); c.restore(); continue; }
     const q = (s.t - s.delay) / s.active, linger = s.active > .3; if (over === (linger && (s.shape === 'circle' || s.shape === 'ring' || s.shape === 'rect'))) continue;
     c.save(); if (linger && over === false) { c.globalAlpha = .22 + .06 * Math.sin(G.time * 7); c.fillStyle = col; shapePath(c, s); c.fill(); c.globalAlpha = .7 * Math.min(1, (1 - q) * 5); c.strokeStyle = col; c.setLineDash([4, 3]); c.lineDashOffset = -G.time * 12; shapePath(c, s); c.stroke(); if (G.frame % 4 === 0) { const a = Math.random() * TAU, R = (s.r || 14) * Math.sqrt(Math.random()); G.part({ x: s.x + Math.cos(a) * R, y: s.y + Math.sin(a) * R, vy: -14, life: .5, col, size: 2 }); } }
     else if (s.shape === 'line') { const fl = .85 + .15 * Math.sin(G.time * 60), k = linger ? Math.min(1, (1 - q) * 6) * fl : 1 - q; c.fillStyle = col; c.globalAlpha = .55; shapePath(c, s, k); c.fill(); c.fillStyle = '#fff'; c.globalAlpha = .95; shapePath(c, s, k * .45); c.fill(); }
+    else if (s.style === 'slash' && (s.shape === 'cone' || s.shape === 'circle')) { const body = full(hexC(s.color) ? s.color : enemy ? '#ffb08a' : '#bfe4ff'), cone = s.shape === 'cone', L = cone ? s.len : s.r, z = L > 64 ? 2 : 1, im = swingArt(L / z, cone ? s.arc : 6.2832, body)(Math.min(SAN - 1, Math.floor(q * SAN))); c.translate(Math.round(s.x), Math.round(s.y)); c.rotate(cone ? s.ang : (s.ang || 0) + (s.spin ? 0 : 1.57)); c.drawImage(im, -im.width * z / 2, -im.height * z / 2, im.width * z, im.height * z); }
+    else if (s.shape === 'circle' && hexC(col)) { const z = s.r > 56 ? 2 : 1, im = burstArt(s.r / z, full(col), s.style)(Math.min(SAN - 1, Math.floor(q * SAN))); c.drawImage(im, Math.round(s.x - im.width * z / 2), Math.round(s.y - im.height * z / 2), im.width * z, im.height * z); }
     else { c.globalAlpha = (1 - q) * .8; c.fillStyle = s.style === 'slash' ? '#fff' : col; shapePath(c, s); c.fill(); } c.restore(); }
 }
 // ---------- bullets ----------
