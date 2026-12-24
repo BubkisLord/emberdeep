@@ -90,7 +90,7 @@
     const R = shared.rule;
     if (!R) return;
     const V = G.view;
-    const [str, word, wi] = RULES[R.k];
+    const [str, word] = RULES[R.k];
     const on = R.t > R.tw;
     const n = Math.floor(G.clamp(R.t / (R.tw * 0.55), 0, 1) * str.length);
     const txt = str.slice(0, n);
@@ -685,7 +685,6 @@
         *strokes(p) {
           // crossings-out. They stay
           const n = 2 + p;
-          const L0 = lead(e, 0);
           for (let i = 0; i < n; i++) {
             const t = lead(e, 0.3);
             const a = (i % 2 ? HALF : 0) + G.R.range(-0.45, 0.45) + (i > 1 ? 0.75 : 0);

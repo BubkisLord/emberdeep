@@ -172,7 +172,6 @@
     if (!e || (e.anim !== 5 && e.anim !== 6 && e.anim !== 7)) return;
     c.save();
     for (const s of network(e)) {
-      const L = hypot(s.x1 - s.x0, s.y1 - s.y0);
       if (e.anim === 6) {
         beamLine(c, s.x0, s.y0, s.x1, s.y1, 6 + sin(e.t * 55), s.g ? (s.c === '#ffffff' ? '#ff9ad8' : s.c) : '#ffc0f0');
         G.glow(c, s.x1, s.y1, 16, s.c, 0.6);
@@ -460,8 +459,6 @@
     G.castSfx('ice', L[0].x, L[0].y);
     G.setAnim(e, 0);
     yield* oGlide(e, life - 0.75);
-    for (const p of L) {
-    }
     const cs = kit.sets.filter(q => q.k === 'cage');
     for (const q of cs) {
       G.strike({

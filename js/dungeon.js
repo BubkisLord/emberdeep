@@ -1,4 +1,4 @@
-// dungeon.js — deterministic floor generation. G.generateFloor, G.validateFloor, G.populateFloor. Room behaviour lives in rooms.js.
+// dungeon.js — deterministic floor generation. G.generateFloor, G.validateFloor, G.populateFloor. Room behaviour lives in js/rooms.
 // Only R (seeded) randomness and plain arithmetic here: every machine must build the identical floor.
 'use strict';
 {
@@ -417,7 +417,7 @@
       group(L) {
         c.marks.push(L);
       },
-      /* biome objects a layout asks for (biomes.js) */ get: (x, y) =>
+      /* biome objects a layout asks for (js/biomes) */ get: (x, y) =>
         x < 0 || y < 0 || x >= w || y >= h ? WALL : t[y * w + x],
       set(x, y, v, d = 0) {
         if (x >= 0 && y >= 0 && x < w && y < h) {
@@ -809,7 +809,6 @@
       }
     }
     function connect(a, b, dir, maxLen, tries = 5) {
-      const v = dir % 2 === 0;
       const back = (dir + 2) % 4;
       for (let t = 0; t < tries; t++) {
         const p = doorSpot(a, dir);
@@ -1357,7 +1356,7 @@
     return E;
   });
 
-  /** host: place objects for every room (rooms.js supplies G.roomSetup[type]) */
+  /** host: place objects for every room (js/rooms supplies G.roomSetup[type]) */
   G.populateFloor = f => {
     for (const r of f.rooms) {
       for (const p of r.data.props || []) {

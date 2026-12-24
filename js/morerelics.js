@@ -2,7 +2,7 @@
 // Builds they serve: shields, stuns, close-up and long-range fighting, perfect dodges, near misses, abilities, long runs.
 'use strict';
 {
-  const { st, every, count, proc, chance, hit, shot, ring, add, bolt, chain, def, S, F } = G.rx;
+  const { st, every, count, proc, chance, hit, shot, add, bolt, chain, def, S, F } = G.rx;
   const TAU = Math.PI * 2;
   const nova = (p, e, r, d, o) => G.nova(p, e.x, e.y, r, d, o);
   const soon = (p, fn, t = 0.05) => G.later(p, t, fn);

@@ -179,15 +179,6 @@
     },
     draw(c, o, x, y, k) {
       const go = o.s.cd && k < 0.7;
-      const z = !o.s.cd
-        ? 30
-        : k < 0.55
-          ? 30 + sin(k * 60)
-          : k < 0.7
-            ? 30 * (1 - (k - 0.55) / 0.15)
-            : k < 1.1
-              ? 0
-              : min(30, (k - 1.1) * 24);
       G.draw(c, 'bm_presspad', go && G.frame % 8 < 4 ? 1 : 0, x, y);
       if (go) {
         c.globalAlpha = 0.35;
@@ -270,7 +261,6 @@
     },
     draw(c, o, x, y, k) {
       const d = o.s.d;
-      const on = o.s.cd && k > 0.6 && k < 2.6;
       shade(c, x, y + 3, 9);
       if (d === 3) G.draw(c, 'bm_nozzle', 0, x, y - 6, { rot: -PI / 2 });
       G.draw(c, 'bm_pipe', 0, x + (o.s.cd && k < 0.7 ? sin(o.t * 60) : 0), y);

@@ -575,7 +575,7 @@
       const w = 0.75;
       G.setAnim(e, 3);
       G.castSfx('gear', e.x, e.y);
-      const id = put('key', {
+      put('key', {
         x: e.x,
         y: e.y - 6,
         a,

@@ -361,7 +361,7 @@
       aim: { shape: 'circle', r: 36, range: 115 },
       use(p) {
         const t = G.aimPoint(p, 115, 80);
-        const q = leap(p, t.x, t.y, 0.34, () => {
+        leap(p, t.x, t.y, 0.34, () => {
           ps(p, {
             shape: 'circle',
             x: p.x,

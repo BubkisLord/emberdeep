@@ -546,7 +546,6 @@
       const cx = G.clamp(p.x, q.x0 + 66, q.x1 - 66);
       const cy = G.clamp(p.y, q.y0 + 62, q.y1 - 62);
       const gate = G.R.i(0, 3);
-      const L = [];
       const S = [
         [0, -1],
         [1, 0],
@@ -580,7 +579,6 @@
         yield 0.12;
       }
       yield 0.3;
-      const [gx, gy] = S[(gate + 2) % 4];
       const seq = G.R.shuffle([0, 1, 2, 3]).slice(0, 3 + (ph > 1));
       for (const h of seq) {
         const [hx, hy] = S[h];

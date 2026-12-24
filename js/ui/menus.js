@@ -197,7 +197,6 @@
       if (G.setVolumes) G.setVolumes();
     }
   };
-  let lastK = null;
   function draw(fresh) {
     if (!shared.cur) return;
     if (shared.atHome && !G.floor) shared.crowd();

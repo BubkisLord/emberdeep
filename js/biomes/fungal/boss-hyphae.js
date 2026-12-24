@@ -57,7 +57,6 @@
     },
   };
 
-  const Q = { ox: 39, oy: 58 };
   G.paint(
     'fungal_rosette',
     280,

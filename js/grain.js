@@ -83,7 +83,7 @@
   const q20 = v => Math.max(0.05, rd(v * 20) / 20);
   /** G.draw on the game canvas for anything turned or resized. Returns false when plain drawing is right. */
   const resized = (ctx, s, i, x, y, o) => {
-    const m = ctx.getTransform();
+    const m = ctx.at;
     const turned = Math.abs(m.b) > 0.001 || Math.abs(m.c) > 0.001;
     const rot = o && o.rot;
     const sx = (o && o.sx) || 1;
@@ -155,6 +155,66 @@
     c.fillRect(x, y + 1, s, s - 2);
     c.fillRect(x + 1, y + s - 1, s - 2, 1);
   };
+  // ---------- where the canvas is moved to ----------
+  /** keeps c.at = {a,b,c,d,e,f}, the current transform. Asking the canvas itself builds a new object every time, hundreds of times a frame */
+  const followTransform = c => {
+    const own = {};
+    for (const k of [
+      'save',
+      'restore',
+      'translate',
+      'scale',
+      'rotate',
+      'transform',
+      'setTransform',
+      'resetTransform',
+    ]) {
+      own[k] = c[k].bind(c);
+    }
+    const saved = [];
+    c.at = c.getTransform();
+    const times = (a, b, p, d, e, f) => {
+      const m = c.at;
+      c.at = {
+        a: m.a * a + m.c * b,
+        b: m.b * a + m.d * b,
+        c: m.a * p + m.c * d,
+        d: m.b * p + m.d * d,
+        e: m.a * e + m.c * f + m.e,
+        f: m.b * e + m.d * f + m.f,
+      };
+    };
+    c.save = () => {
+      saved.push(c.at);
+      own.save();
+    };
+    c.restore = () => {
+      if (saved.length) c.at = saved.pop();
+      own.restore();
+    };
+    c.translate = (x, y) => {
+      times(1, 0, 0, 1, x, y);
+      own.translate(x, y);
+    };
+    c.scale = (x, y) => {
+      times(x, 0, 0, y, 0, 0);
+      own.scale(x, y);
+    };
+    c.rotate = r => {
+      times(Math.cos(r), Math.sin(r), -Math.sin(r), Math.cos(r), 0, 0);
+      own.rotate(r);
+    };
+    c.transform = (a, b, p, d, e, f) => {
+      times(a, b, p, d, e, f);
+      own.transform(a, b, p, d, e, f);
+    };
+    c.setTransform = (a, b, p, d, e, f) => {
+      if (typeof a === 'object') ({ a, b, c: p, d, e, f } = a);
+      c.at = { a, b, c: p, d, e, f };
+      own.setTransform(a, b, p, d, e, f);
+    };
+    c.resetTransform = () => c.setTransform(1, 0, 0, 1, 0, 0);
+  };
   // ---------- paths on whole pixels ----------
   let SEEN = new Uint32Array(1);
   let stamp = 0;
@@ -165,6 +225,7 @@
     for (const k of ['beginPath', 'moveTo', 'lineTo', 'arc', 'ellipse', 'rect', 'closePath', 'stroke', 'fill']) {
       N[k] = c[k].bind(c);
     }
+    followTransform(c);
     let subs = [];
     let cur = null;
     let ok = true; // sub-paths in canvas pixels
@@ -182,7 +243,7 @@
         if (!ccw && d < 0) d += TAU;
         if (ccw && d > 0) d -= TAU;
       }
-      const m = c.getTransform();
+      const m = c.at;
       const n = Math.max(6, Math.min(120, Math.ceil(Math.abs(d) * Math.sqrt(Math.max(rx, ry, 1)) * 1.6)));
       const cr = Math.cos(rot);
       const sr = Math.sin(rot);
@@ -200,11 +261,11 @@
       N.beginPath();
     };
     c.moveTo = (x, y) => {
-      subs.push((cur = { P: [pt(c.getTransform(), x, y)], shut: false }));
+      subs.push((cur = { P: [pt(c.at, x, y)], shut: false }));
       N.moveTo(x, y);
     };
     c.lineTo = (x, y) => {
-      add(pt(c.getTransform(), x, y));
+      add(pt(c.at, x, y));
       N.lineTo(x, y);
     };
     c.arc = (x, y, r, a0, a1, ccw = false) => {
@@ -219,7 +280,7 @@
       N.ellipse(x, y, rx, ry, rot, a0, a1, ccw);
     };
     c.rect = (x, y, w, h) => {
-      const m = c.getTransform();
+      const m = c.at;
       subs.push({ P: [pt(m, x, y), pt(m, x + w, y), pt(m, x + w, y + h), pt(m, x, y + h)], shut: true });
       cur = null;
       N.rect(x, y, w, h);
@@ -253,7 +314,7 @@
         SEEN.fill(0);
         stamp = 1;
       }
-      const m = c.getTransform();
+      const m = c.at;
       const w = Math.max(1, rd(c.lineWidth * Math.sqrt(Math.abs(m.a * m.d - m.b * m.c))));
       const dash = c.getLineDash();
       const per = dash.reduce((a, b) => a + b, 0);

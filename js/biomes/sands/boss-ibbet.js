@@ -41,8 +41,6 @@
   // ############ SANDS, second boss: Ibbet, Embalmer of Minutes ############
 
   const S = G.draw;
-  const GO = ['#8a5210', '#d08a1a', '#ffc53a', '#ffef9a'];
-  const DK = ['#1c1026', '#38203e', '#5a3450', '#84506a'];
   const Q = { src: 'Ibbet' };
 
   art(

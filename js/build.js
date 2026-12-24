@@ -9,7 +9,6 @@
   const sin = Math.sin;
   const nova = (p, e, r, d, o) => G.nova(p, e.x, e.y, r, d, o);
   const soon = (p, fn, t = 0.05) => G.later(p, t, fn);
-  const half = p => p.hp <= p.maxHp / 2;
   const up = (p, n = 1, max = 2) => {
     if (p.shield < max) G.shieldPlayer(p, n, max);
   };
@@ -1452,7 +1451,6 @@
 
   // ═════════ what a player carries, and what an offer means to them ═════════
   G.partnerOf = id => PARTNER[id] || null;
-  const recipe = id => Object.values(FUSED).find(f => f.from.includes(id));
   /** relics as shown: one of each, halves of a finished fusion tucked away under it */
   G.shown = p => {
     const bound = new Set(p.relics.flatMap(id => (FUSED[id] || { from: [] }).from));

@@ -1,4 +1,4 @@
-// render.js — tile baking, fog, lighting, actors, particles, camera. Director-owned.
+// render.js — tile baking, fog, lighting, actors, particles, camera.
 'use strict';
 {
   const T = G.T;
@@ -180,37 +180,39 @@
     }
     G.emit('roomSeen', r);
   };
+  const LOOK = 7; // how many steps around a corner the fog lifts
+  const SIDES = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+  /** the fog lifts from the room a player is in, and as far as they could walk in a few steps */
   function stepFog() {
     const f = G.floor;
+    const known = i => !(f.roomAt[i] >= 0) || f.rooms[f.roomAt[i]].seen;
     for (const p of G.players) {
       const r = G.roomAt(p.x, p.y);
       if (r) G.revealRoom(r);
       const sx = Math.floor(p.x / 16);
       const sy = Math.floor(p.y / 16);
-      const Q = [[sx, sy, 0]];
-      const vis = new Set([sx + ',' + sy]);
-      while (Q.length) {
-        const [x, y, d] = Q.shift();
-        const ri = f.roomAt[y * f.w + x];
-        if (ri >= 0 && !f.rooms[ri].seen) continue;
+      const fromIllusion = G.tile(sx, sy) === T.ILLUS;
+      const queue = [[sx, sy, 0]];
+      const visited = new Set([sy * f.w + sx]);
+      for (const [x, y, steps] of queue) {
+        if (!known(y * f.w + x)) continue;
         for (let j = -1; j < 2; j++) {
           for (let i = -1; i < 2; i++) {
-            const k = (y + j) * f.w + x + i;
-            if (!(f.roomAt[k] >= 0) || f.rooms[f.roomAt[k]].seen) reveal(x + i, y + j);
+            if (known((y + j) * f.w + x + i)) reveal(x + i, y + j);
           }
         }
-        if (d > 6) continue;
-        for (const [a, b] of [
-          [1, 0],
-          [-1, 0],
-          [0, 1],
-          [0, -1],
-        ]) {
-          const t = G.tile(x + a, y + b);
-          const k = x + a + ',' + (y + b);
-          if (!G.walkable(t) || (t === T.ILLUS && G.tile(sx, sy) !== T.ILLUS) || vis.has(k)) continue;
-          vis.add(k);
-          Q.push([x + a, y + b, d + 1]);
+        if (steps >= LOOK) continue;
+        for (const [dx, dy] of SIDES) {
+          const t = G.tile(x + dx, y + dy);
+          const i = (y + dy) * f.w + x + dx;
+          if (visited.has(i) || !G.walkable(t) || (t === T.ILLUS && !fromIllusion)) continue;
+          visited.add(i);
+          queue.push([x + dx, y + dy, steps + 1]);
         }
       }
     }
@@ -669,7 +671,6 @@
     const now = G.time;
     const m = { ox: 0, oy: 0, sx: 1, sy: 1, rot: 0, glow: false };
     const dash = p.dashT > 0;
-    const f = p.face || 1;
     const mx = x - v.px;
     const my = y - v.py;
     if (Math.abs(mx) + Math.abs(my) > 0.3) v.da = Math.atan2(my, mx);

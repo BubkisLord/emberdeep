@@ -96,7 +96,6 @@
       if (q.t < q.wait) {
         c.fillStyle = '#ffd8a0';
         c.globalAlpha = 0.75;
-        let [a, b] = [q.x, q.y];
         for (let i = 1; i < 34; i++) {
           const s = i * 17 + ((q.t * 60) % 17);
           const X = refl(q.x + cos(q.a) * s, q.A[0], q.A[2]);
@@ -240,7 +239,7 @@
       return [x, y, q.r + 14];
     },
     draw(c, q) {
-      const [x, y, i] = moonAt(q);
+      const [x, y] = moonAt(q);
       const hot = q.t > q.wait;
       const k = min(1, q.t / q.wait);
       c.beginPath();

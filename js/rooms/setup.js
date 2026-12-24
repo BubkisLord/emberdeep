@@ -23,7 +23,7 @@
   } = kit;
 
   // ============================================================ SETUP (floor populated by host) & ENTRY
-  const S = (G.roomSetup = {
+  G.roomSetup = {
     treasure(r) {
       const c = G.roomCenter(r);
       offer(r, c.x, c.y - 6, 3, 2, { exact: 1, cursed: R.chance(0.12) });
@@ -113,7 +113,7 @@
         G.setObj(o, { lev: 1, v: 3 });
       }
     },
-  });
+  };
   const ENTER = { combat, elite: eliteRoom, miniboss: miniRoom, boss: bossRoom, puzzle: puzzleRoom };
   const HELLO = { secret: 'You found a secret room!', supersecret: 'That wall was lying to you!' };
   function enter(r, p) {

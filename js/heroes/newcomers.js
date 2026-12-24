@@ -1,21 +1,12 @@
 // The heroes at the bar (Gambler, Angler, Gravedigger) — what they share: weapons, bullets, looks.
+// A class may set botOk(p, slot) to tell the practice bots when an ability is worth pressing. An ability with `minor: true` does not count as using an ability for relics and perks.
 'use strict';
 {
-  const { PAL, COL, BODY, EXTRA, BACK, build, bk, wp, plot } = G.forge;
-  const TAU = Math.PI * 2;
-  const sin = Math.sin;
-  const cos = Math.cos;
+  const { PAL, COL, BODY, EXTRA, BACK, build, bk, wp } = G.forge;
   const kit = (G.kits.newcomers = {});
 
-  const sg = v => (v < 0 ? -1 : 1);
   const rows = s => s.replace(/^\n/, '').split('\n');
   const more = p => 1 + 0.55 * Math.min(6, Math.round(p.stats.extraShots || 0)); // what extra shots are worth to something that is not a shot
-  const ringFx = (c, x, y, R, n, cols, sq = 0.92) => {
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU;
-      plot(c, x + cos(a) * R, y + sin(a) * R * sq, 2, cols[i % cols.length]);
-    }
-  };
 
   // ═════════ looks ═════════
   Object.assign(PAL, {

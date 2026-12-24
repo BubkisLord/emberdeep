@@ -353,7 +353,6 @@
     // 2. The tongue. It grabs, it reels, he chews. Dash out of it or shoot it.
     *lash(e, ph) {
       for (let i = 0; i < 1 + (ph > 0); i++) {
-        const k = e.data;
         const u = tgt(e);
         if (G.dist(u.x, u.y, e.x, e.y) > 110 || i) {
           yield* hop(e, u.x, u.y, 58);

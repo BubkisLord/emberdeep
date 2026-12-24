@@ -2,61 +2,12 @@
 'use strict';
 {
   const PI = Math.PI;
-  const DARK = '#150c14';
   const kit = G.kits.floor2;
   const { during, summon, bag, D, ev, pat, shoot } = kit;
   const shared = G.kits.library;
-  const { PG, RD, GD } = shared;
-
-  const PL = ['#1e1230', '#3e2a5c', '#6a4c92', '#a88ad0'];
+  const {} = shared;
 
   // ---- miniboss: Volume Thirteen ----
-  const vol = (px, o) => {
-    const w = o.w || 0;
-    for (const s of [-1, 1]) {
-      for (let i = 0; i < 25; i++) {
-        const y = 10 + Math.pow(i / 25, 1.5) * w * 1.1 + (i < 4 ? 3 - i : 0);
-        const X = 30 + (s > 0 ? i : -i - 1);
-        px(X, y + 20, 1, 5, s < 0 ? PL[2] : PL[1]);
-        px(X, y + 24, 1, 1, PL[0]);
-        px(X, y, 1, 21, i > 23 ? PG[1] : s < 0 ? PG[2] : PG[1]);
-        px(X, y, 1, 1, PG[3]);
-        px(X, y + 20, 1, 2, PG[0]);
-        if (i > 3 && i < 22) {
-          for (let k = 0; k < 6; k++) {
-            if ((i * 5 + k * 7 + (o.f || 0) * 3) % 11 > 2 && !(i > 6 && i < 18 && k > 0 && k < 4)) {
-              px(X, y + 3 + k * 3, 1, 1, '#a08c64');
-            }
-          }
-        }
-      }
-    }
-    px(28, 10, 4, 27, PL[0]);
-    px(29, 10, 1, 27, PL[2]);
-    const e = o.mad ? '#ff4a2a' : '#ffb02a';
-    for (const s of [-1, 1]) {
-      const x = 30 + s * 12;
-      const y = 18 + w * 0.35;
-      px.ell(x, y, 5, 4, DARK);
-      px.ell(x, y, 3.6, 3, e);
-      px(x - 1, y - 2, 2, 4, DARK);
-      px(x - 2, y - 2, 1, 1, '#fff');
-      px.line(x - 5, y - 6 + (s < 0 ? -1 : 2), x + 5, y - 6 + (s < 0 ? 2 : -1), DARK, 2);
-    }
-    if (o.mouth) {
-      px.ell(30, 33, 11, 6, DARK);
-      for (let i = -4; i < 5; i++) {
-        px(30 + i * 2.3, 28 + Math.abs(i) * 0.5, 2, 2, '#fff');
-        px(30 + i * 2.3, 36 - Math.abs(i) * 0.5, 2, 2, '#fff');
-      }
-    }
-    px(29, 34, 3, 9, RD[1]);
-    px(29, 34, 1, 9, RD[2]);
-    px(29, 42, 1, 2, RD[1]);
-    px(31, 42, 1, 2, RD[1]);
-    px.disc(5, 34 + w, 2, GD[1]);
-    px.disc(55, 34 + w, 2, GD[1]);
-  };
 
   G.enemies.library_volume = {
     name: 'The Forbidden Volume',
@@ -135,7 +86,7 @@
         G.setAnim(e, 1);
         G.castSfx('page', e.x, e.y);
         yield 0.55;
-        let g = G.R.i(2, 9);
+        G.R.i(2, 9);
         for (let i = 0; i < 6; i++) {
           const a = G.ai.aim(e);
           pat('fan', {

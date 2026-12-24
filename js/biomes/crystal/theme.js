@@ -58,7 +58,6 @@
     },
   ]);
   const dream = wrapCanvas(256, (x, n) => {
-    const R = G.rng('dream');
     const px = G.pen(x);
     const rows = [
       '#ffb8d8',

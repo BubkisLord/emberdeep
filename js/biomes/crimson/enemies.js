@@ -29,7 +29,7 @@
     *brain(e) {
       for (let i = 0; i < G.R.i(2, 3); i++) {
         G.setAnim(e, 1);
-        const t = G.ai.target(e);
+        G.ai.target(e);
         yield* during(e, 0.45, (e, d) => G.ai.chase(e, d, e.speed * 1.5));
         G.setAnim(e, 0);
         yield 0.22;

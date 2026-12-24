@@ -44,7 +44,7 @@ const litter = d => fs.readdirSync(d, { recursive: true }).filter(f => /\.new$/.
 try {
   const good = pack('good', d => {
     fs.appendFileSync(path.join(d, 'js/main.js'), '\n// newer\n');
-    fs.writeFileSync(path.join(d, 'js/floors/' + 'long-name-'.repeat(9) + '.js'), '1;');
+    fs.writeFileSync(path.join(d, 'js/biomes/' + 'long-name-'.repeat(9) + '.js'), '1;');
     fs.writeFileSync(path.join(d, 'evil.sh'), 'no');
     fs.symlinkSync('/etc/passwd', path.join(d, 'js/link.js'));
   });
@@ -52,7 +52,7 @@ try {
   fs.writeFileSync(path.join(d, 'mine.txt'), 'mine');
   let [r, l] = await run(d, hub(A, good));
   ok(r && /newer/.test(read(d, 'js/main.js')), 'installs a new version: ' + l);
-  ok(fs.existsSync(path.join(d, 'js/floors/' + 'long-name-'.repeat(9) + '.js')), 'long file names');
+  ok(fs.existsSync(path.join(d, 'js/biomes/' + 'long-name-'.repeat(9) + '.js')), 'long file names');
   ok(
     !fs.existsSync(path.join(d, 'evil.sh')) &&
       !fs.existsSync(path.join(d, 'js/link.js')) &&
@@ -77,7 +77,7 @@ try {
       'a file that does not parse',
       hub(
         B,
-        pack('broken', q => fs.writeFileSync(path.join(q, 'js/rooms.js'), 'const = ;')),
+        pack('broken', q => fs.writeFileSync(path.join(q, 'js/world.js'), 'const = ;')),
       ),
     ],
     [
@@ -88,11 +88,11 @@ try {
       ),
     ],
   ]) {
-    const was = read(d, 'js/rooms.js') + read(d, 'js/main.js');
+    const was = read(d, 'js/world.js') + read(d, 'js/main.js');
     [r, l] = await run(d, get);
     ok(
       !r &&
-        was === read(d, 'js/rooms.js') + read(d, 'js/main.js') &&
+        was === read(d, 'js/world.js') + read(d, 'js/main.js') &&
         read(d, 'server/.version').trim() === A &&
         !litter(d),
       n + ' leaves the game as it was: ' + l,

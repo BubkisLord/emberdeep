@@ -417,7 +417,6 @@
       const up = Math.ceil(LW * -slope);
       const LH = 17 * (k1 + k2) + gap + 22;
       const flat = [0, 1].map(() => G.canvas(LW, LH));
-      const R2 = G.rng('logo');
       const line = (str, y0, k, off0, die) => {
         let X = off0;
         [...str].forEach((ch, i) => {

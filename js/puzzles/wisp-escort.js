@@ -65,7 +65,6 @@
       P.onTime = on;
       P.upd = (dt, ps) => {
         for (const e of E) {
-          const b = e.t;
           e.t += dt;
           if (e.t >= per) {
             e.t -= per;

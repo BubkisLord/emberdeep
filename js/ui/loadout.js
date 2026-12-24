@@ -365,7 +365,6 @@
         }
         S.sfx = () => {};
         S.net = null;
-        const T0 = S.time;
         x.fillStyle = 'rgba(6,4,14,.6)';
         G.pen(x).ell(18, 29, 8, 3, x.fillStyle);
         try {

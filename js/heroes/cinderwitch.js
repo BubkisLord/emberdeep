@@ -132,7 +132,6 @@
       use(p) {
         const t = G.aimPoint(p, 170, 90);
         const r = 34 * reach(p);
-        const e = t.e;
         const x = t.x;
         const y = t.y;
         if (R_(p, 'c_twin')) {

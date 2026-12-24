@@ -207,7 +207,7 @@ try {
   );
   await sleep(600);
   ok(
-    await B.evaluate(() => G.tavern.men().length === 3 && G.tavern.men().every(m => m.local || !m.away)),
+    await until(B, () => G.tavern.men().length === 3 && G.tavern.men().every(m => m.local || !m.away)),
     'and they can see each other',
   );
   ok(await H.evaluate(() => G.net.lobby.players.every(p => p.isHost || !p.ready)), 'nobody is ready yet');

@@ -653,7 +653,7 @@
           const a0 = G.ang(A.cx, A.cy, t.x, t.y);
           const P = [0, 1.25, 1.12, 1.02][p];
           G.setAnim(e, 3);
-          const id = act(e, 'hands', {
+          act(e, 'hands', {
             x: Math.round(A.cx),
             y: Math.round(A.cy),
             h: a0 + PI * 0.7,
@@ -749,7 +749,6 @@
           while (gone < L * far) {
             const dt = (yield 0) || 0;
             v = Math.min(200 + p * 25, v + 320 * dt);
-            const o = [e.x, e.y];
             s += dir * v * dt;
             gone += v * dt;
             const n = perim(A, s);
@@ -783,7 +782,6 @@
           }
           for (let k = 0; k < p; k++) {
             const a = G.ai.aim(e, 0.2);
-            const D = 460;
             G.setAnim(e, 2);
             bs(e, {
               shape: 'line',
@@ -800,12 +798,10 @@
             G.castSfx('gear', e.x, e.y);
             yield 0.6;
             G.setAnim(e, 6);
-            let g = 0;
             yield* during(1.4, dt => {
               const nx = e.x + Math.cos(a) * 350 * dt;
               const ny = e.y + Math.sin(a) * 350 * dt;
               const w = inside(e, nx, ny, 28);
-              g += 350 * dt;
               e.aux2 = G.r2((e.aux2 + (Math.sign(Math.cos(a) || 1) * 350 * dt) / 26) % TAU);
               e.x = w.x;
               e.y = w.y;

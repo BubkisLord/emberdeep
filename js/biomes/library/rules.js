@@ -411,7 +411,6 @@
         if (!live(r)) return;
         const p = R.pick(folk(r));
         if (!p) return;
-        const v = false;
         const y = G.clamp(p.y, r.y * 16 + 22, (r.y + r.h) * 16 - 22);
         blast(r, {
           shape: 'rect',

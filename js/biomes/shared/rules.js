@@ -1,4 +1,6 @@
 // Biome rules — the part all biomes share: objects you can use, the room controller, events, painting. Each biome's own rule is in js/biomes/<biome>/rules.js.
+// G.biomes[themeId] = {rule, tip, items, layout, prep?, data?, start?, host?(o,dt), all?(o,dt) every machine, event?, under/over/veil draw, end?}. Only combat and elite rooms are touched.
+// Generation (deterministic): dungeon.js calls G.biomePrep / G.biomeFurnish / G.biomeCheck / G.biomePopulate. Runtime: one replicated 'bm_ctl' object per live fight holds the shared state.
 'use strict';
 {
   const T = G.T;
@@ -531,10 +533,6 @@
     }
     return t;
   }
-  const breakable = o => {
-    o.gone = 1;
-    G.delObj(o);
-  };
   const glide = (o, x, y, t, s = {}) => {
     o.gT = t;
     G.setObj(o, { g: [round(o.x), round(o.y), round(x), round(y), G.r2(t)], gn: (o.s.gn || 0) + 1, ...s });
@@ -939,7 +937,6 @@
     tagT -= dt;
     if (tagT > 0) return;
     tagT = 0.2;
-    const was = tag;
     tag = null;
     if (!L || L.downed || !G.save || !G.save.seen) return;
     const r = G.roomAt(L.x, L.y);
@@ -1060,7 +1057,6 @@
   const FIRE = ['#f0702a', '#ffb84a', '#fff6c0'];
   const IRON = ['#2c2a38', '#565468', '#9a98ae'];
   const WOOD = ['#4a2c20', '#7e5032', '#b57a45'];
-  const STONE = ['#4c4058', '#75667a', '#a594a4'];
   // layouts register under bm_<theme>; dungeon.js only offers them to their own theme and guarantees one per floor
   G.on('boot', () => {
     for (const id in B) {

@@ -579,8 +579,6 @@
         const D = G.dist(e.x, e.y, p.x, p.y);
         const b = D < want - 15 ? a + d * 0.7 : D > want + 40 ? a + PI : a + d * 1.57;
         const v = D < want - 15 ? 74 : 44;
-        const x = e.x;
-        const y = e.y;
         e.x += cos(b) * v * dt;
         e.y += sin(b) * v * dt;
         const q = keep(e, e.x, e.y, 30);
@@ -616,7 +614,6 @@
         G.setAnim(e, 7);
         AQ.form(s, 3);
         G.castSfx('whisper', s.x, s.y);
-        let c = 0;
         yield* hold(i ? 1.15 : 1.6, (dt, t) => {
           const p = tgt(s);
           const D = G.dist(s.x, s.y, p.x, p.y - 26);
@@ -752,7 +749,6 @@
     },
     // 5. Gone. Three clouds; the one with a light in it has him
     *vanish(e, ph) {
-      const q = rm(e);
       for (let r = 0; r < 1 + (ph > 1); r++) {
         G.setAnim(e, 1);
         act(e, 'smoke', { x: e.x, y: e.y, r: 34, dur: 1.3 });

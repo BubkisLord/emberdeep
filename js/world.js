@@ -1,4 +1,4 @@
-// world.js — simulation: tiles, players, enemies, bullets, strikes, objects, minions. Director-owned.
+// world.js — simulation: tiles, players, enemies, bullets, strikes, objects, minions.
 'use strict';
 // ---------- tiles ----------
 const T = (G.T = {
@@ -90,10 +90,10 @@ function blocked(x, y, r, fly) {
   }
   for (const o of G.objs) {
     const d = G.objTypes[o.type];
-    if (d && d.solid && (typeof d.solid !== 'function' || d.solid(o))) {
-      const R = d.r || 8;
-      if (Math.abs(o.x - x) < R + r && Math.abs(o.y - y) < R + r) return true;
-    }
+    if (!d || !d.solid) continue;
+    const reach = (d.r || 8) + r;
+    if (Math.abs(o.x - x) >= reach || Math.abs(o.y - y) >= reach) continue;
+    if (typeof d.solid !== 'function' || d.solid(o)) return true;
   }
   return false;
 }

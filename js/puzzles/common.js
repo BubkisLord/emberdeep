@@ -1,4 +1,6 @@
 // Puzzle — helpers and the objects puzzles are made of
+// Every puzzle is a central "area" (inlaid board) with a free walkable ring round it, so doors are never cut off.
+// Host controller: room.data.pz = P. The hint tablet object ticks it. P.sol holds the generator's own proof of solvability.
 'use strict';
 {
   const T = G.T;

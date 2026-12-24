@@ -113,10 +113,11 @@
   };
   /** a kind whose first frame shows only while it hangs (delay), then the live frames */
   const held = id => {
-    const s = G.sprites['bk_' + id];
-    const [a, ...b] = s.frames;
-    s.frames = Array.from({ length: 700 }, (_, i) => (i ? b[(i >> 3) % b.length] : a));
-    s.white = [];
+    const live = G.sprites['bk_' + id].count - 1;
+    G.arrange(
+      'bk_' + id,
+      Array.from({ length: 700 }, (_, i) => (i ? 1 + ((i >> 3) % live) : 0)),
+    );
     G.bulletKinds[id].fps = 60;
   };
   // ============================================================ shared runtime

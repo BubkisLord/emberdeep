@@ -200,7 +200,6 @@
       );
     },
     key(c) {
-      const A = document.activeElement;
       const m = {
         Space: ['kbm', 'ok'],
         KeyA: ['kbm', 'left'],

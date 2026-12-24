@@ -1,6 +1,6 @@
 // relics.js — items that bend a build, plus G.rollRelic.
 // Relic-made damage always uses G.nova / noHook / bullet.noProc so procs can never trigger procs.
-// Counters live in p.data.r (owner machine only). Extra hooks from heroes.js: onFire(p,info), rateMod(p,v)->v.
+// Counters live in p.data.r (owner machine only). Extra hooks from js/heroes: onFire(p,info), rateMod(p,v)->v.
 'use strict';
 {
   const TAU = Math.PI * 2;

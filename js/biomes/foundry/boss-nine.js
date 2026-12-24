@@ -880,13 +880,7 @@
         },
         *lap(p) {
           // round the outside, stoking as it goes; then the brakes, and back the way it came
-          const top = R().find(o => !o.s.v && o.y < A.cy - 9);
-          const loop = [
-            [OX, -OY, 1, 1],
-            [OX, OY, 0, -1],
-            [-OX, OY, 1, -1],
-            [-OX, -OY, 0, 1],
-          ];
+          R().find(o => !o.s.v && o.y < A.cy - 9);
           const outer = R().filter(o => (o.s.v ? Math.abs(o.x - A.cx) > 9 : Math.abs(o.y - A.cy) > 9));
           for (const o of outer) {
             hot(o, 1);

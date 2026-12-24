@@ -1,5 +1,5 @@
 // tavern.js — The Sixth Bowl: Nan's tavern, the room between runs. A little world of its own (no floor, no run): it walks, collides, draws and remembers
-// who is in it. ui.js decides who that is (G.tavern.sync) and what happens when somebody uses something (G.tavern.onUse); net.js carries where everybody stands.
+// who is in it. js/ui decides who that is (G.tavern.sync) and what happens when somebody uses something (G.tavern.onUse); net.js carries where everybody stands.
 'use strict';
 {
   const T = (G.tavern = {});
@@ -600,6 +600,7 @@
     G.sprites[k] = {
       ...s,
       name: k,
+      raw: null,
       frames: s.frames.map(f => {
         const c = G.canvas(f.width, f.height);
         c.getContext('2d').drawImage(f, 0, 0, f.width, f.height - cut, 0, 0, f.width, f.height - cut);

@@ -592,7 +592,6 @@
       );
     }
     G.setAnim(e, 0);
-    let hot = o && !o.s.up;
     yield* during(5.6, dt => {
       const t = near(e);
       const a = G.ang(e.x, e.y, t.x, t.y);
@@ -863,7 +862,7 @@
     yield 0.2;
     G.setAnim(e, 8);
     wind(1, e.x, e.y, -46, 0, 1.6);
-    const a = G.ai.aim(e);
+    G.ai.aim(e);
     for (let i = 0; i < 4; i++) {
       const q = G.ai.aim(e);
       P(e, 'rand', {

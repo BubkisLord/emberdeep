@@ -750,7 +750,6 @@
   HK.blow = {
     step(h, dt) {
       if (h.t < h.arm) return;
-      const e = G.enemy(h.eid);
       for (const p of G.locals()) {
         if (
           !p.downed &&
@@ -799,7 +798,6 @@
     e.aux = G.r2(a);
     G.setAnim(e, 11);
     G.castSfx('wind', e.x, e.y);
-    const y = e.y - 30;
     const len = 230;
     haz('blow', { eid: e.id, x: e.x, y: e.y - 12, a, arc: 1.25, len, arm: 0.8, life: 2.5, pow: 78 });
     for (let i = 0; i < 9; i++) {

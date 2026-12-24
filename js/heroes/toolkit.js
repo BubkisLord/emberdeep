@@ -1,4 +1,7 @@
 // Heroes — what every hero is built from: helpers, visuals, drawing, buffs, minions, def / icon / VI (a variant) / port (a portrait).
+// Extra hooks beyond the engine contract, available to relics (owner machine only):
+//   onFire(p,info)      after every primary attack      rateMod(p,mul)->mul   attack-speed multiplier
+// Helpers exported for relics.js: G.later(p,sec,fn), G.aimPoint(p,max,def), G.heroVolley(p,opts), G.nova(p,x,y,r,dmg,o)
 'use strict';
 {
   const TAU = Math.PI * 2;
@@ -183,7 +186,6 @@
   const ultLock = (p, sec) => {
     p.data.ultLock = sec;
   };
-  const slotOf = p => p.data;
   const common = (p, dt) => {
     const D = p.data;
     if (D.q && D.q.length) {

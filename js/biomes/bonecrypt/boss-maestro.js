@@ -361,7 +361,6 @@
         c.fillStyle = '#ff8a7a';
         c.fillRect(a.x0, a.y - 48, a.x1 - a.x0, 1);
         c.fillRect(a.x0, a.y + 47, a.x1 - a.x0, 1);
-        const m = (a.x0 + a.x1) / 2;
         const L = ((a.x1 - a.x0) / 2) * k;
         c.globalAlpha = 0.25;
         c.fillRect(a.x0, a.y - 47, L, 94);
@@ -446,7 +445,6 @@
   const MA = {
     // strides about on the beat, never where you left him
     *stride(e, s, sp = 78) {
-      const q = rm(e);
       let t = 0;
       while (t < s) {
         const p = tgt(e);

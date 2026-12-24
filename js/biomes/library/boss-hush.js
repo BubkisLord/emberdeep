@@ -588,8 +588,6 @@
     *brain(e) {
       const A = room(e);
       const d = e.data;
-      const top = () => e.y - 22;
-      const wall = Math.max(A.x0, A.cx - 224);
       const hw = Math.min(224, A.w / 2);
       if (!d.intro) {
         d.intro = 1;
@@ -870,7 +868,6 @@
             });
             G.setAnim(e, 2);
             const T0 = 2.8 - p * 0.15;
-            const gy = ys[0] + 26;
             yield* during(T0, dt => glide(e, A.cx, A.y0 + 40, 120, dt));
             yield 1.3;
           }

@@ -1,4 +1,4 @@
-// main.js — canvas sizing, loop, input fallback, debug helpers. Director-owned. Loaded after everything.
+// main.js — canvas sizing, loop, input fallback, debug helpers. Loaded after everything.
 'use strict';
 {
   const cv = document.getElementById('game');
@@ -201,4 +201,5 @@
     },
   };
   G.emit('boot');
+  G.warmSprites();
 }

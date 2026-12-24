@@ -60,7 +60,6 @@
       let hit = 0;
       yield* during(0.85, (d, t) => {
         const X = e.x;
-        const Y = e.y;
         if (hit < 2 && G.ai.go(e, a, 175 * (1 - t * 0.7), d)) {
           hit++;
           const hx = Math.abs(e.x - X) < 0.4;

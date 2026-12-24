@@ -1,4 +1,5 @@
 // Rooms — helpers, doors, the party, loot.
+// The host drives everything in js/rooms through casts.
 'use strict';
 {
   const T = G.T;
@@ -168,7 +169,6 @@
     };
     let last;
     let main = null;
-    let start = -1;
     let all = 0;
     const base = () => {
       const seen = [];
@@ -178,7 +178,6 @@
           seen.push(last);
           if (n > all) {
             all = n;
-            start = i;
             main = last;
           }
           if (n > W * H * 0.3) break;

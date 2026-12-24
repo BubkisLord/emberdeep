@@ -28,7 +28,6 @@
 
   // ---------- Hearthside: Nan's kitchen, between runs ----------
   shared.atHome = false;
-  let tallySeen = false;
   let nanShown = '';
   /** gentle reveal, word by word */
   function nanWords(line) {

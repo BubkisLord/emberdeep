@@ -108,7 +108,7 @@
     }
   };
   {
-    const t = def('prism', {
+    def('prism', {
       nm: 'Turning Prism',
       tip: 'Shoot it: the shot splits three ways. Use it to turn it',
       r: 8,

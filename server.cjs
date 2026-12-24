@@ -14,10 +14,7 @@ const update = require('./server/update.cjs');
 
 function serve() {
   const http = require('node:http');
-  const fs = require('node:fs');
   const os = require('node:os');
-  const path = require('node:path');
-  const zlib = require('node:zlib');
   const { randomBytes } = require('node:crypto');
   const { WebSocket, WebSocketServer } = require('./server/ws');
 
@@ -29,34 +26,7 @@ function serve() {
     .flat()
     .filter(i => i.family === 'IPv4' && !i.internal && (bind === '0.0.0.0' || i.address === bind))
     .map(i => i.address);
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
-  const server = http.createServer((req, res) => {
-    const file = req.url.split('?')[0].slice(1) || 'index.html';
-    if (file === 'favicon.ico') return res.writeHead(204).end();
-    if (!/^(index\.html|css\/ui\.css|js\/(floors\/)?[\w-]+\.js|js\/art\/\w+\.png)$/.test(file)) {
-      return res.writeHead(404).end();
-    }
-    if (file.endsWith('.png')) {
-      return fs.readFile(path.join(__dirname, file), (err, data) =>
-        err
-          ? res.writeHead(404).end()
-          : res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-cache' }).end(data),
-      );
-    }
-    fs.readFile(path.join(__dirname, file), 'utf8', (err, data) => {
-      if (err) return res.writeHead(404).end();
-      if (file === 'index.html') data = data.replace('<head>', '<head><meta name="ember-server">');
-      const head = { 'Content-Type': types[path.extname(file)] + '; charset=utf-8', 'Cache-Control': 'no-cache' };
-      if (!/\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
-        return res.writeHead(200, head).end(data);
-      }
-      // a third of the size: friends load it through the host's upload
-      zlib.gzip(data, (bad, small) => {
-        if (bad) return res.writeHead(200, head).end(data);
-        res.writeHead(200, { ...head, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }).end(small);
-      });
-    });
-  });
+  const server = http.createServer(require('./server/files.cjs'));
 
   const sockets = new WebSocketServer({ server, path: '/relay', maxPayload: 20000 });
   const SEATS = 8; // the host's game decides who of them plays and who watches

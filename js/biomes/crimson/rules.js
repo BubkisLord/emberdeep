@@ -115,7 +115,6 @@
   );
   G.buffs.bm_wrath = { name: 'Red Light', mul: { dmg: 1.25 }, color: '#ff5a5a' };
   const LCOL = ['#ff3a4a', '#ffc83a', '#4a8aff'];
-  const LNAM = ['wrath', 'mercy', 'sorrow'];
   def('pool', {
     nm: 'Coloured Light',
     tip: 'Red: hit harder. Gold: shots fade, foes mend. Blue: slow foes, quick skills',
@@ -371,7 +370,6 @@
             kn: i,
           });
         }
-        const q = L[0];
         G.start(
           (function* () {
             yield 1.05;

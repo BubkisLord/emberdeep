@@ -343,7 +343,7 @@
   /** the rally. Orb passes sister to sister, through wherever you are standing, faster each time. Hit it (3 shots, a swing, or a dash at the last moment) and it goes back; from the third stroke on, she cannot return it */
   HK.orb = {
     step(h) {
-      const k = Math.min(1, (h.lt = (h.lt || 0) + G.DT));
+      Math.min(1, (h.lt = (h.lt || 0) + G.DT));
       const q = Math.min(1, h.lt / h.T);
       h.x = G.lerp(h.x0, h.x1, q);
       h.y = G.lerp(h.y0, h.y1, q);
@@ -783,7 +783,6 @@
     G.setAnim(f, 2);
     G.castSfx('dash', f.x, f.y);
     const n = 30;
-    const L = [];
     let i = 0;
     yield* during(1.15, (d, q) => {
       const A = a0 + (q / 1.15) * TAU;

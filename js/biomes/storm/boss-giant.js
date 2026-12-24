@@ -196,7 +196,6 @@
     const r = o.r || 40;
     const w = o.wait || 0.78;
     const A = area(e);
-    const ph = e.data.ph;
     [x, y] = inA(A, x, y, 24).map(round);
     m.data.busy = 1;
     m.flags |= HID;

@@ -876,7 +876,6 @@
     I.aim = st.a;
     if (!dev) return;
     let aimed = false;
-    let wantFire = false;
     if (auto || dev === 'kbm') {
       const kb = B.kbm;
       I.mx += held(kb.rt) - held(kb.lf);
@@ -913,7 +912,6 @@
       I.my += held(kb.dn) - held(kb.up);
       if (down(kb.fire)) {
         I.fire = I.trig = true;
-        wantFire = true;
       }
       for (const k of ['a1', 'a2', 'ult', 'dash', 'use']) {
         if (down(kb[k])) I[k] = true;

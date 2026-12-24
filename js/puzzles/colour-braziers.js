@@ -60,9 +60,9 @@
         [0, 6],
         [12, 6],
       ]);
-      const FN = (P.F = R.shuffle([1, 2, 4]).map((c, i) =>
+      P.F = R.shuffle([1, 2, 4]).map((c, i) =>
         P.at('solid', ...fs[i], { v: 'font', c, lab: 'Take the ' + PRI[c] + ' flame', li: 40 }),
-      ));
+      );
       const ms =
         n === 4
           ? [

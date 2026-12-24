@@ -179,7 +179,6 @@
       c.drawImage(G.sprites.crimson_spec.frames[on && ((k % 3) + 3) % 3 === 0 ? 1 : 0], -8, -8);
       c.restore();
       c.fillStyle = C.g2;
-      const f = G.floor;
       if (G.tile(x, y - 1) !== T.SPEC) {
         c.fillRect(X, Y + 1, 16, 1);
       }

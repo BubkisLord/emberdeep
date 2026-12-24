@@ -257,14 +257,6 @@
       const a = q.t < q.wait ? 0.3 + 0.5 * (q.t / q.wait) : 1;
       const lo = q.v ? x0 : y0;
       const hi = q.v ? x1 : y1;
-      const P2 = (v, w, col, t) => {
-        c.fillStyle = col;
-        if (q.v) {
-          c.fillRect(round(v), round(s.y + t), w, 2);
-        } else {
-          c.fillRect(round(s.x + t), round(v), 2, w);
-        }
-      };
       c.globalAlpha = a;
       for (let v = lo; v < hi; v += 13) {
         const m = v + 6;
@@ -439,7 +431,6 @@
   };
   const kInhale = function* (e) {
     const D = e.data;
-    const A = area(e);
     let t = nearest(e);
     if (G.dist(e.x, e.y, t.x, t.y) > 190) yield* lurch(e, t.x, t.y, 4);
     e.aux2 = G.r2(G.ai.aim(e));

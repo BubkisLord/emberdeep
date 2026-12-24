@@ -157,7 +157,6 @@
     barY: 18,
     draw(c, e, o) {
       const y = e.y - 4 + sin(e.t * 3) * 2;
-      const m = e.face;
       const up = e.anim ? -1.1 - sin(e.at * 10) * 0.15 : 0.5 + sin(e.t * 3) * 0.2;
       const w = e.anim === 1 ? 1 + sin(e.at * 26) * 0.06 : 1;
       S(c, 'sands_djarm', 0, e.x - 7, y - 11, { flip: true, rot: -up, flash: o.flash });

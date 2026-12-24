@@ -17,7 +17,6 @@
 //     f filter [type, Hz, Q, sway Hz, sway depth] · tr tremolo [Hz, depth, wave] · pan, wet (room), ec (echo)
 'use strict';
 {
-  const R = (s, n) => s.repeat(n);
   const H = n => 'x' + '-'.repeat(n - 1);
   const Z = n => '.'.repeat(n);
   G.scores = {

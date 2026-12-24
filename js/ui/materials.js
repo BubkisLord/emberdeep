@@ -35,7 +35,6 @@
       } catch (e) {}
       return c;
     };
-    const R = G.rng('mats');
     const hx3 = a => a.map(rgb);
     const field = (n, w, hh, cols, f) =>
       put(n, w, hh, (p, x) => {
@@ -327,7 +326,6 @@
     b.style.cssText += `;--z:${o.z || 40};--r:${o.r == null ? rot(txt) : o.r + 'deg'};--in:${o.i || 0}`;
     return b;
   };
-  const inkBtn = (txt, fn, o = {}) => btn(txt, fn, { ...o, cls: 'ink' + (o.cls ? ' ' + o.cls : '') });
   /** tally strokes: the only way anyone in Mantel ever counted anything */
   const ticks = (n, max) =>
     h(

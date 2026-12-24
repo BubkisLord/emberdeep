@@ -18,11 +18,7 @@
   const flat = { outline: false, ox: 0, oy: 0 };
   const tile = (name, n, fn, o) =>
     G.paint(name, 16, 16, n, (px, f, x) => fn(px, f, G.rng(name + f), x), { ...flat, ...o });
-  const vary = (name, list) => {
-    const s = G.sprites[name];
-    s.frames = list.map(i => s.frames[i]);
-    s.white = s.frames.map(() => null);
-  };
+  const vary = G.arrange;
   const speck = (px, R, n, cols) => {
     for (let i = 0; i < n; i++) px(R.i(0, 15), R.i(0, 15), 1, 1, R.pick(cols));
   };
@@ -95,11 +91,6 @@
     ['#28301c', '#434e2a', '#66703a', '#8e9252'],
     ['#3a2016', '#6a3a20', '#96562c', '#be8448'],
     ['#38465a', '#5e7488', '#92a8b4', '#c8d8dc'],
-  ];
-  const BARK = [
-    ['#1e1814', '#362c24', '#54463a', '#7a6852'],
-    ['#201612', '#3c2a20', '#5e4432', '#866248'],
-    ['#1e2028', '#363c48', '#565e6a', '#848e98'],
   ];
 
   // ============================================================ props (dungeon scatters these)
@@ -679,7 +670,6 @@
     }
   };
   function stepActs(dt) {
-    let w = 0;
     const L = G.locals();
     for (const a of ACTS.slice()) {
       a.t += dt;
@@ -1208,7 +1198,6 @@
 
   // ============================================================ SECOND BOSSES — shared bits
   /** jointed arm drawn live. w: thickness, hand colour */
-  const FL = ['#fff', '#fff'];
   const ease = k => 1 - (1 - k) * (1 - k);
   const objsOf = e => (e.data.obs || []).map(G.obj).filter(Boolean);
   const dropObs = (e, c) => {

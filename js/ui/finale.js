@@ -302,7 +302,6 @@
     if (x.end) {
       const A = x.end.tiles;
       const tw = L.tw;
-      const tot = L.cols * (tw + 4) - 4;
       A.forEach(([lb, v], i) => {
         const a = t - LAT[1] - i * 0.13;
         if (a < 0) return;
@@ -479,7 +478,6 @@
   }
   function drawWarm(c, t, L) {
     const V = G.view;
-    const x = shared.E;
     const k = seg01(t, 0.1, 0.7);
     const cy = L.ty + 14;
     c.globalAlpha = 0.82 * k;

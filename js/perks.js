@@ -1684,7 +1684,7 @@
       if (r('nosecond')) p.phoenix = 0;
     }),
   );
-  // ember income: mirrors what ui.js pays (14 a floor, .22 a kill up to 120, 40 for a win), as extra embers on this machine's run
+  // ember income: mirrors what js/ui pays (14 a floor, .22 a kill up to 120, 40 for a win), as extra embers on this machine's run
   const bonus = () => Math.max(0, ...G.locals().map(p => G.progress.emberBonus(p.meta)));
   const pay = n => {
     const b = bonus();

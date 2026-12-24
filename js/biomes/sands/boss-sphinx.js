@@ -40,7 +40,6 @@
   // ---------- BOSS: Anaxet, the Sphinx of Spent Hours
 
   const SA = ['#6e4426', '#a06a38', '#cf9c54', '#ecc985', '#fff0c4'];
-  const GO = ['#8a5210', '#d08a1a', '#ffc53a', '#ffef9a'];
   const TQ = ['#0e4a5c', '#148a8e', '#2fd0bc', '#a8ffe4'];
   const S = G.draw;
 
@@ -119,7 +118,6 @@
     let wr = 0.1 + sin(e.t * 1.7) * 0.06;
     let tail = sin(e.t * 1.6) * 0.15;
     let sy = 1;
-    let paw = 0;
     if (walk) {
       y = -Math.abs(sin(q)) * 2;
       hy -= sin(q * 2) * 1;
@@ -692,7 +690,6 @@
     G.setAnim(e, 0);
     const t = near(e);
     e.face = t.x > e.x ? 1 : -1;
-    const x0 = e.x;
     const x = G.clamp(t.x, b.x0 + 60, b.x1 - 60);
     yield* during(D, dt => {
       e.x += G.clamp(x - e.x, -90 * dt, 90 * dt);

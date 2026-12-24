@@ -843,7 +843,6 @@
   };
   // ---------- parallax window used by pits
   const blitPit = (c, layers, lip) => {
-    const f = G.floor;
     const V = G.view;
     const ox = G.cam.ox | 0;
     const oy = G.cam.oy | 0;

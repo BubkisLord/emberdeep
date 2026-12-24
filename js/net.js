@@ -1163,7 +1163,7 @@
       if (G.persist) G.persist();
     }
   }
-  /** ui.js pays out (earned - run.paid) and counts (kills - run.killsPaid): for a watcher both are always settled */
+  /** js/ui pays out (earned - run.paid) and counts (kills - run.killsPaid): for a watcher both are always settled */
   function asWatcher(cfg) {
     spec = true;
     watchId = 0;
@@ -1499,7 +1499,7 @@
       }),
       true),
     r_gold: (a, pid) => a[1] === pid && lim(a, 0, -1e5, 100),
-    warp: (a, pid) => a.length === 2 && a[0] === pid && int(a[1]) && !!G.floor.rooms[a[1]], // rooms.js decides on the host whether the trip is allowed
+    warp: (a, pid) => a.length === 2 && a[0] === pid && int(a[1]) && !!G.floor.rooms[a[1]], // js/rooms decides on the host whether the trip is allowed
     dmg: (a, pid) => {
       if (!int(a[0]) || !(a[5] === pid || !a[5])) return false;
       lim(a, 1, 0, 1e5);
