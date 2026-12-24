@@ -47,6 +47,7 @@ detection and skip the lookup, for example when hosting through a VPN.
 Black screen
 The page says what is wrong. Most often index.html was opened from inside the
 ZIP: extract the whole ZIP first, then open index.html in that folder.
+If files did not arrive, reload, then try without an ad blocker.
 
 Connection help
 The public address must accept inbound TCP connections on port 5000. Behind

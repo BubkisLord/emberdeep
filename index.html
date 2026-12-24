@@ -16,13 +16,13 @@ html,body{margin:0;height:100%;background:#07060b;color:#efe6d8;overflow:hidden;
     var up = false, err = ''; try { up = !!G.debug; err = (G.errors || []).join(' ').slice(0, 200); } catch (e) { }
     if (up && !lost.length && !err && document.getElementById('game').width < 9) err = 'the screen has no size';
     if (up && !lost.length && !err) { box.parentNode.removeChild(box); return; }
-    if (lost.length) return say('The rest of the game is missing', location.protocol === 'file:' ? 'This page was opened without the files that belong to it. If it came in a ZIP, extract the whole ZIP first (right-click, Extract All), then open index.html in the extracted folder.' : 'Some files did not arrive (' + lost[0] + '). Reload the page to try again.');
+    if (lost.length) return say('The rest of the game is missing', location.protocol === 'file:' ? 'This page was opened without the files that belong to it. If it came in a ZIP, extract the whole ZIP first (right-click, Extract All), then open index.html in the extracted folder.' : 'Some files did not arrive (' + lost[0] + '). Reload the page. If it stays like this, switch off your ad blocker for this page.');
     if (up && G.state !== 'menu' && !/no size/.test(err)) { box.parentNode.removeChild(box); return; }
     say('Emberdeep could not start', 'Update your browser, or try Chrome, Edge or Firefox. If that does not help, send this to whoever gave you the game: ' + (broke || err || 'no error given') + ' \u00b7 ' + navigator.userAgent);
   }, 600); });
 })();
 </script><div id="stage"><canvas id="game"></canvas><div id="ui"></div></div>
-<script src="js/core.js"></script><script src="js/pixel.js"></script><script src="js/world.js"></script><script src="js/render.js"></script>
+<script src="js/core.js"></script><script src="js/grain.js"></script><script src="js/world.js"></script><script src="js/render.js"></script>
 <script src="js/scores.js"></script><script src="js/music.js"></script><script src="js/audio.js"></script><script src="js/font.js"></script>
 <script src="js/heroes.js"></script><script src="js/newcomers.js"></script><script src="js/relics.js"></script><script src="js/perks.js"></script>
 <script src="js/dungeon.js"></script><script src="js/rooms.js"></script><script src="js/puzzles.js"></script><script src="js/build.js"></script>

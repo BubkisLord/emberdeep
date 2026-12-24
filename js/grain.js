@@ -1,4 +1,4 @@
-// pixel.js — one pixel size for everything drawn in play. The game canvas is a low-resolution grid, so anything enlarged shows fat pixels and anything vector shows soft edges.
+// grain.js — (not "pixel.js": ad blockers take that for a tracker and the game stays black) one pixel size for everything drawn in play. The game canvas is a low-resolution grid, so anything enlarged shows fat pixels and anything vector shows soft edges.
 //  G.pixelCtx(ctx)  marks the game canvas: solid strokes and fills of paths land on whole pixels, and G.draw / big G.text redraw enlarged art at the grid's own size.
 //  G.dot(c,x,y,s,col)  a speck about s across, shaped from single pixels instead of an s×s block (col optional: the current fillStyle).
 'use strict';

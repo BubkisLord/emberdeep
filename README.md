@@ -11,7 +11,7 @@ Between runs everybody is in the tavern: walk about, talk to Nan at the bar and 
 ## Layout
 | Path | What it holds |
 |---|---|
-| `js/pixel.js` | keeps everything drawn in play at one pixel size |
+| `js/grain.js` | keeps everything drawn in play at one pixel size |
 | `js/core.js`, `world.js`, `render.js`, `main.js` | engine: simulation, drawing, main loop |
 | `js/heroes.js`, `newcomers.js`, `relics.js`, `perks.js` | hero kits and variants, relics, the upgrade tree |
 | `js/build.js` | relic stars, fusions and the forge, ability infusions |
