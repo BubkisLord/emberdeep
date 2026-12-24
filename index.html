@@ -22,12 +22,223 @@ html,body{margin:0;height:100%;background:#07060b;color:#efe6d8;overflow:hidden;
   }, 600); });
 })();
 </script><div id="stage"><canvas id="game"></canvas><div id="ui"></div></div>
-<script src="js/core.js"></script><script src="js/grain.js"></script><script src="js/art.js"></script><script src="js/world.js"></script><script src="js/render.js"></script>
-<script src="js/scores.js"></script><script src="js/music.js"></script><script src="js/audio.js"></script><script src="js/font.js"></script>
-<script src="js/heroes.js"></script><script src="js/newcomers.js"></script><script src="js/relics.js"></script><script src="js/perks.js"></script>
-<script src="js/dungeon.js"></script><script src="js/rooms.js"></script><script src="js/puzzles.js"></script><script src="js/build.js"></script><script src="js/morerelics.js"></script>
-<script src="js/floors/floor1.js"></script><script src="js/floors/floor2.js"></script><script src="js/floors/floor3.js"></script><script src="js/floors/floor4.js"></script><script src="js/floors/floor5.js"></script><script src="js/floors/floor6.js"></script><script src="js/biomes.js"></script>
-<script src="js/people.js"></script><script src="js/tavern.js"></script>
-<script src="js/join-code.js"></script><script src="js/net.js"></script><script src="js/input.js"></script><script src="js/ui.js"></script><script src="js/dev.js"></script>
-<script src="js/stubs.js"></script><script src="js/main.js"></script>
+<!-- engine -->
+<script src="js/core.js"></script>
+<script src="js/grain.js"></script>
+<script src="js/art.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render.js"></script>
+<!-- sound -->
+<script src="js/scores.js"></script>
+<script src="js/music.js"></script>
+<script src="js/audio.js"></script>
+<!-- letters -->
+<script src="js/font.js"></script>
+<!-- heroes -->
+<script src="js/heroes/art.js"></script>
+<script src="js/heroes/toolkit.js"></script>
+<script src="js/heroes/warden.js"></script>
+<script src="js/heroes/cinderwitch.js"></script>
+<script src="js/heroes/falconer.js"></script>
+<script src="js/heroes/shade.js"></script>
+<script src="js/heroes/tinker.js"></script>
+<script src="js/heroes/chorister.js"></script>
+<script src="js/heroes/exports.js"></script>
+<script src="js/heroes/newcomers.js"></script>
+<script src="js/heroes/gambler.js"></script>
+<script src="js/heroes/angler.js"></script>
+<script src="js/heroes/gravedigger.js"></script>
+<!-- what heroes collect -->
+<script src="js/relics.js"></script>
+<script src="js/perks.js"></script>
+<!-- floors and rooms -->
+<script src="js/dungeon.js"></script>
+<script src="js/rooms/art.js"></script>
+<script src="js/rooms/common.js"></script>
+<script src="js/rooms/relics-chests.js"></script>
+<script src="js/rooms/elites.js"></script>
+<script src="js/rooms/waves.js"></script>
+<script src="js/rooms/puzzle-room.js"></script>
+<script src="js/rooms/shop.js"></script>
+<script src="js/rooms/shrines.js"></script>
+<script src="js/rooms/setup.js"></script>
+<!-- puzzles -->
+<script src="js/puzzles/art.js"></script>
+<script src="js/puzzles/common.js"></script>
+<script src="js/puzzles/mirrors-beams.js"></script>
+<script src="js/puzzles/lights-out-runes.js"></script>
+<script src="js/puzzles/crates.js"></script>
+<script src="js/puzzles/aqueduct.js"></script>
+<script src="js/puzzles/chimes.js"></script>
+<script src="js/puzzles/riddle-of-the-braziers.js"></script>
+<script src="js/puzzles/glass-floor.js"></script>
+<script src="js/puzzles/sliding-idol.js"></script>
+<script src="js/puzzles/shooting-gallery.js"></script>
+<script src="js/puzzles/wisp-escort.js"></script>
+<script src="js/puzzles/scales.js"></script>
+<script src="js/puzzles/constellation.js"></script>
+<script src="js/puzzles/colour-braziers.js"></script>
+<script src="js/puzzles/linked-dials.js"></script>
+<script src="js/puzzles/watcher.js"></script>
+<script src="js/puzzles/vigil.js"></script>
+<script src="js/puzzles/split-sigils.js"></script>
+<script src="js/puzzles/mimic.js"></script>
+<script src="js/puzzles/liars.js"></script>
+<script src="js/puzzles/sandglass-sprint.js"></script>
+<script src="js/puzzles/shepherd-orb.js"></script>
+<!-- stars, fusions, infusions -->
+<script src="js/build.js"></script>
+<script src="js/morerelics.js"></script>
+<!-- biomes: floor 1 -->
+<script src="js/biomes/shared/floor1.js"></script>
+<script src="js/biomes/bonecrypt/art.js"></script>
+<script src="js/biomes/bonecrypt/enemies.js"></script>
+<script src="js/biomes/bonecrypt/boss-maestro.js"></script>
+<script src="js/biomes/bonecrypt/boss-ottoline.js"></script>
+<script src="js/biomes/bonecrypt/theme.js"></script>
+<script src="js/biomes/sewers/art.js"></script>
+<script src="js/biomes/sewers/enemies.js"></script>
+<script src="js/biomes/sewers/boss-toadking.js"></script>
+<script src="js/biomes/sewers/boss-sluice.js"></script>
+<script src="js/biomes/sewers/theme.js"></script>
+<script src="js/biomes/rootruin/art.js"></script>
+<script src="js/biomes/rootruin/enemies.js"></script>
+<script src="js/biomes/rootruin/boss-oakenhart.js"></script>
+<script src="js/biomes/rootruin/boss-quill.js"></script>
+<script src="js/biomes/rootruin/theme.js"></script>
+<!-- biomes: floor 2 -->
+<script src="js/biomes/shared/floor2.js"></script>
+<script src="js/biomes/foundry/art.js"></script>
+<script src="js/biomes/foundry/enemies.js"></script>
+<script src="js/biomes/foundry/miniboss.js"></script>
+<script src="js/biomes/foundry/boss-meridian.js"></script>
+<script src="js/biomes/foundry/boss-nine.js"></script>
+<script src="js/biomes/foundry/theme.js"></script>
+<script src="js/biomes/fungal/art.js"></script>
+<script src="js/biomes/fungal/enemies.js"></script>
+<script src="js/biomes/fungal/miniboss.js"></script>
+<script src="js/biomes/fungal/boss-hyphae.js"></script>
+<script src="js/biomes/fungal/boss-morel.js"></script>
+<script src="js/biomes/fungal/theme.js"></script>
+<script src="js/biomes/library/art.js"></script>
+<script src="js/biomes/library/enemies.js"></script>
+<script src="js/biomes/library/miniboss.js"></script>
+<script src="js/biomes/library/boss-hush.js"></script>
+<script src="js/biomes/library/boss-errata.js"></script>
+<script src="js/biomes/library/theme.js"></script>
+<!-- biomes: floor 3 -->
+<script src="js/biomes/shared/floor3.js"></script>
+<script src="js/biomes/frost/art.js"></script>
+<script src="js/biomes/frost/enemies.js"></script>
+<script src="js/biomes/frost/miniboss.js"></script>
+<script src="js/biomes/frost/boss-sisters.js"></script>
+<script src="js/biomes/frost/theme.js"></script>
+<script src="js/biomes/frost/boss-halloran.js"></script>
+<script src="js/biomes/forge/art.js"></script>
+<script src="js/biomes/forge/enemies.js"></script>
+<script src="js/biomes/forge/miniboss.js"></script>
+<script src="js/biomes/forge/boss-smith.js"></script>
+<script src="js/biomes/forge/theme.js"></script>
+<script src="js/biomes/forge/boss-hound.js"></script>
+<script src="js/biomes/sands/art.js"></script>
+<script src="js/biomes/sands/enemies.js"></script>
+<script src="js/biomes/sands/miniboss.js"></script>
+<script src="js/biomes/sands/boss-sphinx.js"></script>
+<script src="js/biomes/sands/theme.js"></script>
+<script src="js/biomes/sands/boss-ibbet.js"></script>
+<!-- biomes: floor 4 -->
+<script src="js/biomes/shared/floor4.js"></script>
+<script src="js/biomes/void/art.js"></script>
+<script src="js/biomes/void/enemies.js"></script>
+<script src="js/biomes/void/miniboss.js"></script>
+<script src="js/biomes/void/boss-astronomer.js"></script>
+<script src="js/biomes/void/theme.js"></script>
+<script src="js/biomes/void/boss-parallax.js"></script>
+<script src="js/biomes/crimson/art.js"></script>
+<script src="js/biomes/crimson/enemies.js"></script>
+<script src="js/biomes/crimson/miniboss.js"></script>
+<script src="js/biomes/crimson/boss-saint.js"></script>
+<script src="js/biomes/crimson/theme.js"></script>
+<script src="js/biomes/crimson/boss-confessor.js"></script>
+<script src="js/biomes/crystal/art.js"></script>
+<script src="js/biomes/crystal/enemies.js"></script>
+<script src="js/biomes/crystal/miniboss.js"></script>
+<script src="js/biomes/crystal/boss-oneira.js"></script>
+<script src="js/biomes/crystal/theme.js"></script>
+<script src="js/biomes/crystal/boss-adagio.js"></script>
+<!-- biomes: floors 5 and 6 -->
+<script src="js/biomes/shared/floors5-6.js"></script>
+<script src="js/biomes/abyss/art.js"></script>
+<script src="js/biomes/abyss/enemies.js"></script>
+<script src="js/biomes/abyss/miniboss.js"></script>
+<script src="js/biomes/abyss/boss-leviathan.js"></script>
+<script src="js/biomes/abyss/theme.js"></script>
+<script src="js/biomes/storm/art.js"></script>
+<script src="js/biomes/storm/enemies.js"></script>
+<script src="js/biomes/storm/miniboss.js"></script>
+<script src="js/biomes/storm/boss-giant.js"></script>
+<script src="js/biomes/storm/theme.js"></script>
+<script src="js/biomes/carnival/art.js"></script>
+<script src="js/biomes/carnival/enemies.js"></script>
+<script src="js/biomes/carnival/miniboss.js"></script>
+<script src="js/biomes/carnival/boss-ringmaster.js"></script>
+<script src="js/biomes/carnival/theme.js"></script>
+<script src="js/biomes/unmade/art.js"></script>
+<script src="js/biomes/unmade/enemies.js"></script>
+<script src="js/biomes/unmade/miniboss.js"></script>
+<script src="js/biomes/unmade/boss-draughtsman.js"></script>
+<script src="js/biomes/unmade/theme.js"></script>
+<!-- biomes: the rule of each -->
+<script src="js/biomes/shared/rules.js"></script>
+<script src="js/biomes/bonecrypt/rules.js"></script>
+<script src="js/biomes/sewers/rules.js"></script>
+<script src="js/biomes/rootruin/rules.js"></script>
+<script src="js/biomes/foundry/rules.js"></script>
+<script src="js/biomes/fungal/rules.js"></script>
+<script src="js/biomes/library/rules.js"></script>
+<script src="js/biomes/frost/rules.js"></script>
+<script src="js/biomes/forge/rules.js"></script>
+<script src="js/biomes/sands/rules.js"></script>
+<script src="js/biomes/void/rules.js"></script>
+<script src="js/biomes/crimson/rules.js"></script>
+<script src="js/biomes/crystal/rules.js"></script>
+<script src="js/biomes/abyss/rules.js"></script>
+<script src="js/biomes/storm/rules.js"></script>
+<script src="js/biomes/carnival/rules.js"></script>
+<script src="js/biomes/unmade/rules.js"></script>
+<!-- the tavern -->
+<script src="js/people.js"></script>
+<script src="js/tavern.js"></script>
+<!-- online and controls -->
+<script src="js/join-code.js"></script>
+<script src="js/net.js"></script>
+<script src="js/input.js"></script>
+<!-- interface -->
+<script src="js/ui/sprites.js"></script>
+<script src="js/ui/juice.js"></script>
+<script src="js/ui/finale.js"></script>
+<script src="js/ui/hud.js"></script>
+<script src="js/ui/pointers.js"></script>
+<script src="js/ui/menu-scene.js"></script>
+<script src="js/ui/menus.js"></script>
+<script src="js/ui/materials.js"></script>
+<script src="js/ui/hearth.js"></script>
+<script src="js/ui/loadout.js"></script>
+<script src="js/ui/lobby-local.js"></script>
+<script src="js/ui/lobby-online.js"></script>
+<script src="js/ui/settings.js"></script>
+<script src="js/ui/keys.js"></script>
+<script src="js/ui/how-to.js"></script>
+<script src="js/ui/codex.js"></script>
+<script src="js/ui/title.js"></script>
+<script src="js/ui/kitchen.js"></script>
+<script src="js/ui/party.js"></script>
+<script src="js/ui/map.js"></script>
+<script src="js/ui/pause.js"></script>
+<script src="js/ui/results.js"></script>
+<script src="js/ui/css-assets.js"></script>
+<!-- last -->
+<script src="js/dev.js"></script>
+<script src="js/stubs.js"></script>
+<script src="js/main.js"></script>
 </body></html>

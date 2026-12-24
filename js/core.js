@@ -24,6 +24,8 @@ const G = (window.G = {
   rpc: {},
   hooks: {},
   fxTypes: {},
+  // helpers that the files of one group (a floor's biomes, the heroes, the interface…) share with each other
+  kits: {},
   // live world (see world.js)
   players: [],
   enemyList: [],

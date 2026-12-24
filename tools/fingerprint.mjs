@@ -1,5 +1,5 @@
 // Proves that a clean-up changed nothing: plays every boss, biome and hero on fixed seeds and hashes what happens.
-//   node tools/fingerprint.mjs save.json [--root dir] [--part i/n]     write the fingerprints of a copy of the game
+//   node tools/fingerprint.mjs save.json [--root dir] [--part i/n] [--only text]     write the fingerprints of a copy of the game
 //   node tools/fingerprint.mjs old.json new.json                        compare two of them
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -71,7 +71,8 @@ try {
       ...Object.keys(G.classes).flatMap(c => ['fire', 'a1', 'a2', 'ult'].map(k => ['hero', c, k])),
     ];
   });
-  for (const job of jobs.filter((_, i) => i % parts === part - 1)) {
+  const only = option('only', '');
+  for (const job of jobs.filter((job, i) => i % parts === part - 1 && job.join(' ').includes(only))) {
     await load();
     out[job.join(' ')] = await page.evaluate(([kind, a, b]) => {
       const ctx = document.getElementById('game').getContext('2d');
@@ -87,7 +88,7 @@ try {
         return h;
       };
       if (kind === 'content') {
-        // what is registered, in order, with its plain values; and every picture
+        // what is registered, with its plain values; and every picture
         const plain = (o, depth = 0) => {
           if (typeof o === 'function') return 'fn';
           if (!o || typeof o !== 'object' || depth > 5) return o;
@@ -112,7 +113,10 @@ try {
           'infusions',
           'fusions',
         ]) {
-          say(G.hash(JSON.stringify(plain(G[k]))));
+          {
+            const all = G[k] || {};
+            for (const id of Object.keys(all).sort()) say(k + id + G.hash(JSON.stringify(plain(all[id]))));
+          }
         }
         say(Object.keys(G.rpc).sort().join());
         for (const n of Object.keys(G.sprites).sort()) say(n + G.sprites[n].frames.map(pixels).join());
