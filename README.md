@@ -15,7 +15,7 @@ Between runs everybody is in the tavern: walk about, talk to Nan at the bar and 
 | `js/sprites.js`, `grain.js` | pixel art, and keeping everything at one pixel size |
 | `js/biomes/<biome>/` | one folder per biome: `art`, `enemies`, `miniboss`, `boss-…`, `theme`, `rules` |
 | `js/biomes/shared/` | what the biomes of a floor have in common |
-| `js/art/*.png`, `js/art.js` | pictures of the enemies and bosses, one sheet per biome, and where each one sits in its sheet. Edit a picture to change how something looks; the game adds the outline |
+| `js/art/*.png`, `js/art.js` | pictures of the enemies and bosses (one sheet per biome), the heroes and the people of the tavern, and where each one sits in its sheet. Edit a picture to change how something looks; the game adds the outline |
 | `js/heroes/` | one file per hero, and what they share |
 | `js/relics.js`, `morerelics.js`, `build.js`, `perks.js` | relics, their stars and fusions, ability infusions, the upgrade tree |
 | `js/dungeon.js`, `js/rooms/`, `js/puzzles/` | floor generation, room logic, one file per puzzle |

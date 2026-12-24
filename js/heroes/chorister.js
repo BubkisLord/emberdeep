@@ -26,7 +26,6 @@
     VI,
     at,
     shade,
-    port,
   } = kit;
 
   /** a sound only this player originates: full here, quiet everywhere else */
@@ -604,48 +603,6 @@
       }
     },
   );
-  port('chorister', ['#12243a', '#1f4260', '#34708c'], (px, P) => {
-    px.ell(16, 35, 14, 9, P.W);
-    px.ell(14, 35, 12, 9, P.w);
-    px(14, 26, 5, 6, P.c);
-    px(17, 26, 2, 6, P.C);
-    px(9, 25, 14, 2, P.g);
-    px(16, 26, 7, 1, P.G);
-    px(6, 29, 2, 3, P.v);
-    px(24, 29, 2, 3, P.v);
-    px.disc(16, 15, 10.6, P.H);
-    px.disc(15, 14, 10, P.h);
-    px(5, 14, 5, 11, P.h);
-    px(22, 14, 5, 11, P.H);
-    px.ell(16, 18, 7, 7, P.F);
-    px.ell(15, 18, 7, 7, P.f);
-    px(8, 9, 15, 5, P.h);
-    px(8, 13, 4, 2, P.h);
-    px(10, 6, 7, 1, '#ffd0e2');
-    px(10, 18, 4, 1, P.e);
-    px(18, 18, 4, 1, P.e);
-    px(10, 19, 1, 1, P.e);
-    px(21, 19, 1, 1, P.e);
-    px(11, 17, 2, 1, P.e);
-    px(19, 17, 2, 1, P.e);
-    px(10, 21, 2, 1, '#e07a7a');
-    px(20, 21, 2, 1, '#e07a7a');
-    px(14, 21, 4, 3, '#4a1c20');
-    px(15, 23, 2, 1, '#e07a7a');
-    px(15, 19, 2, 1, P.F);
-    px(9, 1, 2, 7, P.g);
-    px(20, 1, 2, 7, P.G);
-    px(9, 7, 13, 2, P.g);
-    px(16, 8, 6, 1, P.G);
-    px(14, 6, 3, 4, P.c);
-    px(14, 6, 1, 2, '#fff');
-    px(9, 1, 1, 2, '#fff');
-    px(27, 8, 1, 6, '#fff');
-    px(25, 13, 3, 2, '#fff');
-    px(28, 9, 1, 2, '#fff');
-    px(3, 5, 1, 5, P.c);
-    px(1, 9, 3, 2, P.c);
-  });
 
   // used by the other files of this group
   Object.assign(kit, { song });

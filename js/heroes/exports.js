@@ -5,12 +5,7 @@
   const cos = Math.cos;
   const kit = G.kits.heroes;
   const {
-    PAL,
     COL,
-    BODY,
-    EXTRA,
-    build,
-    wp,
     bk,
     mark,
     VIS,
@@ -47,7 +42,6 @@
     at,
     shade,
     eat,
-    port,
   } = kit;
 
   // per-frame bits the variants need
@@ -98,12 +92,8 @@
   G.forge = {
     hoop,
     along,
-    PAL,
     COL,
-    BODY,
-    EXTRA,
     BACK,
-    build,
     W,
     C,
     M,
@@ -115,7 +105,6 @@
     prim,
     at,
     bk,
-    wp,
     wpn,
     volley,
     rate,
@@ -136,5 +125,4 @@
     eat,
     dest,
   };
-  G.forge.port = port;
 }

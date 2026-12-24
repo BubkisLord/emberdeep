@@ -1,7 +1,7 @@
 // The Gambler — kit, icons, ability variants, portrait.
 'use strict';
 {
-  const { W, VIS, FX, def, icon, VI, wpn, port, volley, rate, reach, fired, self, ps, has, R_, ultLock, fnPart, plot } =
+  const { W, VIS, FX, def, icon, VI, wpn, volley, rate, reach, fired, self, ps, has, R_, ultLock, fnPart, plot } =
     G.forge;
   const TAU = Math.PI * 2;
   const sin = Math.sin;
@@ -707,48 +707,6 @@
   );
 
   // ═════════ portraits ═════════
-  port('gambler', ['#0e2620', '#1b4636', '#2c6a50'], (px, P) => {
-    px.ell(16, 35, 14, 10, P.C);
-    px.ell(13, 35, 11, 9, P.c);
-    px(12, 25, 8, 7, P.w);
-    px(15, 26, 2, 6, P.r);
-    px(13, 25, 6, 2, P.r);
-    px(9, 27, 3, 5, P.d);
-    px(20, 27, 3, 5, P.d);
-    px.ell(16, 17, 8, 8, P.F);
-    px.ell(15, 17, 7.6, 8, P.f);
-    px(8, 13, 2, 7, P.h);
-    px(22, 13, 2, 6, P.h);
-    px(11, 16, 3, 2, '#fff');
-    px(18, 16, 3, 2, '#fff');
-    px(12, 16, 2, 2, '#1f6a4a');
-    px(18, 16, 2, 2, '#1f6a4a');
-    px(10, 14, 4, 1, P.h);
-    px(18, 13, 4, 1, P.h);
-    px(15, 18, 2, 2, P.F);
-    px(11, 21, 9, 1, P.h);
-    px(10, 20, 2, 1, P.h);
-    px(19, 20, 2, 1, P.h);
-    px(13, 22, 6, 1, '#fff');
-    px(18, 22, 1, 1, P.g);
-    px(9, 0, 14, 10, P.K);
-    px(9, 0, 12, 10, P.k);
-    px(10, 0, 2, 9, '#5a4e78');
-    px(9, 7, 14, 3, P.R);
-    px(9, 7, 12, 2, P.r);
-    px(4, 10, 24, 2, P.K);
-    px(5, 10, 20, 1, P.k);
-    px(20, 2, 4, 6, P.w);
-    px(21, 4, 2, 2, P.r);
-    for (const [x, y, c] of [
-      [23, 24, '#c2baac'],
-      [26, 22, '#f6f2e6'],
-    ]) {
-      px(x, y, 6, 9, P.K);
-      px(x, y, 5, 8, c);
-    }
-    px(28, 24, 2, 3, P.r);
-  });
 
   // used by the other files of this group
   Object.assign(kit, { FACE, sum, total });

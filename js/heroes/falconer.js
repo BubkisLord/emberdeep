@@ -7,7 +7,7 @@
   const FULL = 0.62;
   const PERF = 0.44;
   const kit = G.kits.heroes;
-  const { rate, reach, fired, volley, R_, leap, dest, spot, ps, ultLock, def, icon, VI, prim, port } = kit;
+  const { rate, reach, fired, volley, R_, leap, dest, spot, ps, ultLock, def, icon, VI, prim } = kit;
 
   def('falconer', {
     name: 'Falconer',
@@ -492,50 +492,4 @@
       }
     },
   );
-  port('falconer', ['#132218', '#20402a', '#35623a'], (px, P) => {
-    px.ell(16, 34, 15, 9, P.G);
-    px.ell(13, 34, 12, 8, P.g);
-    px(6, 25, 19, 5, P.C);
-    px(6, 24, 16, 4, P.c);
-    px(8, 28, 12, 1, P.C);
-    px.disc(16, 15, 11, P.G);
-    px.disc(15, 15, 10.4, P.g);
-    px.ell(12, 8, 6, 3, P.l);
-    px.ell(16, 18, 7.5, 8, P.F);
-    px.ell(15, 18, 7.4, 8, P.f);
-    px(8, 11, 15, 4, P.h);
-    px(8, 14, 3, 5, P.h);
-    px(20, 14, 3, 3, P.h);
-    px(12, 11, 6, 1, '#8a5c36');
-    px(11, 18, 3, 3, '#fff');
-    px(18, 18, 3, 3, '#fff');
-    px(12, 18, 2, 3, '#326039');
-    px(19, 18, 2, 3, '#326039');
-    px(12, 18, 1, 1, '#d8f0b0');
-    px(19, 18, 1, 1, '#d8f0b0');
-    px(10, 16, 4, 1, P.h);
-    px(18, 16, 4, 1, P.h);
-    px(15, 20, 2, 2, P.F);
-    px(13, 23, 5, 1, '#9a4a3a');
-    for (const [x, y] of [
-      [10, 21],
-      [12, 22],
-      [19, 21],
-      [21, 22],
-    ])
-      px(x, y, 1, 1, P.F);
-    px(3, 2, 3, 9, P.R);
-    px(4, 1, 3, 10, P.r);
-    px(5, 3, 1, 8, '#ffb090');
-    px(5, 10, 4, 2, P.b);
-    px.ell(26, 22, 5, 5, '#8a5c36');
-    px.ell(26, 24, 3, 4, P.c);
-    px.disc(25, 16, 3.4, '#a87444');
-    px(23, 17, 4, 2, P.c);
-    px(23, 15, 2, 2, '#111');
-    px(23, 15, 1, 1, '#fff');
-    px(20, 17, 3, 1, '#f2c044');
-    px(20, 18, 2, 1, '#ad7822');
-    px(29, 21, 2, 6, '#543622');
-  });
 }

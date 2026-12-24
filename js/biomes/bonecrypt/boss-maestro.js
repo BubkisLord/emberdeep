@@ -111,9 +111,17 @@
     ],
   };
   const PREV = { 0: 0, 1: 2, 2: 1, 3: 0, 4: 3, 5: 0, 6: 0, 7: 0, 20: 0, 8: 0, 9: 8 };
+  // how far the ruff sits from its place in the first frame of the coat: the head goes with it
+  const RUFF = [
+    [0, 0],
+    [1, 1],
+    [0, 0],
+    [-1, 1],
+  ];
   const drawMaestro = (c, e, o) => {
     const step = e.anim === 1 || e.anim === 2 || !e.anim ? -abs(sin(e.t * 6)) * 5 : 0;
-    const by = e.y + sin(e.t * 2.2) * 2 - 4 + step;
+    const x = Math.round(e.x);
+    const by = Math.round(e.y + sin(e.t * 2.2) * 2 - 4 + step);
     const k = min(1, e.at / 0.16);
     const ez = 1 - (1 - k) * (1 - k);
     const A = POSE[e.anim] || POSE[0];
@@ -136,10 +144,10 @@
     const lx = mix(1, 0);
     const ly = mix(1, 1);
     c.globalAlpha = 0.22;
-    G.pen(c).ell(e.x, e.y + 27, 20 + sin(e.t * 2.2) * 2, 5, '#b48aec');
+    G.pen(c).ell(x, e.y + 27, 20 + sin(e.t * 2.2) * 2, 5, '#b48aec');
     c.globalAlpha = 1;
     const lm = (sx, X, Y, side) =>
-      G.limb(c, e.x + sx, by - 9, X, Y, RP.coat, RP.bone, {
+      G.limb(c, x + sx, by - 9, X, Y, RP.coat, RP.bone, {
         w: 8,
         w1: 6,
         hw: 2.6,
@@ -148,20 +156,25 @@
         cuff: RP.cuff,
         flash: o.flash,
       });
-    lm(-11, e.x + lx, by + ly + bow, -1);
-    G.draw(c, 'bonecrypt_maestro', e.t * 4, e.x, by, { flash: o.flash });
+    lm(-11, x + lx, by + ly + bow, -1);
+    const frame = floor(e.t * 4) % 4;
+    G.draw(c, 'bonecrypt_maestro', frame, x, by, { flash: o.flash });
     const hd = e.anim === 3 || e.anim === 4 ? 1 : e.aux2 === 2 ? 2 : 0;
     G.draw(
       c,
       'bonecrypt_maestro_head',
       hd,
-      e.x + (e.anim === 1 ? 1 : e.anim === 2 ? -1 : 0),
-      by - 13 + bow + (e.anim === 1 || e.anim === 2 ? max(0, 2 - e.at * 12) : 0),
+      x + RUFF[frame][0],
+      by -
+        11 +
+        RUFF[frame][1] +
+        min(3, Math.round(bow / 2)) +
+        (e.anim === 1 || e.anim === 2 ? floor(max(0, 2 - e.at * 12)) : 0),
       { flash: o.flash },
     );
-    lm(11, e.x + rx, by + ry + bow, 1);
+    lm(11, x + rx, by + ry + bow, 1);
     const p = G.pen(c);
-    const hx = e.x + rx;
+    const hx = x + rx;
     const hy = by + ry + bow;
     const bl = e.anim === 9 ? 34 : 22;
     const tx = hx + cos(ra) * bl;
@@ -173,8 +186,8 @@
     if (e.anim === 7) {
       const q = floor(e.at * 3) % 4;
       for (let i = 0; i < 3; i++) {
-        p(e.x - 10 + i * 8, by - 54, 5, 5, '#0b0910');
-        p(e.x - 9 + i * 8, by - 53, 3, 3, i < q ? '#fff6da' : '#6a5a80');
+        p(x - 10 + i * 8, by - 54, 5, 5, '#0b0910');
+        p(x - 9 + i * 8, by - 53, 3, 3, i < q ? '#fff6da' : '#6a5a80');
       }
     }
     if (e.anim === 20) dizzy(c, e, by - 36, 20);
@@ -182,7 +195,6 @@
       G.part({ x: tx, y: ty, life: 0.4, col: '#ffd45a', size: 2 });
     }
   };
-  const NOTES = [1, 3, 5, 8, 6, 5, 3, 2];
   const band = (e, i) => {
     const o = G.obj((e.data.band || [])[i % 4]);
     if (o) G.setObj(o, { on: (o.s.on || 0) + 1 });
@@ -190,8 +202,6 @@
   };
   const tick = e => {
     G.setAnim(e, e.anim === 1 ? 2 : 1);
-    e.data.b = (e.data.b || 0) + 1;
-    G.castSfx('note' + NOTES[e.data.b % 8], e.x, e.y);
   };
   G.paint(
     'bonecrypt_bignote',
@@ -340,7 +350,7 @@
         a.cl = 1;
         const m = (a.x0 + a.x1) / 2;
         G.fx('f1_quake', m, a.y, { n: 9, c: ['#ffe89a', '#fff'] });
-        G.sfx('bell', m, a.y);
+        G.sfx('clink', m, a.y);
         G.part({ x: m, y: a.y, shape: 'ring', r0: 10, r1: 120, life: 0.4, col: '#ffe89a', size: 4 });
       }
     },
@@ -467,7 +477,7 @@
       const n = 8;
       const v = 34 + ph * 3;
       G.setAnim(e, 3);
-      G.castSfx('chime', e.x, e.y);
+      G.castSfx('wind', e.x, e.y);
       act(e, 'staff', {
         box: boxOf(e),
         y: up ? q.y1 - 16 : q.y0 - g * (n - 1) + 16,
@@ -585,7 +595,6 @@
       const W3 = [0.85, 0.62, 0.62, 0.8, 0.58, 0.58];
       for (let i = 0; i < 3 + (ph ? 3 : 0); i++) {
         yield* MA.thrust(e, W3[i]);
-        G.castSfx('note' + NOTES[i], e.x, e.y);
         if (i === 2 && ph) {
           yield* MA.stride(e, 0.84, 110);
         }
@@ -639,7 +648,7 @@
       for (let i = 0; i < 2 + (ph > 1); i++) {
         G.setAnim(e, 8);
         for (let j = 0; j < 5; j++) {
-          G.castSfx('note' + (j + 3), e.x, e.y);
+          G.castSfx('click', e.x, e.y);
           band(e, j);
           G.castFx('f1_ring', e.x, e.y, { r: 60 - j * 9, a: 70 - j * 9, c: '#ff7ad0', l: 0.3 });
           yield 0.26;
@@ -734,7 +743,7 @@
         );
         e.data.band.push(o.id);
         G.castFx('f1_puff', o.x, o.y, { c: ['#b48aec', '#fff'] });
-        G.castSfx('note' + (i * 2 + 1), o.x, o.y);
+        G.castSfx('whisper', o.x, o.y);
         yield 0.25;
       }
       G.setAnim(e, 3);
@@ -753,7 +762,6 @@
       e.aux2 = ph;
       for (let i = 0; i < 4; i++) {
         band(e, i);
-        G.castSfx('note' + (i * 2 + 1), e.x, e.y);
         yield 0.25;
       }
       G.setAnim(e, 4);

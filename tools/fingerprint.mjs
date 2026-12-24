@@ -133,6 +133,9 @@ try {
       } else {
         G.debug.room('combat');
       }
+      // two players on one screen are kept in view, so the camera has to be there before them
+      G.cam.x = G.players[0].x;
+      G.cam.y = G.players[0].y;
       G.bot = p => {
         G.debug.bot(p);
         if (kind === 'hero') {
@@ -166,6 +169,7 @@ try {
           look = (Math.imul(look, 31) + pixels(ctx.canvas)) | 0;
         }
       }
+      if (kind === 'boss' && !log.includes(b)) return 'the boss never came';
       // a hero's picture is not quite the same twice, so only what happens is kept
       return [G.hash(log.join('|')), kind === 'hero' ? '-' : look, G.errors.length].join(' ');
     }, job);

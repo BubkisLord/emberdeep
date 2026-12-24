@@ -254,7 +254,7 @@
     draw(c, m) {
       const p = G.player(m.pid);
       if (!p || p.downed || p.dead) return;
-      G.draw(c, 'h_' + p.cls + (p.moving ? '_run' : '_idle'), (p.at || 0) * (p.moving ? 9 : 2), m.x, m.y, {
+      G.draw(c, 'h_' + p.cls + (p.moving ? '_run' : '_idle'), (p.at || 0) * (p.moving ? 12 : 2), m.x, m.y, {
         flip: p.face < 0,
         alpha: 0.42,
       });

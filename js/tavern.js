@@ -511,104 +511,29 @@
       if ((bubs[i].t += dt) > bubs[i].life) bubs.splice(i, 1);
     }
   };
-  // ================= people, painted =================
-  const folk = (n, c, hat) =>
-    G.paint(
-      'tv_' + n,
-      16,
-      21,
-      2,
-      (p, f) => {
-        const b = f;
-        p(4, 18, 3, 3, '#2c1a26');
-        p(9, 18, 3, 3, '#2c1a26');
-        p(3, 10 + b, 10, 9 - b, c.top);
-        p(3, 16, 10, 3, c.low);
-        p(2, 11 + b, 2, 5, c.top);
-        p(12, 11 + b, 2, 5, c.low);
-        p(2, 15 + b, 2, 2, c.skin);
-        p(12, 15 + b, 2, 2, c.skin);
-        if (c.apron) {
-          p(5, 10 + b, 6, 8 - b, c.apron);
-          p(9, 11 + b, 2, 7 - b, mix(c.apron, '#3a2a3a', 0.25));
-        }
-        p(4, 3 + b, 8, 8, c.skin);
-        p(11, 4 + b, 1, 6, mix(c.skin, '#6a2a2a', 0.3));
-        p(6, 6 + b, 1, 2, '#241626');
-        p(9, 6 + b, 1, 2, '#241626');
-        p(5, 8 + b, 1, 1, '#e58b78');
-        p(10, 8 + b, 1, 1, '#e58b78');
-        hat(p, b);
-      },
-      { ox: 8, oy: 20 },
-    );
-  folk('pell', { skin: '#eab88e', top: '#4a7a8a', low: '#345a6a', apron: '#e2dcc8' }, (p, b) => {
-    p(3, 1 + b, 10, 4, '#c8534a');
-    p(4, b, 8, 1, '#c8534a');
-    p(3, 4 + b, 1, 6, '#c8534a');
-    p(12, 4 + b, 1, 6, '#9a3a3a');
-    p(4, 1 + b, 5, 1, '#e88a72');
-    p(5, 4 + b, 6, 1, '#8a5a3a');
-    p(6, 10 + b, 4, 2, '#c8534a');
-  });
-  folk('baker', { skin: '#c98a5c', top: '#e8e2d4', low: '#bcb2a8', apron: '#f6f1e4' }, (p, b) => {
-    p(3, b, 10, 3, '#f6f1e4');
-    p(4, 3 + b, 8, 1, '#c8bcae');
-    p(3, b, 3, 1, '#ffffff');
-    p(5, 8 + b, 6, 2, '#4a2c22');
-    p(5, 9 + b, 1, 1, '#c98a5c');
-    p(10, 9 + b, 1, 1, '#c98a5c');
-  });
-  folk('council', { skin: '#e8c0a0', top: '#3a3450', low: '#28233c' }, (p, b) => {
-    p(4, -3 + b + 1, 8, 5, '#1c1828');
-    p(2, 2 + b, 12, 2, '#1c1828');
-    p(4, 1 + b, 8, 1, '#8a2f3c');
-    p(5, b - 1, 2, 3, '#3a3450');
-    p(4, 4 + b, 1, 4, '#b8b0b8');
-    p(11, 4 + b, 1, 4, '#b8b0b8');
-    p(5, 11 + b, 1, 2, '#e8b84a');
-    p(10, 11 + b, 1, 2, '#e8b84a');
-    p(6, 13 + b, 4, 1, '#e8b84a');
-    p(7, 14 + b, 2, 2, '#ffe08a');
-  });
-  G.paint(
-    'tv_hood',
-    16,
-    20,
-    4,
-    (p, f) => {
-      const b = f % 2;
-      const r = f > 1;
-      p(5, 17 - (r && b ? 1 : 0), 2, 3, '#1c1620');
-      p(9, 17 - (r && !b ? 1 : 0), 2, 3, '#1c1620');
-      p(3, 8 + b, 10, 10 - b, '#5a5064');
-      p(3, 14, 10, 4, '#463e52');
-      p(4, 2 + b, 8, 8, '#6a6076');
-      p(5, 1 + b, 6, 1, '#6a6076');
-      p(6, 4 + b, 6, 5, '#1a1420');
-      p(7, 6 + b, 1, 1, '#c8c0d8');
-      p(10, 6 + b, 1, 1, '#c8c0d8');
-    },
-    { ox: 8, oy: 19 },
-  );
-  /** the same sprite cut off at the lap, for sitting down */
-  const sitting = n => {
-    const k = n + '_sit';
-    const s = G.sprites[n];
-    if (G.sprites[k] || !s) return k;
-    const cut = 4;
-    G.sprites[k] = {
-      ...s,
-      name: k,
-      raw: null,
-      frames: s.frames.map(f => {
-        const c = G.canvas(f.width, f.height);
-        c.getContext('2d').drawImage(f, 0, 0, f.width, f.height - cut, 0, 0, f.width, f.height - cut);
-        return c;
-      }),
-      white: s.frames.map(() => null),
+  // ================= sitting down =================
+  const SEATED = {};
+  /** the same sprite cut off at the lap. Made again when the pictures of the original change (they arrive a moment after the start) */
+  const sitting = name => {
+    const standing = G.sprites[name];
+    const seatedName = name + '_sit';
+    if (!standing || SEATED[name] === standing.frames) return seatedName;
+    SEATED[name] = standing.frames;
+    const legs = name.startsWith('h_') ? 5 : 4;
+    const cutLegs = frame => {
+      const c = G.canvas(frame.width, frame.height);
+      const h = frame.height - legs;
+      c.getContext('2d').drawImage(frame, 0, 0, frame.width, h, 0, 0, frame.width, h);
+      return c;
     };
-    return k;
+    G.sprites[seatedName] = {
+      ...standing,
+      name: seatedName,
+      raw: null,
+      frames: standing.frames.map(cutLegs),
+      white: standing.frames.map(() => null),
+    };
+    return seatedName;
   };
   // ================= the room, baked once =================
   const BG = {};
@@ -1076,7 +1001,7 @@
     if (a.dash > 0) {
       G.draw(c, 'h_' + n + (n === 'falconer' ? '_roll' : '_dash'), a.at * 16, x, y - 4, op);
     } else {
-      G.draw(c, 'h_' + n + (mv ? '_run' : '_idle'), mv ? a.at * 9 : a.at * 2, x, y - 4, op);
+      G.draw(c, 'h_' + n + (mv ? '_run' : '_idle'), mv ? a.at * 12 : a.at * 2, x, y - 4, op);
     }
   }
   function seated(c, p, id, s, a) {

@@ -5,26 +5,8 @@
   const sin = Math.sin;
   const cos = Math.cos;
   const kit = G.kits.heroes;
-  const {
-    rate,
-    reach,
-    fired,
-    volley,
-    R_,
-    landing,
-    dest,
-    self,
-    spot,
-    ps,
-    ultLock,
-    fnPart,
-    def,
-    icon,
-    VI,
-    prim,
-    at,
-    port,
-  } = kit;
+  const { rate, reach, fired, volley, R_, landing, dest, self, spot, ps, ultLock, fnPart, def, icon, VI, prim, at } =
+    kit;
 
   const kindle = (p, e, n) => {
     const D = p.data;
@@ -603,48 +585,6 @@
       px.line(5, 8, 13, 2, '#fff');
     },
   );
-  port('cinderwitch', ['#2a1222', '#47203a', '#6e2f3e'], (px, P) => {
-    px.ell(16, 34, 12, 10, P.D);
-    px.ell(14, 34, 9, 9, P.d);
-    px(13, 25, 7, 3, P.r);
-    px(14, 24, 5, 3, P.F);
-    px.ell(8, 21, 5, 8, P.O);
-    px.ell(24, 21, 5, 8, P.O);
-    px.ell(8, 20, 4, 7, P.o);
-    px.ell(23, 20, 4, 6, P.o);
-    px.ell(16, 18, 7, 7, P.F);
-    px.ell(15, 18, 7, 7, P.f);
-    px(8, 13, 16, 3, P.o);
-    px(9, 15, 3, 3, P.o);
-    px(20, 15, 3, 2, P.O);
-    px(11, 18, 3, 3, '#fff');
-    px(18, 18, 3, 3, '#fff');
-    px(12, 18, 2, 3, '#7a2f1c');
-    px(19, 18, 2, 3, '#7a2f1c');
-    px(12, 18, 1, 1, '#ffd860');
-    px(19, 18, 1, 1, '#ffd860');
-    px(10, 17, 4, 1, P.e);
-    px(18, 16, 4, 1, P.e);
-    px(14, 23, 4, 1, '#a8423a');
-    px(18, 22, 1, 1, '#a8423a');
-    px(10, 21, 2, 1, '#f0a080');
-    px(20, 21, 2, 1, '#f0a080');
-    px(15, 20, 1, 2, P.F);
-    px.ell(16, 13, 15, 3, P.H);
-    px.ell(15, 12, 14, 2, P.h);
-    px(4, 11, 10, 1, P.l);
-    for (let i = 0; i < 9; i++) {
-      px(10 + i * 0.4 - (i > 6 ? 2 : 0), 10 - i, 13 - i * 1.1, 1, P.H);
-      px(10 + i * 0.4 - (i > 6 ? 2 : 0), 10 - i, 9 - i * 0.8, 1, P.h);
-      px(10 + i * 0.4 - (i > 6 ? 2 : 0), 10 - i, 2, 1, P.l);
-    }
-    px(10, 9, 13, 2, P.B);
-    px(10, 9, 9, 1, P.b);
-    px(7, 1, 5, 2, P.h);
-    px(4, 1, 3, 3, P.B);
-    px(5, 0, 2, 3, P.b);
-    px(5, 1, 1, 1, '#fff2b0');
-  });
 
   // used by the other files of this group
   Object.assign(kit, { kindle });

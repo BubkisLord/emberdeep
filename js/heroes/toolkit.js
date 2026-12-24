@@ -1,4 +1,4 @@
-// Heroes — what every hero is built from: helpers, visuals, drawing, buffs, minions, def / icon / VI (a variant) / port (a portrait).
+// Heroes — what every hero is built from: helpers, visuals, drawing, buffs, minions, def / icon / VI (a variant).
 // Extra hooks beyond the engine contract, available to relics (owner machine only):
 //   onFire(p,info)      after every primary attack      rateMod(p,mul)->mul   attack-speed multiplier
 // Helpers exported for relics.js: G.later(p,sec,fn), G.aimPoint(p,max,def), G.heroVolley(p,opts), G.nova(p,x,y,r,dmg,o)
@@ -11,7 +11,7 @@
   const FULL = 0.62;
   const PERF = 0.44;
   const kit = G.kits.heroes;
-  const { PAL, COL, wp, bk } = kit;
+  const { COL, bk } = kit;
 
   const sg = v => (v < 0 ? -1 : 1);
 
@@ -653,7 +653,7 @@
           G.draw(c, 'h_' + id + '_dash', G.time * 14, x, y - (id === 'chorister' ? 2 + sin(G.time * 20) : 0), op);
         }
       } else {
-        G.draw(c, 'h_' + id + (p.moving ? '_run' : '_idle'), p.moving ? at * 9 : at * 2, x, y, op);
+        G.draw(c, 'h_' + id + (p.moving ? '_run' : '_idle'), p.moving ? at * 12 : at * 2, x, y, op);
       }
       if (!back) w('front');
     };
@@ -1422,131 +1422,6 @@
     },
     { r: 6, trail: '#62dfe4', fps: 4 },
   );
-  G.paint(
-    'h_cat',
-    16,
-    12,
-    4,
-    (px, f) => {
-      const l = [0, 2, 0, -2][f];
-      px(3, 5, 8, 4, '#2a1420');
-      px(10, 2, 5, 5, '#2a1420');
-      px(10, 1, 1, 2, '#2a1420');
-      px(14, 1, 1, 2, '#2a1420');
-      px(12, 4, 1, 1, '#ffd860');
-      px(14, 4, 1, 1, '#ffd860');
-      px(4 + l, 9, 1, 3, '#40204f');
-      px(9 - l, 9, 1, 3, '#40204f');
-      px(1, 1 + (f & 1), 2, 5, '#c8602c');
-      px(1, f & 1, 2, 2, '#ffe08a');
-      px(4, 4, 5, 1, '#ff9a3c');
-    },
-    { oy: 11 },
-  );
-  G.paint(
-    'h_walker',
-    24,
-    24,
-    4,
-    (px, f) => {
-      const l = [2, 0, -2, 0][f];
-      const b = f & 1;
-      px(6 + l, 16, 3, 7, '#5e6778');
-      px(14 - l, 16, 3, 7, '#3c4454');
-      px(5 + l, 21, 6, 2, '#a4adba');
-      px(13 - l, 21, 6, 2, '#5e6778');
-      px(4, 5 + b, 15, 12, '#ad7822');
-      px(4, 5 + b, 14, 10, '#f2c044');
-      px(5, 5 + b, 8, 1, '#ffe9a0');
-      px(7, 8 + b, 7, 4, '#2c7f9e');
-      px(8, 9 + b, 2, 2, '#74e6f0');
-      px(11, 1 + b, 1, 4, '#5e6778');
-      px(10, b, 3, 2, f & 1 ? '#7dff9a' : '#2c7f5e');
-    },
-    { oy: 22 },
-  );
-  G.paint(
-    'h_drone',
-    14,
-    12,
-    2,
-    (px, f) => {
-      px(f ? 0 : 3, 0, f ? 14 : 8, 1, '#a4adba');
-      px(6, 1, 2, 2, '#5e6778');
-      px(2, 3, 10, 6, '#f8f0de');
-      px(2, 7, 10, 2, '#c6b292');
-      px(5, 4, 4, 1, '#d0523e');
-      px(6, 3, 2, 4, '#d0523e');
-      px(4, 9, 1, 2, '#5e6778');
-      px(9, 9, 1, 2, '#5e6778');
-    },
-    { oy: 14 },
-  );
-  G.paint(
-    'h_crate',
-    20,
-    18,
-    1,
-    px => {
-      px(0, 2, 20, 16, '#6e4528');
-      px(1, 3, 18, 14, '#a87444');
-      px.line(2, 4, 17, 15, '#8a5c36', 2);
-      px.line(17, 4, 2, 15, '#8a5c36', 2);
-      px(0, 2, 20, 2, '#c99158');
-      px(7, 7, 6, 5, '#f2c044');
-    },
-    { oy: 17 },
-  );
-  G.paint(
-    'h_bigfork',
-    11,
-    22,
-    1,
-    px => {
-      px(1, 0, 2, 12, '#ffd860');
-      px(8, 0, 2, 12, '#bf8a32');
-      px(1, 11, 9, 2, '#ffd860');
-      px(5, 13, 2, 9, '#bf8a32');
-      px(1, 0, 1, 5, '#fff');
-    },
-    { oy: 21 },
-  );
-  wp(
-    'bell',
-    17,
-    13,
-    1,
-    px => {
-      px(0, 6, 7, 2, '#8a5c36');
-      px(7, 3, 3, 8, '#ffd860');
-      px(10, 2, 4, 10, '#ffd860');
-      px(10, 9, 4, 3, '#a8762a');
-      px(14, 1, 2, 12, '#f0c255');
-      px(8, 3, 6, 1, '#fff2b0');
-      px(16, 6, 1, 2, '#5e6778');
-    },
-    3,
-    6,
-  );
-  wp(
-    'xbow',
-    16,
-    15,
-    1,
-    px => {
-      px(0, 7, 13, 2, '#8a5c36');
-      px(1, 9, 2, 3, '#543622');
-      for (let i = 0; i < 7; i++) {
-        px(11 - i * 0.6, 7 - i, 2, 1, '#c08048');
-        px(11 - i * 0.6, 8 + i, 2, 1, '#8a5c36');
-      }
-      px.line(8, 1, 4, 7, '#f0e4ba');
-      px.line(4, 7, 8, 14, '#f0e4ba');
-      px(13, 7, 2, 1, '#dfe8f0');
-    },
-    4,
-    8,
-  );
   const shade = (c, m, w = 12) => {
     c.fillStyle = 'rgba(0,0,0,.3)';
     c.fillRect(Math.round(m.x - w / 2), Math.round(m.y) + 1, w, 2);
@@ -1681,24 +1556,6 @@
       G.castFx('smoke', m.x, m.y - 4, { n: 5 });
     },
   };
-  // ═════════ portraits (32×32) ═════════
-  const port = (id, bg, fn) =>
-    G.paint(
-      'h_' + id + '_portrait',
-      32,
-      32,
-      1,
-      (px, f, c) => {
-        px(0, 0, 32, 32, bg[0]);
-        px.disc(16, 15, 14, bg[1]);
-        px.disc(16, 14, 10, bg[2]);
-        fn(px, PAL[id]);
-        c.globalCompositeOperation = 'destination-in';
-        px(1, 0, 30, 32, '#000');
-      },
-      { outline: false },
-    );
-
   // used by the other files of this group
   Object.assign(kit, {
     atk,
@@ -1737,6 +1594,5 @@
     at,
     shade,
     eat,
-    port,
   });
 }

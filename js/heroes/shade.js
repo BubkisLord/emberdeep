@@ -26,7 +26,6 @@
     prim,
     at,
     shade,
-    port,
   } = kit;
 
   /** how far a blink along the aim really goes */
@@ -596,37 +595,4 @@
       if (p.buffs.lightsout > 0 && G.time < p.data.loCap) p.buffs.lightsout += 0.5;
     };
   }
-  port('shade', ['#120d22', '#221a42', '#3a2a5e'], (px, P) => {
-    px.ell(16, 35, 11, 10, P.P);
-    px.ell(14, 35, 8, 9, P.p);
-    px(5, 1, 3, 9, P.l);
-    px(6, 3, 4, 8, P.p);
-    px(24, 1, 3, 9, P.P);
-    px(22, 3, 4, 8, P.p);
-    px(7, 5, 2, 5, P.S);
-    px(24, 5, 1, 5, P.S);
-    px.ell(16, 15, 11, 10, P.P);
-    px.ell(15, 14, 10.4, 9.6, P.p);
-    px.ell(12, 8, 5, 2, P.l);
-    px.ell(16, 17, 8.4, 7, P.k);
-    px(10, 15, 5, 3, P.e);
-    px(18, 15, 5, 3, P.e);
-    px(10, 14, 2, 1, P.k);
-    px(9, 15, 1, 1, P.k);
-    px(14, 15, 1, 1, P.k);
-    px(18, 15, 1, 1, P.k);
-    px(12, 15, 1, 3, '#7a4a10');
-    px(20, 15, 1, 3, '#7a4a10');
-    px(10, 17, 1, 1, '#ffb03a');
-    px(22, 17, 1, 1, '#ffb03a');
-    px.ell(16, 24, 11, 4, P.S);
-    px.ell(15, 23, 10.5, 3, P.s);
-    px(8, 22, 9, 1, '#ff8ac6');
-    px(0, 23, 7, 3, P.s);
-    px(0, 25, 6, 1, P.S);
-    px(0, 28, 5, 2, P.S);
-    px(4, 26, 4, 3, P.S);
-    px.line(21, 31, 28, 22, '#dfe4ff', 2);
-    px(20, 29, 4, 1, '#f0c255');
-  });
 }

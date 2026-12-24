@@ -40,7 +40,11 @@ const start = job =>
       const seconds = ((Date.now() - began) / 1000).toFixed(0) + ' s';
       const failed = !skipped && (code !== 0 || /^(FAIL|PAGEERROR)\b|[1-9]\d* bad\b/m.test(output));
       console.log(`${skipped ? 'not installed' : failed ? 'FAILED' : 'ok'}  ${job.name}  (${seconds})`);
-      if (failed) console.log(output.trim().split('\n').slice(-25).join('\n'));
+      if (failed) {
+        const lines = output.trim().split('\n');
+        const bad = lines.filter(line => /FAIL|ERROR|bad\b/.test(line));
+        console.log([...(bad.length ? bad : lines)].slice(-25).join('\n'));
+      }
       done(!failed);
     };
     child.on('error', () => finish(0, true));

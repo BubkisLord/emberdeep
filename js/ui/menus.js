@@ -70,11 +70,14 @@
     const f = s.frames[o.f || 0];
     const c = G.canvas(f.width, f.height);
     const x = c.getContext('2d');
-    if (o.dark) {
-      x.drawImage(G.tint(f, '#0d0a1c', 1), 0, 0);
-    } else {
-      x.drawImage(f, 0, 0);
-    }
+    const paint = () => {
+      const now = s.frames[o.f || 0];
+      x.clearRect(0, 0, c.width, c.height);
+      x.drawImage(o.dark ? G.tint(now, '#0d0a1c', 1) : now, 0, 0);
+    };
+    paint();
+    // a menu can be open before the picture files are in
+    if (s.fromFile) G.artReady.then(paint);
     c.className = 'px';
     c.style.width = `calc(var(--u)*${f.width * scale})`;
     c.style.height = `calc(var(--u)*${f.height * scale})`;

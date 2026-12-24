@@ -132,11 +132,14 @@
     };
     later(step);
   };
-  /** Art from the pictures in js/art. Every name exists at once, empty and the right size; the pixels follow when their picture arrives. G.artReady: all are in */
-  G.artLoad = sheets => {
-    G.artReady = Promise.all(Object.entries(sheets).map(([biome, list]) => loadSheet(biome, list)));
+  /** Art from the pictures in js/art. A sprite is called <sheet>_<name>, or with wholeNames just <name>. Every name exists at once, empty and the right size; the pixels follow when their picture arrives. G.artReady: all are in */
+  G.artLoad = (sheets, { wholeNames } = {}) => {
+    const loading = Object.entries(sheets).map(([sheet, list]) =>
+      loadSheet(sheet, wholeNames ? '' : sheet + '_', list),
+    );
+    G.artReady = Promise.all([G.artReady, ...loading]);
   };
-  const loadSheet = (biome, list) =>
+  const loadSheet = (sheet, prefix, list) =>
     new Promise(done => {
       let picture = null;
       const sprites = Object.entries(list).map(([name, [x, y, w, h, count, perRow, ox, oy, rim]]) => {
@@ -155,7 +158,7 @@
           return c;
         };
         const paintFrames = () => Array.from({ length: count }, (_, i) => paintFrame(i));
-        const sprite = add(new Sprite(biome + '_' + name, count, w, h, paintFrames, { ox, oy, outline: rim }));
+        const sprite = add(new Sprite(prefix + name, count, w, h, paintFrames, { ox, oy, outline: rim }));
         sprite.fromFile = true;
         return sprite;
       });
@@ -175,7 +178,7 @@
           if (tries === 3) arrived('missing');
           setTimeout(() => fetchPicture(tries + 1), Math.min(8000, 400 * (tries + 1)));
         };
-        image.src = 'js/art/' + biome + '.png' + (tries ? '?' + tries : '');
+        image.src = 'js/art/' + sheet + '.png' + (tries ? '?' + tries : '');
       };
       fetchPicture(0);
     });

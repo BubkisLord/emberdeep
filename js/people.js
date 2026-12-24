@@ -146,66 +146,6 @@
     mem().last = { k: win ? 'win' : 'lose', src: src || '', where: G.floor ? G.floor.theme.name : '' };
     G.persist();
   };
-  // ================= Nan, painted =================
-  {
-    const P = {
-      w: '#fbf6ec',
-      W: '#cbbfd0',
-      s: '#eab88e',
-      S: '#c08562',
-      k: '#241626',
-      p: '#e58b78',
-      d: '#6a5690',
-      D: '#443564',
-      a: '#f2e6c8',
-      A: '#c8b086',
-      b: '#2c1a26',
-      g: '#b98a4a',
-    };
-    const top = [
-      '....ww......',
-      '...wwWw.....',
-      '....ww......',
-      '..wwwwwww...',
-      '.wwwsssww...',
-      '.wwsskssk...',
-      '.wWspssps...',
-      '..WsssssS...',
-    ];
-    const body = [
-      '..ddaadd....',
-      '.dddaaadd...',
-      '.ddsaaads...',
-      '.dddaaadd...',
-      '.dDdaaadd...',
-      '..DdaaAd....',
-      '..DdaaAd....',
-      '..DDdAdD....',
-    ];
-    const stir = [
-      '..ddaadd....',
-      '.dddaaassggg',
-      '.dddaaadd..g',
-      '.dddaaadd..g',
-      '.dDdaaadd...',
-      '..DdaaAd....',
-      '..DdaaAd....',
-      '..DDdAdD....',
-    ];
-    G.sprite('s_nan', {
-      pal: P,
-      frames: [
-        [...top, ...body, '...bb.bb....'],
-        ['............', ...top, ...body.slice(1), '...bb.bb....'],
-        [...top, ...body, '..bb...bb...'],
-        ['............', ...top, ...body.slice(1), '....bbb.....'],
-        [...top, ...stir, '...bb.bb....'],
-        ['............', ...top, ...stir.slice(0, 7), '...bb.bb....'],
-      ],
-      ox: 7,
-      oy: 17,
-    });
-  }
   // ================= brushes the tavern (js/tavern.js) paints with =================
   const RAMP = {
     night: ['#0d0914', '#17101d', '#241727', '#372330', '#523535', '#75503d', '#a07148', '#cd9a5e'],

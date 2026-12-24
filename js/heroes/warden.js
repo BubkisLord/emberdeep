@@ -4,7 +4,7 @@
   const sin = Math.sin;
   const cos = Math.cos;
   const kit = G.kits.heroes;
-  const { atk, rate, reach, fired, volley, R_, landing, leap, ps, ultLock, def, icon, VI, prim, at, port } = kit;
+  const { atk, rate, reach, fired, volley, R_, landing, leap, ps, ultLock, def, icon, VI, prim, at } = kit;
 
   def('warden', {
     name: 'Warden',
@@ -482,42 +482,4 @@
       px(11, 1, 2, 2, '#f0c255');
     },
   );
-  port('warden', ['#1b2238', '#26314e', '#334268'], (px, P) => {
-    px(18, 1, 0, 0, P.c);
-    px.ell(13, 5, 7, 4, P.C);
-    px.ell(14, 4, 6, 3, P.c);
-    px(12, 1, 5, 1, '#f0787a');
-    px(5, 5, 4, 8, P.c);
-    px(4, 8, 2, 7, P.C);
-    px.ell(15, 33, 15, 10, P.k);
-    px.ell(5, 28, 6, 6, P.d);
-    px.ell(5, 27, 5, 5, P.m);
-    px(2, 24, 4, 1, P.s);
-    px.ell(26, 28, 6, 6, P.k);
-    px.ell(26, 27, 5, 5, P.d);
-    px(1, 29, 9, 1, P.g);
-    px(22, 29, 9, 1, P.G);
-    px(9, 25, 14, 7, P.m);
-    px(16, 25, 7, 7, P.d);
-    px(14, 26, 4, 5, P.g);
-    px(16, 27, 2, 4, P.G);
-    px(8, 7, 16, 17, P.d);
-    px(9, 5, 14, 20, P.m);
-    px(11, 4, 10, 2, P.s);
-    px(9, 6, 5, 16, P.s);
-    px(20, 7, 4, 17, P.d);
-    px(8, 11, 16, 1, P.g);
-    px(8, 12, 16, 5, P.k);
-    px(10, 13, 5, 2, P.e);
-    px(18, 13, 5, 2, P.e);
-    px(11, 13, 2, 1, P.y);
-    px(19, 13, 2, 1, P.y);
-    px(8, 17, 16, 1, P.G);
-    px(16, 5, 2, 6, P.g);
-    px(16, 18, 2, 7, P.d);
-    for (const y of [19, 21, 23]) {
-      px(12, y, 3, 1, P.k);
-      px(19, y, 3, 1, P.k);
-    }
-  });
 }
