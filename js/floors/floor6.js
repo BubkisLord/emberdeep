@@ -17,6 +17,7 @@ const CONF = ['#ff4a5a', '#ffc83a', '#4ac8ff', '#ff8ad0', '#8ae05a'];
 ['#e8303a', '#2a7ae0', '#e0a01a'].forEach((c, i) => kind('carnival_ball' + i, 9, 9, 2, (px, f) => { px.disc(4.5, 4.5, 4, c); if (f) px(1, 4, 7, 2, '#fff'); else px(4, 1, 2, 7, '#fff'); px(2, 2, 2, 2, '#fff'); }, { r: 3.1, fps: 8 }));
 kind('carnival_knife', 15, 7, 1, px => { px(0, 2, 5, 3, '#a02a3a'); px(5, 1, 2, 5, N.go); px(7, 2, 6, 3, '#dfe8f4'); px(7, 2, 7, 1, '#fff'); px(13, 3, 2, 1, '#fff'); }, { r: 2.5, orient: true });
 kind('carnival_corn', 8, 8, 2, (px, f) => { px.disc(4, 4, 3, '#e8b83a'); px.disc(3 + f, 3, 2, '#fffbe8'); px.disc(5 - f, 5, 1.6, '#fffbe8'); }, { r: 2.6, spin: 4 });
+/* what the juggler has in the air is the same ball, worn; the bright ones are the ones that can hurt */ paint('carnival_jball', 7, 7, 3, (px, f) => { const C = [['#3a1418', '#7a2a2a', '#a8483a'], ['#161e30', '#2e4464', '#52708e'], ['#3e2a12', '#86602a', '#b88e48']][f]; px(2, 0, 3, 7, C[0]); px(0, 2, 7, 3, C[0]); px(1, 1, 5, 5, C[1]); px(1, 2, 2, 2, C[2]); px(2, 1, 2, 1, C[2]); px(3, 5, 3, 1, C[0]); px(5, 3, 1, 2, C[0]); });
 const BALLS = ['carnival_ball0', 'carnival_ball1', 'carnival_ball2'];
 // ---------- tiles: a sawdust-and-boards midway
 const boards = (px, o = 0) => { for (let i = 0; i < 4; i++) { px(0, i * 4, 16, 4, (i + o) % 2 ? '#6e4236' : '#7a4a3a'); px(0, i * 4, 16, 1, '#8e5a44'); px(0, i * 4 + 3, 16, 1, '#4e2c2c'); } px(4 + o * 5, 0, 1, 4, '#4e2c2c'); px(11 - o * 4, 8, 1, 4, '#4e2c2c'); };
@@ -45,7 +46,7 @@ enemy('carnival_hound', { name: 'Flayed Hound', hp: 14, speed: 84, r: 7, cost: 1
   onDeath(e) { G.pat('ring', { n: 7, k: 'carnival_ball0', x: e.x, y: e.y, a: G.R.range(0, 1), s: 62, delay: .35, sfx: 'eshoot2', src: 'a bursting hound' }); } });
 
 enemy('carnival_juggler', { name: 'Cutthroat', hp: 27, speed: 44, r: 7, cost: 2, color: N.go,
-  draw(c, e, o) { G.draw(c, 'carnival_juggler', e.t * 6 % 2, e.x, e.y, o); if (e.anim !== 2) for (let i = 0; i < 3; i++) { const u = (e.t * (e.anim ? 2 : 1.1) + i / 3) % 1; G.draw(c, 'bk_' + BALLS[i], 0, e.x + cos(u * PI) * 9, e.y - 12 - sin(u * PI) * 17); } },
+  draw(c, e, o) { G.draw(c, 'carnival_juggler', e.t * 6 % 2, e.x, e.y, o); if (e.anim !== 2) for (let i = 0; i < 3; i++) { const u = (e.t * (e.anim ? 2 : 1.1) + i / 3) % 1; G.draw(c, 'carnival_jball', i, e.x + cos(u * PI) * 9, e.y - 12 - sin(u * PI) * 17); } },
   *brain(e) { yield* during(e, G.R.range(1.1, 1.8), (e, d) => G.ai.strafe(e, d, 90, 145)); G.setAnim(e, 1); yield .55; G.setAnim(e, 2); for (let i = 0; i < 3; i++) { G.pat('fan', { n: 3, arc: .7, k: BALLS[i], x: e.x, y: e.y - 8, a: G.ai.aim(e, .15), s: 78 + i * 18, bounce: 2, life: 4, sfx: 'eshoot', src: 'a Cutthroat' }); yield .2; } G.setAnim(e, 0); yield .6; } });
 
 enemy('carnival_jack', { name: 'The Box', hp: 36, speed: 0, r: 9, cost: 3, heavy: true, color: '#4a8ae8',

@@ -103,7 +103,7 @@ G.skull = (px, x, y, r, o = {}) => {
   px(R(x - r * .08), R(y + r * .4), Math.max(1, R(r * .18)), Math.max(1, R(r * .2)), hole);
 };
 // one jointed arm or leg, shaded like the sprites: lit from the upper left, creased cloth, a cuff and a gloved or bony hand.
-// ramp and hand are five colours, dark to light. o: w width at the shoulder, w1 at the wrist, bend, side, cuff colours, claw, flash
+// ramp and hand are five colours, dark to light. o: w width at the shoulder, w1 at the wrist, bend, side, cuff colours, claw, plain (no creases), flash
 G.limb = (c, x0, y0, x1, y1, ramp, hand, o = {}) => {
   const w = o.w || 7, w1 = o.w1 || w * .72, sd = o.side || 1, bend = o.bend ?? 5, hw = o.hw || w1 * .62 + .8, len = o.len || hw * 1.5, O = '#0b0910', FL = '#fff'; x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
   const mx = (x0 + x1) / 2 + sd * bend, my = (y0 + y1) / 2 + bend * .65, wm = (w + w1) / 2 + .6, a = Math.atan2(y1 - my, x1 - mx), ca = Math.cos(a), sa = Math.sin(a), l1 = Math.hypot(mx - x0, my - y0) || 1, P = [[x0, y0, mx, my, w / 2, wm / 2, ramp, 0], [mx, my, x1, y1, wm / 2, w1 / 2, ramp, l1]], cu = o.cuff;
@@ -114,7 +114,7 @@ G.limb = (c, x0, y0, x1, y1, ramp, hand, o = {}) => {
     for (let y = Math.max(Y0, Math.floor(Math.min(ay, by) - r)); y < Math.min(Y1, Math.max(ay, by) + r); y++) for (let x = Math.max(X0, Math.floor(Math.min(ax, bx) - r)); x < Math.min(X1, Math.max(ax, bx) + r); x++) {
       const px = x + .5 - ax, py = y + .5 - ay, t = Math.max(0, Math.min(1, (px * vx + py * vy) / L)), dx = px - vx * t, dy = py - vy * t, d = Math.hypot(dx, dy), q = r0 + (r1 - r0) * t, k = (y - Y0) * W + x - X0; if (d > q + 1) continue; if (d > q) { if (!M[k] || al === -1) M[k] = O; else if (al === -2) M[k] = rp[0]; continue; }
       const u = d / q, nx = d ? dx / d * u : 0, ny = d ? dy / d * u : 0; let v = nx * -.53 + ny * -.63 + Math.sqrt(1 - u * u) * .57;
-      if (al >= 0 && q > 2) { const s = (dx * vy - dy * vx) / l, g = al + t * l; if (Math.sin(g * .95 + s * .9) > .62) v -= .24; if (al && t < .12) v -= .15; }
+      if (al >= 0 && q > 2 && !o.plain) { const s = (dx * vy - dy * vx) / l, g = al + t * l; if (Math.sin(g * .95 + s * .9) > .62) v -= .24; if (al && t < .12) v -= .15; }
       M[k] = o.flash ? FL : rp[Math.max(0, Math.min(4, Math.floor((v + .12) * 4.9)))]; } }
   for (let y = 0; y < Y1 - Y0; y++) for (let x = 0; x < W;) { const q = M[y * W + x]; let n = 1; if (q) { while (x + n < W && M[y * W + x + n] === q) n++; c.fillStyle = q; c.fillRect(X0 + x, Y0 + y, n, 1); } x += n; }
 };
