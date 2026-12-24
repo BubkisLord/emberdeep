@@ -21,7 +21,7 @@ const kind = (id, w, h, n, fn, o) => { paint('bk_' + id, w, h, n, fn, { outline:
 const deco4 = (id, list) => list.map((fn, i) => { paint(id + i, 16, 16, 1, fn, TILE); return id + i; });
 /** room rectangle in px (falls back to a box round the enemy when spawned in a corridor) */
 const area = e => { const r = e.room && e.room.w ? e.room : { x: floor(e.x / 16) - 11, y: floor(e.y / 16) - 7, w: 22, h: 14 }; const x0 = r.x * 16, y0 = r.y * 16, x1 = x0 + r.w * 16, y1 = y0 + r.h * 16; return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; };
-const live = () => G.players.filter(p => !p.downed && !p.dead);
+const live = () => G.alive();
 const someone = e => { const L = live(); return L.length ? G.R.pick(L) : e; };
 const find = type => G.enemyList.find(e => e.type === type && !e.dead);
 /** run fn(e,dt) every frame for t seconds */

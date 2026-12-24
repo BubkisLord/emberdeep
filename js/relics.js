@@ -115,7 +115,7 @@ Object.assign(G.buffs, { r_noon: { name: 'High Noon', mul: { dmg: 1.4 }, color: 
 const has = (id, f) => { for (const p of G.locals()) if (!p.dead && p.relics.includes(id)) f(p); };
 G.rx.mapOut = p => mapOut(p, 1);
 function mapOut(p, all) { const f = G.floor; if (!f || !f.seen || !G.revealRoom) return; const R = G.rng(G.run.seed + ':map' + G.run.floorN + ':' + G.run.loop); R.shuffle(f.rooms.filter(r => !/secret/.test(r.type) && r.id !== f.start)).forEach((r, i, a) => { if (all || i < a.length / 2) G.revealRoom(r); }); }
-G.on('roomLock', () => has('dinnerbell', p => { G.buffPlayer(p, 'r_dinner', 7); G.sfx('bell', p.x, p.y); }));
+G.on('sealIn', p => { if (p.relics.includes('dinnerbell')) { G.buffPlayer(p, 'r_dinner', 7); G.sfx('bell', p.x, p.y); } });
 G.on('roomClear', () => has('grubbybandage', p => { if (!p.downed && p.hp <= p.maxHp / 2) G.healPlayer(p, 1); }));
 G.on('floor', () => { has('motheatenmap', mapOut); has('flattonic', p => { p.ult = Math.max(p.ult, 30); }); });
 // ═════════ rolling ═════════

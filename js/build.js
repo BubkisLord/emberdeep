@@ -118,7 +118,8 @@ const secrets = () => { if (G.floor && G.floor.seen) for (const r of G.floor.roo
 F('f_colossus', 'giantsthimble', 'marchingboots', 'Colossus', 'Your footsteps shake the ground: walking near foes sends out tremors.', { update(p) { if (p.moving && G.frame % 6 === 1 && foesNear(p, 70).length && every(p, 'col', 1.4)) nova(p, p, 66, 20, { kb: 90, color: '#c8942c', sfx: 'stomp' }); } });
 F('f_sherbet', 'sourcandy', 'bloodink', 'Sugar Rush', 'Every ability also throws a ring of eight sour sparks and grants Haste.', { onAbility(p) { haste(p, 3); ring(p, 8, { k: 'r_spark', s: 190, dmg: 16, life: 1, pierce: 1, status: { poison: 3 } }); } });
 
-for (const [ev, h] of [['roomLock', 'onLock'], ['roomClear', 'onClear'], ['floor', 'onFloor']]) G.on(ev, () => { if (G.run) for (const p of G.locals()) if (!p.dead && !p.downed) G.hook(p, h); });
+G.on('sealIn', p => { if (G.run) G.hook(p, 'onLock'); });
+for (const [ev, h] of [['roomClear', 'onClear'], ['floor', 'onFloor']]) G.on(ev, () => { if (G.run) for (const p of G.locals()) if (!p.dead && !p.downed) G.hook(p, h); });
 G.on('graze', p => { if (p.local) G.hook(p, 'onGraze'); });
 
 // ═════════ what a player carries, and what an offer means to them ═════════

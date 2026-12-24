@@ -36,6 +36,7 @@
 /* the cut words */
 #ui .w,#ui .b.go{font-family:EmberWood;font-size:calc(var(--z,40)*1px*var(--k));line-height:.9;color:var(--bone);transform:rotate(var(--r,-2deg));transform-origin:0 60%;padding:.1em .22em .14em .12em;text-shadow:0 .06em 0 #07060b,0 .1em 0 #7f2c20,0 .13em 0 #07060b,.03em .06em 0 #07060b,-.03em .06em 0 #07060b;white-space:nowrap}
 #ui .b.go{--z:44;color:#ffd98a}
+#ui .endui .b.go{max-width:96vw;font-size:min(calc(var(--z,40)*1px*var(--k)),8.8vw)}
 .w .wt,.go .wt{position:relative;z-index:1}
 .br{position:absolute;left:-6%;right:-9%;bottom:.02em;height:.62em;background:var(--tx-brush) 0 0/100% 100% no-repeat;image-rendering:pixelated;clip-path:inset(0 100% 0 0);z-index:0}
 .go .br{clip-path:inset(0 0 0 0);bottom:-.02em;height:.5em;opacity:.95}

@@ -14,20 +14,28 @@ G.roomCenter = r => ({ x: (r.x + r.w / 2) * 16, y: (r.y + r.h / 2) * 16 });
 G.inRoom = (r, x, y, m = 0) => x >= r.x * 16 + m && y >= r.y * 16 + m && x <= (r.x + r.w) * 16 - m && y <= (r.y + r.h) * 16 - m;
 /** random standable point inside a room, away from players by minD px */
 G.freeSpot = (r, minD = 60, rad = 8) => { for (let i = 0; i < 80; i++) { const x = G.R.range(r.x * 16 + 14, (r.x + r.w) * 16 - 14), y = G.R.range(r.y * 16 + 14, (r.y + r.h) * 16 - 14); if (blocked(x, y, rad, false)) continue; if (i < 60 && G.players.some(p => !p.dead && G.dist(p.x, p.y, x, y) < minD)) continue; return { x, y }; } return G.roomCenter(r); };
+/** A locked room holds only who is inside it. G.heldIn(p) is the locked room p stands in, or null; everyone else may still walk in through its shut doors. */
+const sealed = r => !!r && r.state === 'active' && !!r.doors && r.doors.some(d => G.doorTiles(d).some(([x, y]) => G.tile(x, y) === T.SHUT));
+G.heldIn = p => { if (G.tileAt(p.x, p.y) === T.SHUT) return null; const r = G.roomAt(p.x, p.y); return sealed(r) ? r : null; };
+/** While a locked room's foes and set pieces run, G.alive() and G.locals() mean the players in there with them. */
+let arena = null; const within = (r, f) => { const was = arena; arena = sealed(r) ? r : null; try { return f(); } finally { arena = was; } };
+let pass = false;   // set while a player who is outside every locked room moves
 function blocked(x, y, r, fly) {
   const x0 = Math.floor((x - r) / 16), x1 = Math.floor((x + r) / 16), y0 = Math.floor((y - r) / 16), y1 = Math.floor((y + r) / 16);
-  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const t = G.tile(i, j); if (!(fly ? SHOT[t] || WALK[t] : WALK[t])) return true; }
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { const t = G.tile(i, j); if (!(fly ? SHOT[t] || WALK[t] : WALK[t]) && !(pass && t === T.SHUT)) return true; }
   for (const o of G.objs) { const d = G.objTypes[o.type]; if (d && d.solid && (typeof d.solid !== 'function' || d.solid(o))) { const R = d.r || 8; if (Math.abs(o.x - x) < R + r && Math.abs(o.y - y) < R + r) return true; } }
   return false;
 }
 G.blocked = blocked;
 /** move with sliding collision. fly=true crosses pits/low blocks. returns true if it hit something */
-G.move = (e, dx, dy, r, fly) => {
+G.move = (e, dx, dy, r, fly) => { if (!G.players || !G.players.includes(e)) return move(e, dx, dy, r, fly); pass = !G.heldIn(e); try { return move(e, dx, dy, r, fly); } finally { pass = false; } };
+const step = (x, y) => { const t = G.tileAt(x, y); return WALK[t] || pass && t === T.SHUT; };
+function move(e, dx, dy, r, fly) {
   let hit = false; const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6)); dx /= n; dy /= n;
   const stuck = blocked(e.x, e.y, r, fly);
-  for (let i = 0; i < n; i++) { if (stuck || !blocked(e.x + dx, e.y, r, fly)) { if (!stuck || WALK[G.tileAt(e.x + dx, e.y)] || fly) e.x += dx; } else hit = true; if (stuck || !blocked(e.x, e.y + dy, r, fly)) { if (!stuck || WALK[G.tileAt(e.x, e.y + dy)] || fly) e.y += dy; } else hit = true; }
+  for (let i = 0; i < n; i++) { if (stuck || !blocked(e.x + dx, e.y, r, fly)) { if (!stuck || step(e.x + dx, e.y) || fly) e.x += dx; } else hit = true; if (stuck || !blocked(e.x, e.y + dy, r, fly)) { if (!stuck || step(e.x, e.y + dy) || fly) e.y += dy; } else hit = true; }
   return hit;
-};
+}
 G.los = (ax, ay, bx, by) => { const n = Math.ceil(G.dist(ax, ay, bx, by) / 6); for (let i = 1; i < n; i++) if (!SHOT[G.tileAt(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)]) return false; return true; };
 
 // ---------- run flow ----------
@@ -92,8 +100,8 @@ G.recalc = p => {
   s.maxHp = Math.max(1, Math.round(s.maxHp)); const old = p.maxHp; p.stats = s; p.maxHp = s.maxHp; if (p.maxHp > old && old > 1) p.hp += p.maxHp - old; p.hp = Math.min(p.hp, p.maxHp);
 };
 G.player = id => G.players.find(p => p.id === id);
-G.alive = () => G.players.filter(p => !p.downed && !p.dead);
-G.locals = () => G.players.filter(p => p.local);
+G.alive = () => { const L = G.players.filter(p => !p.downed && !p.dead); if (!arena) return L; const I = L.filter(p => G.heldIn(p) === arena); return I.length ? I : L; };
+G.locals = () => G.players.filter(p => p.local && (!arena || G.heldIn(p) === arena));
 /** run hook on all of a local player's relics + class: relic.onHit(p, ...args) etc. For 'onDamage' style hooks return value replaces first arg. */
 G.hook = (p, name, val, ...rest) => {
   const c = G.classes[p.cls]; const run = d => { if (d && d[name]) try { const r = d[name](p, val, ...rest); if (r !== undefined) val = r; } catch (e) { G.err('hook.' + name, e); } };
@@ -164,10 +172,11 @@ function stepTarget(p, dt, pressed) {
   const rel = T.let && castMode(p) === 'release'; T.let = false; const go = rel || pressed('trig') || (!T.held && pressed(T.slot)) || I.touchUp;
   if (go) { if (!T.ok) { G.sfx('deny'); if (rel) p.tgt = null; return; } p.tgt = null; p.noFire = true; cast(p, T.slot, A, { x, y, e }); }
 }
+const footing = p => { const t = G.tileAt(p.x, p.y); return G.walkable(t) || t === T.SHUT; };   // a shut door underfoot is one you are walking in through
 function stepPlayer(p, dt) {
   p.at += dt; if (p.flash > 0) p.flash -= dt;
   if (!p.local) { return; }                                                // net layer interpolates remote players
-  const I = p.input, d = G.classes[p.cls] || {};
+  const I = p.input, d = G.classes[p.cls] || {}, held = G.heldIn(p); if (held !== p.held) { p.held = held; if (held && !p.downed && !p.dead) G.emit('sealIn', p, held); }
   if (p.iframes > 0) p.iframes -= dt;
   let rc = false; for (const b in p.buffs) { p.buffs[b] -= dt; const B = G.buffs[b]; if (B && B.tick) B.tick(p, dt); if (p.buffs[b] <= 0) { delete p.buffs[b]; rc = true; if (B && B.end) B.end(p); } } if (rc) G.recalc(p);
   if (p.downed || p.dead) { p.vx = p.vy = 0; p.tgt = null; p.moving = p.downed && Math.hypot(I.mx, I.my) > .15; if (p.moving && Math.abs(I.mx) > .1) p.face = I.mx > 0 ? 1 : -1; if (p.downed) { let sp = 18; G.move(p, I.mx * sp * dt, I.my * sp * dt, 4, false); } return; }
@@ -177,7 +186,7 @@ function stepPlayer(p, dt) {
   let ml = Math.hypot(I.mx, I.my); let mx = I.mx, my = I.my; if (ml > 1) { mx /= ml; my /= ml; } p.moving = ml > .15;
   if (p.slide) { const S = p.slide, k = Math.min(1, dt / S.t); p.x += (S.x - p.x) * k; p.y += (S.y - p.y) * k; p.moving = true; if ((S.t -= dt) <= 0) p.slide = null; Object.assign(p.prev, I); return; }
   // dash (dodge roll): i-frames, crosses pits
-  if (p.dashT > 0) { p.dashT -= dt; const sp = 235 * (d.dashMul || 1); G.move(p, Math.cos(p.dashAng) * sp * dt, Math.sin(p.dashAng) * sp * dt, 4, true); if (p.dashT <= 0) { p.dashT = 0; if (!G.walkable(G.tileAt(p.x, p.y))) { p.x = p.safeX; p.y = p.safeY; hurtPit(p); } G.hook(p, 'onDashEnd'); } if (G.frame % 3 === 0) G.fx('ghost', p.x, p.y, { p }); }
+  if (p.dashT > 0) { p.dashT -= dt; const sp = 235 * (d.dashMul || 1); G.move(p, Math.cos(p.dashAng) * sp * dt, Math.sin(p.dashAng) * sp * dt, 4, true); if (p.dashT <= 0) { p.dashT = 0; if (!footing(p)) { p.x = p.safeX; p.y = p.safeY; hurtPit(p); } G.hook(p, 'onDashEnd'); } if (G.frame % 3 === 0) G.fx('ghost', p.x, p.y, { p }); }
   else {
     if (G.walkable(G.tileAt(p.x, p.y)) && G.tileAt(p.x, p.y) !== T.HAZ) { p.safeX = p.x; p.safeY = p.y; }
     if (pressed('dash')) p.dashBuf = .16; else if (p.dashBuf > 0) p.dashBuf -= dt;   // buffered: a press just before the cooldown ends still counts
@@ -190,7 +199,7 @@ function stepPlayer(p, dt) {
     G.move(p, (p.vx + ex) * dt, (p.vy + ey) * dt, 4, false);
   }
   // never leave anyone wedged inside a pit, wall or freshly closed door (knockback, blinks, doors slamming)
-  if (!p.dashT && !G.walkable(G.tileAt(p.x, p.y))) { p.offT = (p.offT || 0) + dt; if (p.offT > .12) { p.offT = 0; const pit = G.tileAt(p.x, p.y) === T.PIT; let q = p.safeX != null && G.walkable(G.tileAt(p.safeX, p.safeY)) ? { x: p.safeX, y: p.safeY } : null; for (let r = 8; r < 200 && !q; r += 8) for (let a = 0; a < 12 && !q; a++) { const x = p.x + Math.cos(a * .5236) * r, y = p.y + Math.sin(a * .5236) * r; if (!blocked(x, y, 4, false) && G.roomAt(x, y)) q = { x, y }; } if (q) { p.x = q.x; p.y = q.y; p.kbx = p.kby = 0; if (pit) hurtPit(p); } } } else p.offT = 0;
+  if (!p.dashT && !footing(p)) { p.offT = (p.offT || 0) + dt; if (p.offT > .12) { p.offT = 0; const pit = G.tileAt(p.x, p.y) === T.PIT; let q = p.safeX != null && G.walkable(G.tileAt(p.safeX, p.safeY)) ? { x: p.safeX, y: p.safeY } : null; for (let r = 8; r < 200 && !q; r += 8) for (let a = 0; a < 12 && !q; a++) { const x = p.x + Math.cos(a * .5236) * r, y = p.y + Math.sin(a * .5236) * r; if (!blocked(x, y, 4, false) && G.roomAt(x, y)) q = { x, y }; } if (q) { p.x = q.x; p.y = q.y; p.kbx = p.kby = 0; if (pit) hurtPit(p); } } } else p.offT = 0;
   if (p.casting > 0) p.casting -= dt;
   // class code. d.fire called every frame while held AND p.cd.fire<=0 ; abilities on press
   const safe = (n, f) => { try { f(); } catch (e) { G.err(p.cls + '.' + n, e); } };
@@ -282,7 +291,7 @@ function stepEnemy(e, rdt, k = 1) {
   e.sm = st.slow > 0 ? .5 : 1;
   if (e.kbx || e.kby) { G.move(e, e.kbx * dt, e.kby * dt, Math.min(e.r, 7), d.fly); e.kbx *= .86; e.kby *= .86; if (Math.abs(e.kbx) + Math.abs(e.kby) < 3) e.kbx = e.kby = 0; }
   if (st.stun > 0) return; const sdt = dt * e.sm * k, mind = () => { if (d.think) d.think(e, sdt); if (e.elite) for (const a of e.elite) { const A = G.affixes[a]; if (A && A.think) A.think(e, sdt); } stepCo(e, sdt); };
-  try { if (d.boss) leading(e, mind); else mind(); } catch (x) { G.err('think.' + e.type, x); }
+  try { within(e.room && e.room.doors ? e.room : G.roomAt(e.x, e.y), () => { if (d.boss) leading(e, mind); else mind(); }); } catch (x) { G.err('think.' + e.type, x); }
   // soft separation
   if (!d.boss && !d.anchored) for (const o of G.enemyList) if (o !== e && !G.enemies[o.type].boss) { const dx = e.x - o.x, dy = e.y - o.y, D = Math.hypot(dx, dy), m = (e.r + o.r) * .8; if (D < m && D > .01) G.move(e, dx / D * 20 * dt, dy / D * 20 * dt, Math.min(e.r, 7), d.fly); }
 }
@@ -291,7 +300,7 @@ G.rpc.dotn = (id, v, k) => { const e = G.enemy(id); if (e) G.float(e.x, e.y - e.
 /** coroutine brains: function*(e){ yield seconds; yield 0 (=next frame); yield* sub(e); } */
 function stepCo(e, dt) { if (!e.co) return; e.wait = (e.wait > 0 ? e.wait : 0) - dt; let g = 0; while (e.wait <= 0 && e.co && g++ < 8) { const r = e.co.next(dt); if (r.done) { const d = G.enemies[e.type]; e.co = d.brain && d.brain.loop !== false ? d.brain(e) : null; e.wait = .05; break; } e.wait = r.value || 0; if (!r.value) break; } }
 /** free-standing host coroutine (room events, puzzles). returns handle with .stop() */
-G.coros = []; G.start = gen => { const c = { co: gen, wait: 0, stop() { c.dead = true; } }; G.coros.push(c); return c; };
+G.coros = []; G.start = gen => { const c = { co: gen, wait: 0, room: arena, stop() { c.dead = true; } }; G.coros.push(c); return c; };
 /** boss counter exploited (host): story.js unlocks that Stoker's last page */
 G.stagger = e => G.cast('stagger', e.type); G.rpc.stagger = t => { heldT = G.time + 3.2; G.emit('stagger', t); };
 /** swap a boss's brain (e.g. phase change) */
@@ -407,10 +416,10 @@ function stepStrikes(rdt, k = 1) {
     if (s.t > s.delay + s.active) { s.dead = true; continue; }
     const ok = id => { const l = s.done[id]; if (l === undefined || (s.tick && s.t - l >= s.tick)) { s.done[id] = s.t; return true; } return false; };
     if (s.team === 'p') { if (s.mine) { for (const e of G.enemyList) if (!(e.flags & 32) && !(e.spawnT > 0) && !e.dead && G.inStrike(s, e.x, e.y, e.r) && ok(e.id)) G.damageEnemy(e, s.dmg || 0, { p: s.p, kb: s.kb || 0, ang: s.shape === 'circle' ? G.ang(s.x, s.y, e.x, e.y) : s.ang, status: s.status, strike: true, ult: !s.isUlt }); if (!s.objs) { s.objs = true; G.hitObjs(s, s.dmg || 1, s.p); } } }
-    else for (const p of G.players) if (p.local && !p.downed && !p.dead && G.inStrike(s, p.x, p.y, s.team === 'e' ? p.hitR : 5)) {
+    else { const R = s.team === 'e' ? G.roomAt(s.x, s.y) : null, shut = sealed(R); for (const p of G.players) if (p.local && !(shut && G.heldIn(p) !== R) && !p.downed && !p.dead && G.inStrike(s, p.x, p.y, s.team === 'e' ? p.hitR : 5)) {
       if (s.team === 'e') { if (s.slowMul) p.slowMul = s.slowMul; if (s.dmg && p.iframes <= 0 && ok(p.id)) { G.damagePlayer(p, (s.env ? s.dmg : G.dmgOf(s.dmg)), s.src || 'an explosion', s.ang); if (s.kb) { const a = G.ang(s.x, s.y, p.x, p.y); p.kbx = Math.cos(a) * s.kb; p.kby = Math.sin(a) * s.kb; } } if (s.buff) G.buffPlayer(p, s.buff[0], s.buff[1]); }
       else if (ok(p.id)) { if (s.heal) G.healPlayer(p, s.heal); if (s.buff) G.buffPlayer(p, s.buff[0], s.buff[1]); }
-    }
+    } }
   }
   G.strikes = G.strikes.filter(s => !s.dead);
 }
@@ -449,7 +458,7 @@ G.step = dt => {
   for (const p of G.players) stepPlayer(p, dt);
   const K = G.tempo(), k = clock(K), edt = dt * k; if (G.isHost()) drift(dt);
   for (const e of G.enemyList.slice()) stepEnemy(e, dt, k);
-  if (G.isHost()) { for (const c of G.coros) { if (c.dead) continue; c.wait -= edt; if (c.wait <= 0) try { const r = c.co.next(edt); if (r.done) c.dead = true; else c.wait = r.value || 0; } catch (e) { c.dead = true; G.err('coro', e); } } G.coros = G.coros.filter(c => !c.dead); if (G.updateRooms) try { G.updateRooms(dt); } catch (e) { G.err('rooms', e); } }
-  if (G.floor.theme.update) try { G.floor.theme.update(edt); } catch (e) { G.err('theme', e); }   // every machine (visual ambience; gate gameplay with G.isHost())
+  if (G.isHost()) { for (const c of G.coros) { if (c.dead) continue; c.wait -= edt; if (c.wait <= 0) try { const r = c.room ? within(c.room, () => c.co.next(edt)) : c.co.next(edt); if (r.done) c.dead = true; else c.wait = r.value || 0; } catch (e) { c.dead = true; G.err('coro', e); } } G.coros = G.coros.filter(c => !c.dead); if (G.updateRooms) try { G.updateRooms(dt); } catch (e) { G.err('rooms', e); } }
+  if (G.floor.theme.update) try { const e = G.bossUp(); within(e && G.roomAt(e.x, e.y), () => G.floor.theme.update(edt)); } catch (e) { G.err('theme', e); }   // every machine (visual ambience; gate gameplay with G.isHost())
   stepBullets(dt, K); stepStrikes(dt, k); stepObjs(edt); stepMinions(dt); stepTouch(); G.stepFx(dt);
 };
