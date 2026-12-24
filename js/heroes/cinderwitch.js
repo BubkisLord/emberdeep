@@ -5,8 +5,7 @@
   const sin = Math.sin;
   const cos = Math.cos;
   const kit = G.kits.heroes;
-  const { rate, reach, fired, volley, R_, landing, dest, self, spot, ps, ultLock, fnPart, def, icon, VI, prim, at } =
-    kit;
+  const { rate, reach, fired, volley, R_, landing, dest, self, spot, ps, ultLock, fnPart, def, VI, prim, at } = kit;
 
   const kindle = (p, e, n) => {
     const D = p.data;
@@ -259,332 +258,187 @@
       p.data.trail = 0;
     },
   });
-  icon('cinderwitch', 'primary', px => {
-    px.line(2, 11, 7, 6, '#e8c890', 1);
-    px(6, 4, 4, 4, '#c8602c');
-    px(8, 2, 3, 6, '#ff9a3c');
-    px(9, 1, 1, 3, '#ff9a3c');
-    px(8, 5, 2, 2, '#ffe08a');
+
+  VI('cinderwitch', 'fire', 'cough', {
+    name: 'Dragon Cough',
+    desc: 'A short, constant breath of flame. Hits everything in front of you; Kindling builds slowly.',
+    ...prim(0.12, (p, o) => {
+      p.data.kf = G.time + 0.03;
+      ps(p, {
+        shape: 'cone',
+        ...at(p, o),
+        ang: p.aim,
+        len: 58 * reach(p),
+        arc: 0.66,
+        dmg: 3.2 * o.mul,
+        kb: 8,
+        status: { burn: 1.5 },
+        vis: 'puffcone',
+        sfx: 'fire',
+      });
+    }),
   });
-  icon('cinderwitch', 'a1', px => {
-    for (let i = 0; i < 3; i++) {
-      const x = 3 + i * 3;
-      const h = 3 + i * 2;
-      px(x, 7 - h / 2, 2, h, '#ff9a3c');
-      px(x + 1, 6 - h / 2, 1, h + 2, '#c8602c');
-    }
-    px(2, 6, 1, 2, '#ffe08a');
-    px(9, 5, 1, 4, '#ffe08a');
-    px(12, 3, 1, 8, '#c8602c');
-  });
-  icon('cinderwitch', 'a2', px => {
-    px.line(12, 1, 6, 8, '#c8602c', 4);
-    px.line(11, 2, 6, 8, '#ff9a3c', 2);
-    px.disc(5, 9, 3.2, '#8c3a44');
-    px(3, 8, 2, 1, '#ffae45');
-    px(6, 10, 1, 1, '#ffe08a');
-  });
-  icon('cinderwitch', 'ult', px => {
-    px.disc(7, 9, 4, '#c8602c');
-    px(5, 3, 2, 5, '#c8602c');
-    px(8, 2, 2, 6, '#ff9a3c');
-    px(3, 6, 2, 3, '#ff9a3c');
-    px(10, 6, 1, 3, '#c8602c');
-    px.disc(7, 10, 2.5, '#ff9a3c');
-    px(6, 9, 2, 3, '#ffe08a');
-    px(7, 10, 1, 2, '#fff');
-  });
-  VI(
-    'cinderwitch',
-    'fire',
-    'cough',
-    {
-      name: 'Dragon Cough',
-      desc: 'A short, constant breath of flame. Hits everything in front of you; Kindling builds slowly.',
-      ...prim(0.12, (p, o) => {
-        p.data.kf = G.time + 0.03;
-        ps(p, {
-          shape: 'cone',
-          ...at(p, o),
-          ang: p.aim,
-          len: 58 * reach(p),
-          arc: 0.66,
-          dmg: 3.2 * o.mul,
-          kb: 8,
-          status: { burn: 1.5 },
-          vis: 'puffcone',
-          sfx: 'fire',
-        });
-      }),
-    },
-    px => {
-      px(1, 6, 3, 3, '#e8c890');
-      for (let i = 0; i < 4; i++) {
-        px(4 + i * 2, 7 - i - 1, 2, 3 + i * 2, ['#ffe08a', '#ffae45', '#ff9a3c', '#c8602c'][i]);
-      }
-    },
-  );
-  VI(
-    'cinderwitch',
-    'fire',
-    'coal',
-    {
-      name: 'Coal Scuttle',
-      desc: 'Lob a heavy, slow coal that bursts on whatever it meets. Two Kindling a hit.',
-      ...prim(0.82, (p, o) =>
-        volley(
-          p,
-          { k: 'h_coal', s: 165, life: 1.05, dmg: 14, status: { burn: 2.5 }, kb: 70, sfx: 'fireball' },
-          { ...o, spread: 0.24, m: 14 },
-          {
-            end: b =>
-              G.nova(p, b.x, b.y, 28 * reach(p), 11 * (b.dmg / 14), {
-                color: '#ff9a3c',
-                sfx: 'explode',
-                status: { burn: 2 },
-                kb: 50,
-              }),
-          },
-        ),
+  VI('cinderwitch', 'fire', 'coal', {
+    name: 'Coal Scuttle',
+    desc: 'Lob a heavy, slow coal that bursts on whatever it meets. Two Kindling a hit.',
+    ...prim(0.82, (p, o) =>
+      volley(
+        p,
+        { k: 'h_coal', s: 165, life: 1.05, dmg: 14, status: { burn: 2.5 }, kb: 70, sfx: 'fireball' },
+        { ...o, spread: 0.24, m: 14 },
+        {
+          end: b =>
+            G.nova(p, b.x, b.y, 28 * reach(p), 11 * (b.dmg / 14), {
+              color: '#ff9a3c',
+              sfx: 'explode',
+              status: { burn: 2 },
+              kb: 50,
+            }),
+        },
       ),
+    ),
+  });
+  VI('cinderwitch', 'a1', 'fuse', {
+    name: 'Lit Fuse',
+    desc: 'A line of fire runs along the floor, burns for 4s, and ends in a bang.',
+    cd: 7,
+    aim: p => ({ shape: 'line', len: 125 * reach(p), w: 18, range: 0 }),
+    use(p) {
+      const len = 125 * reach(p);
+      const a = p.aim;
+      const x = p.x;
+      const y = p.y;
+      ps(p, {
+        shape: 'line',
+        x,
+        y,
+        ang: a,
+        len,
+        w: 18,
+        active: 4,
+        tick: 0.4,
+        dmg: 5,
+        status: { burn: 1.5 },
+        vis: 'fuse',
+        sfx: 'fire',
+      });
+      ps(p, {
+        shape: 'circle',
+        x: x + cos(a) * (len - 18),
+        y: y + sin(a) * (len - 18),
+        r: 28,
+        delay: 0.5,
+        dmg: 28,
+        kb: 120,
+        status: { burn: 3 },
+        style: 'blast',
+        color: '#ff9a3c',
+        sfx: 'explode',
+      });
     },
-    px => {
-      px.disc(8, 6, 4, '#c8602c');
-      px.disc(7, 5, 2.6, '#ff9a3c');
-      px(6, 4, 2, 1, '#ffe08a');
-      px(2, 10, 2, 2, '#8c3a44');
-      px(4, 9, 1, 1, '#ff9a3c');
-      px(1, 8, 1, 1, '#ff9a3c');
+  });
+  VI('cinderwitch', 'a1', 'snuff', {
+    name: 'All at Once',
+    desc: 'Snap your fingers: every burning foe around you erupts. Useless if nobody is on fire.',
+    cd: 6,
+    aim: { shape: 'circle', r: 96, range: 0 },
+    use(p) {
+      const L = G.enemiesIn(p.x, p.y, 96).filter(e => e.flags & 2);
+      if (!L.length) return false;
+      for (const e of L.slice(0, 12)) {
+        G.nova(p, e.x, e.y, 26, 30, { fx: 'h_erupt', sfx: 'fireball', kb: 60, status: { burn: 3 } });
+      }
+      G.shake(4);
     },
-  );
-  VI(
-    'cinderwitch',
-    'a1',
-    'fuse',
-    {
-      name: 'Lit Fuse',
-      desc: 'A line of fire runs along the floor, burns for 4s, and ends in a bang.',
-      cd: 7,
-      aim: p => ({ shape: 'line', len: 125 * reach(p), w: 18, range: 0 }),
-      use(p) {
-        const len = 125 * reach(p);
-        const a = p.aim;
-        const x = p.x;
-        const y = p.y;
-        ps(p, {
-          shape: 'line',
-          x,
-          y,
-          ang: a,
-          len,
-          w: 18,
-          active: 4,
-          tick: 0.4,
-          dmg: 5,
-          status: { burn: 1.5 },
-          vis: 'fuse',
-          sfx: 'fire',
-        });
+  });
+  VI('cinderwitch', 'a2', 'cat', {
+    name: 'Soot Cat',
+    desc: 'Call something small and flammable. For 9s it trots from foe to foe, setting each alight.',
+    cd: 13,
+    aim: { shape: 'circle', r: 9, range: 100 },
+    use(p) {
+      const t = G.aimPoint(p, 100, 40);
+      const q = landing(p, t.x, t.y);
+      G.addMinion(p, 'h_cat', q.x, q.y, 9);
+      G.castFx('h_puff', q.x, q.y, { cols: ['#ff9a3c', '#40204f', '#c8602c'] });
+      G.castSfx('fire', q.x, q.y);
+    },
+  });
+  VI('cinderwitch', 'a2', 'flue', {
+    name: 'Up the Flue',
+    desc: 'Leave in a burst of flame and arrive in another, somewhere better.',
+    cd: 7,
+    aim: { shape: 'circle', r: 32, range: 125 },
+    use(p) {
+      const t = dest(p, 125, -70);
+      const q = landing(p, t.x, t.y);
+      const b = (x, y) => G.nova(p, x, y, 32, 24, { fx: 'h_erupt', sfx: 'fireball', status: { burn: 3 }, kb: 110 });
+      b(p.x, p.y);
+      p.x = q.x;
+      p.y = q.y;
+      p.iframes = Math.max(p.iframes, 0.35);
+      b(p.x, p.y);
+    },
+  });
+  VI('cinderwitch', 'ult', 'stars', {
+    name: 'Every Star at Once',
+    desc: 'Fourteen meteors come down across a wide circle in three seconds.',
+    aim: { shape: 'circle', r: 78, range: 200, snap: true },
+    use(p) {
+      const t = G.aimPoint(p, 200, 90);
+      for (let i = 0; i < 14; i++) {
+        const a = i * 2.4;
+        const q = i ? 56 * Math.sqrt(i / 14) : 0;
+        const d = 0.5 + i * 0.2;
+        const X = t.x + cos(a) * q;
+        const Y = t.y + sin(a) * q;
         ps(p, {
           shape: 'circle',
-          x: x + cos(a) * (len - 18),
-          y: y + sin(a) * (len - 18),
-          r: 28,
-          delay: 0.5,
-          dmg: 28,
-          kb: 120,
+          x: X,
+          y: Y,
+          r: 26,
+          delay: d,
+          dmg: 40,
+          kb: 50,
           status: { burn: 3 },
           style: 'blast',
           color: '#ff9a3c',
+          vis: 'meteor',
+          isUlt: 1,
           sfx: 'explode',
         });
-      },
-    },
-    px => {
-      px.line(1, 11, 8, 6, '#e8c890');
-      px.disc(10, 4, 2.6, '#ff9a3c');
-      px(9, 3, 2, 2, '#ffe08a');
-      px(10, 0, 1, 2, '#ffe08a');
-      px(12, 6, 1, 1, '#ffe08a');
-      px(3, 8, 1, 2, '#ff9a3c');
-      px(6, 5, 1, 2, '#ff9a3c');
-    },
-  );
-  VI(
-    'cinderwitch',
-    'a1',
-    'snuff',
-    {
-      name: 'All at Once',
-      desc: 'Snap your fingers: every burning foe around you erupts. Useless if nobody is on fire.',
-      cd: 6,
-      aim: { shape: 'circle', r: 96, range: 0 },
-      use(p) {
-        const L = G.enemiesIn(p.x, p.y, 96).filter(e => e.flags & 2);
-        if (!L.length) return false;
-        for (const e of L.slice(0, 12)) {
-          G.nova(p, e.x, e.y, 26, 30, { fx: 'h_erupt', sfx: 'fireball', kb: 60, status: { burn: 3 } });
-        }
-        G.shake(4);
-      },
-    },
-    px => {
-      px.disc(4, 4, 2.4, '#ff9a3c');
-      px.disc(10, 5, 2.4, '#ff9a3c');
-      px.disc(6, 10, 2.4, '#ff9a3c');
-      px(4, 3, 1, 2, '#fff');
-      px(10, 4, 1, 2, '#fff');
-      px(6, 9, 1, 2, '#fff');
-      px(7, 6, 1, 1, '#ffe08a');
-    },
-  );
-  VI(
-    'cinderwitch',
-    'a2',
-    'cat',
-    {
-      name: 'Soot Cat',
-      desc: 'Call something small and flammable. For 9s it trots from foe to foe, setting each alight.',
-      cd: 13,
-      aim: { shape: 'circle', r: 9, range: 100 },
-      use(p) {
-        const t = G.aimPoint(p, 100, 40);
-        const q = landing(p, t.x, t.y);
-        G.addMinion(p, 'h_cat', q.x, q.y, 9);
-        G.castFx('h_puff', q.x, q.y, { cols: ['#ff9a3c', '#40204f', '#c8602c'] });
-        G.castSfx('fire', q.x, q.y);
-      },
-    },
-    px => {
-      px(3, 6, 6, 4, '#8a6a9a');
-      px(8, 3, 4, 4, '#8a6a9a');
-      px(8, 2, 1, 1, '#8a6a9a');
-      px(11, 2, 1, 1, '#8a6a9a');
-      px(9, 5, 1, 1, '#ffd860');
-      px(11, 5, 1, 1, '#ffd860');
-      px(3, 10, 1, 2, '#8a6a9a');
-      px(8, 10, 1, 2, '#8a6a9a');
-      px(1, 3, 2, 4, '#ff9a3c');
-      px(1, 2, 1, 2, '#ffe08a');
-    },
-  );
-  VI(
-    'cinderwitch',
-    'a2',
-    'flue',
-    {
-      name: 'Up the Flue',
-      desc: 'Leave in a burst of flame and arrive in another, somewhere better.',
-      cd: 7,
-      aim: { shape: 'circle', r: 32, range: 125 },
-      use(p) {
-        const t = dest(p, 125, -70);
-        const q = landing(p, t.x, t.y);
-        const b = (x, y) => G.nova(p, x, y, 32, 24, { fx: 'h_erupt', sfx: 'fireball', status: { burn: 3 }, kb: 110 });
-        b(p.x, p.y);
-        p.x = q.x;
-        p.y = q.y;
-        p.iframes = Math.max(p.iframes, 0.35);
-        b(p.x, p.y);
-      },
-    },
-    px => {
-      px(2, 8, 4, 4, '#8c3a44');
-      px(3, 6, 2, 3, '#ff9a3c');
-      px(8, 2, 4, 4, '#8c3a44');
-      px(9, 1, 2, 3, '#ffe08a');
-      px(6, 7, 1, 1, '#fff');
-      px(7, 6, 1, 1, '#fff');
-      px(5, 9, 1, 1, '#fff');
-    },
-  );
-  VI(
-    'cinderwitch',
-    'ult',
-    'stars',
-    {
-      name: 'Every Star at Once',
-      desc: 'Fourteen meteors come down across a wide circle in three seconds.',
-      aim: { shape: 'circle', r: 78, range: 200, snap: true },
-      use(p) {
-        const t = G.aimPoint(p, 200, 90);
-        for (let i = 0; i < 14; i++) {
-          const a = i * 2.4;
-          const q = i ? 56 * Math.sqrt(i / 14) : 0;
-          const d = 0.5 + i * 0.2;
-          const X = t.x + cos(a) * q;
-          const Y = t.y + sin(a) * q;
-          ps(p, {
-            shape: 'circle',
-            x: X,
-            y: Y,
-            r: 26,
-            delay: d,
-            dmg: 40,
-            kb: 50,
-            status: { burn: 3 },
-            style: 'blast',
-            color: '#ff9a3c',
-            vis: 'meteor',
-            isUlt: 1,
-            sfx: 'explode',
-          });
-        }
-        ultLock(p, 3.5);
-      },
-    },
-    px => {
-      for (const [x, y] of [
-        [4, 6],
-        [9, 9],
-        [11, 4],
-      ]) {
-        px.line(x + 2, y - 4, x, y, '#ff9a3c', 1);
-        px.disc(x, y, 1.8, '#c8602c');
-        px(x - 1, y - 1, 1, 1, '#ffe08a');
       }
-      px(1, 12, 12, 1, '#ff9a3c');
+      ultLock(p, 3.5);
     },
-  );
-  VI(
-    'cinderwitch',
-    'ult',
-    'match',
-    {
-      name: 'The Long Match',
-      desc: 'Strike the last good match. For 3s a beam of white fire goes wherever you look, and bullets in it boil away.',
-      aim: { shape: 'line', len: 185, w: 26, range: 0 },
-      use(p) {
-        ps(p, {
-          shape: 'line',
-          x: p.x,
-          y: p.y,
-          ang: p.aim,
-          len: 185,
-          w: 26,
-          active: 3,
-          tick: 0.15,
-          dmg: 11,
-          kb: 20,
-          status: { burn: 3 },
-          follow: 'p' + p.id,
-          followAim: 1,
-          vis: 'firebeam',
-          isUlt: 1,
-          sfx: 'fireball',
-        });
-        p.data.lm = 3;
-        ultLock(p, 3);
-        G.shake(5);
-      },
+  });
+  VI('cinderwitch', 'ult', 'match', {
+    name: 'The Long Match',
+    desc: 'Strike the last good match. For 3s a beam of white fire goes wherever you look, and bullets in it boil away.',
+    aim: { shape: 'line', len: 185, w: 26, range: 0 },
+    use(p) {
+      ps(p, {
+        shape: 'line',
+        x: p.x,
+        y: p.y,
+        ang: p.aim,
+        len: 185,
+        w: 26,
+        active: 3,
+        tick: 0.15,
+        dmg: 11,
+        kb: 20,
+        status: { burn: 3 },
+        follow: 'p' + p.id,
+        followAim: 1,
+        vis: 'firebeam',
+        isUlt: 1,
+        sfx: 'fireball',
+      });
+      p.data.lm = 3;
+      ultLock(p, 3);
+      G.shake(5);
     },
-    px => {
-      px(1, 9, 3, 2, '#e8c890');
-      px.line(4, 8, 13, 2, '#c8602c', 4);
-      px.line(4, 8, 13, 2, '#ffae45', 2);
-      px.line(5, 8, 13, 2, '#fff');
-    },
-  );
+  });
 
   // used by the other files of this group
   Object.assign(kit, { kindle });

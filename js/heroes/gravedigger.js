@@ -8,7 +8,6 @@
     VIS,
     FX,
     def,
-    icon,
     VI,
     at,
     wpn,
@@ -469,202 +468,116 @@
       }
     };
   }
-  icon('gravedigger', 'primary', px => {
-    px.line(2, 12, 8, 6, '#a87444', 2);
-    px(7, 2, 5, 5, '#a4adba');
-    px(8, 1, 5, 4, '#dfe6f0');
-    px(7, 6, 3, 2, '#5e6778');
-  });
-  icon('gravedigger', 'a1', px => {
-    px.ell(7, 11, 5.4, 2, '#6a4c34');
-    px(6, 4, 2, 7, '#a8d4a4');
-    px(4, 2, 1, 4, '#a8d4a4');
-    px(6, 1, 1, 4, '#a8d4a4');
-    px(8, 1, 1, 4, '#a8d4a4');
-    px(10, 3, 1, 3, '#7fae8a');
-    px(4, 5, 6, 2, '#a8d4a4');
-  });
-  icon('gravedigger', 'a2', px => {
-    px.ell(7, 8, 6, 4, '#6a4c34');
-    px.ell(7, 8, 4.6, 2.8, '#120c0a');
-    px(6, 1, 2, 4, '#8dffcf');
-    px(5, 4, 4, 1, '#8dffcf');
-    px(6, 5, 2, 1, '#8dffcf');
-  });
-  icon('gravedigger', 'ult', px => {
-    px(3, 3, 8, 9, '#8a93a4');
-    px(4, 2, 6, 1, '#8a93a4');
-    px(3, 3, 1, 9, '#c2cad6');
-    px(6, 4, 2, 6, '#3c4454');
-    px(5, 5, 4, 2, '#3c4454');
-    px(1, 12, 12, 1, '#6a4c34');
-  });
-  VI(
-    'gravedigger',
-    'fire',
-    'mattock',
-    {
-      name: 'Mattock',
-      desc: 'One great overhead blow at a time. It splits the floor in a line and hits everyone standing on it.',
-      pace: 0.82,
-      volley(p, o) {
-        const q = at(p, o);
-        ps(p, {
-          shape: 'line',
-          ...q,
-          ang: p.aim,
-          len: 74 * reach(p),
-          w: 24,
-          dmg: 36 * o.mul * more(p),
-          kb: 120,
-          status: { slow: 0.8 },
-          vis: 'crack',
-          sfx: 'slam',
-        });
-      },
-      fire(p) {
-        const t = 0.82 / rate(p);
-        p.data.sw = (p.data.sw || 0) + 1;
-        p.cd.fire = t;
-        this.volley(p, { mul: 1 });
-        mark(p.id, 1);
-        G.shake(1);
-        toil(p, t, p.x + cos(p.aim) * 36, p.y + sin(p.aim) * 36);
-        fired(p);
-      },
+
+  VI('gravedigger', 'fire', 'mattock', {
+    name: 'Mattock',
+    desc: 'One great overhead blow at a time. It splits the floor in a line and hits everyone standing on it.',
+    pace: 0.82,
+    volley(p, o) {
+      const q = at(p, o);
+      ps(p, {
+        shape: 'line',
+        ...q,
+        ang: p.aim,
+        len: 74 * reach(p),
+        w: 24,
+        dmg: 36 * o.mul * more(p),
+        kb: 120,
+        status: { slow: 0.8 },
+        vis: 'crack',
+        sfx: 'slam',
+      });
     },
-    px => {
-      px.line(3, 12, 8, 4, '#a87444', 2);
-      px.line(3, 3, 12, 5, '#a4adba', 2);
-      px(2, 3, 2, 2, '#dfe6f0');
-      px(12, 5, 1, 2, '#5e6778');
+    fire(p) {
+      const t = 0.82 / rate(p);
+      p.data.sw = (p.data.sw || 0) + 1;
+      p.cd.fire = t;
+      this.volley(p, { mul: 1 });
+      mark(p.id, 1);
+      G.shake(1);
+      toil(p, t, p.x + cos(p.aim) * 36, p.y + sin(p.aim) * 36);
+      fired(p);
     },
-  );
-  VI(
-    'gravedigger',
-    'fire',
-    'lantern',
-    {
-      name: 'Corpse Candle',
-      desc: 'Swap the spade for a lantern that lets out seeking wisps. Safer, further off, and gentler.',
-      pace: 0.4,
-      volley(p, o) {
-        volley(
-          p,
-          { k: 'h_wisp', s: 190, life: 0.85, dmg: 12, home: 5, kb: 20, sfx: 'shoot' },
-          { ...o, m: 12, spread: 0.5 },
-        );
-      },
-      fire(p) {
-        const t = 0.4 / rate(p);
-        p.cd.fire = t;
-        this.volley(p, { mul: 1 });
-        const e = G.aimPoint(p, 150, 60);
-        toil(p, t, e.x, e.y);
-        fired(p);
-      },
+  });
+  VI('gravedigger', 'fire', 'lantern', {
+    name: 'Corpse Candle',
+    desc: 'Swap the spade for a lantern that lets out seeking wisps. Safer, further off, and gentler.',
+    pace: 0.4,
+    volley(p, o) {
+      volley(
+        p,
+        { k: 'h_wisp', s: 190, life: 0.85, dmg: 12, home: 5, kb: 20, sfx: 'shoot' },
+        { ...o, m: 12, spread: 0.5 },
+      );
     },
-    px => {
-      px(4, 3, 6, 8, '#2a211b');
-      px(5, 4, 4, 6, '#1f7a62');
-      px(6, 5, 2, 4, '#8dffcf');
-      px(5, 1, 4, 1, '#a4adba');
-      px(4, 2, 1, 1, '#a4adba');
-      px(9, 2, 1, 1, '#a4adba');
+    fire(p) {
+      const t = 0.4 / rate(p);
+      p.cd.fire = t;
+      this.volley(p, { mul: 1 });
+      const e = G.aimPoint(p, 150, 60);
+      toil(p, t, e.x, e.y);
+      fired(p);
     },
-  );
-  VI(
-    'gravedigger',
-    'a1',
-    'bones',
-    {
-      name: 'Bone Yard',
-      desc: 'Let nobody up: every grave in the area goes off like a bomb and throws bones. With no grave there, a small one does.',
-      cd: 5.5,
-      aim: { shape: 'circle', r: 62, range: 130 },
-      use(p) {
-        const t = G.aimPoint(p, 130, 40);
-        const L = plots(p).filter(m => G.dist(m.x, m.y, t.x, t.y) < 66);
-        const one = !L.length;
-        if (one) L.push({ x: t.x, y: t.y });
-        L.forEach((m, i) => {
-          if (m.id) G.delMinion(m);
-          G.later(p, i * 0.08, () => {
-            G.nova(p, m.x, m.y, one ? 30 : 42, one ? 26 : 38, { color: '#d6d6c8', kb: 130, sfx: 'explode' });
-            G.castFx('h_dirt', m.x, m.y, {});
-            G.clearBullets(m.x, m.y, 30);
-            if (!one) {
-              for (let j = 0; j < 5; j++) {
-                const q = G.fire({
-                  p,
-                  k: 'h_nail',
-                  x: m.x,
-                  y: m.y - 4,
-                  a: (j / 5) * TAU + i,
-                  s: 230,
-                  life: 0.45,
-                  dmg: 9,
-                  pierce: 1,
-                });
-                if (q) q.noProc = true;
-              }
+  });
+  VI('gravedigger', 'a1', 'bones', {
+    name: 'Bone Yard',
+    desc: 'Let nobody up: every grave in the area goes off like a bomb and throws bones. With no grave there, a small one does.',
+    cd: 5.5,
+    aim: { shape: 'circle', r: 62, range: 130 },
+    use(p) {
+      const t = G.aimPoint(p, 130, 40);
+      const L = plots(p).filter(m => G.dist(m.x, m.y, t.x, t.y) < 66);
+      const one = !L.length;
+      if (one) L.push({ x: t.x, y: t.y });
+      L.forEach((m, i) => {
+        if (m.id) G.delMinion(m);
+        G.later(p, i * 0.08, () => {
+          G.nova(p, m.x, m.y, one ? 30 : 42, one ? 26 : 38, { color: '#d6d6c8', kb: 130, sfx: 'explode' });
+          G.castFx('h_dirt', m.x, m.y, {});
+          G.clearBullets(m.x, m.y, 30);
+          if (!one) {
+            for (let j = 0; j < 5; j++) {
+              const q = G.fire({
+                p,
+                k: 'h_nail',
+                x: m.x,
+                y: m.y - 4,
+                a: (j / 5) * TAU + i,
+                s: 230,
+                life: 0.45,
+                dmg: 9,
+                pierce: 1,
+              });
+              if (q) q.noProc = true;
             }
-          });
+          }
         });
-      },
+      });
     },
-    px => {
-      px.line(3, 3, 11, 11, '#d6d6c8', 2);
-      px.line(11, 3, 3, 11, '#96988c', 2);
-      for (const [x, y] of [
-        [2, 2],
-        [10, 2],
-        [2, 10],
-        [10, 10],
-      ])
-        px(x, y, 3, 3, '#d6d6c8');
-    },
-  );
-  VI(
-    'gravedigger',
-    'a1',
-    'grasp',
-    {
-      name: 'Grasping Hands',
-      desc: 'Hands come up wherever you aim and out of every grave you have, dragging at ankles for 4s.',
-      cd: 8,
-      aim: p => ({ shape: 'circle', r: 40 * reach(p), range: 130, snap: true }),
-      use(p) {
-        const t = G.aimPoint(p, 130, 50);
-        for (const q of [t, ...plots(p)]) {
-          ps(p, {
-            shape: 'circle',
-            x: q.x,
-            y: q.y,
-            r: 40 * reach(p),
-            active: 4,
-            tick: 0.4,
-            dmg: 6,
-            status: { slow: 1 },
-            vis: 'hands',
-            sfx: 'crumble',
-          });
-        }
-      },
-    },
-    px => {
-      px.ell(7, 12, 6, 1.6, '#6a4c34');
-      for (const [x, h] of [
-        [2, 6],
-        [6, 9],
-        [10, 5],
-      ]) {
-        px(x, 11 - h, 2, h, '#a8d4a4');
-        px(x - 1, 10 - h, 1, 2, '#a8d4a4');
-        px(x + 2, 10 - h, 1, 2, '#7fae8a');
+  });
+  VI('gravedigger', 'a1', 'grasp', {
+    name: 'Grasping Hands',
+    desc: 'Hands come up wherever you aim and out of every grave you have, dragging at ankles for 4s.',
+    cd: 8,
+    aim: p => ({ shape: 'circle', r: 40 * reach(p), range: 130, snap: true }),
+    use(p) {
+      const t = G.aimPoint(p, 130, 50);
+      for (const q of [t, ...plots(p)]) {
+        ps(p, {
+          shape: 'circle',
+          x: q.x,
+          y: q.y,
+          r: 40 * reach(p),
+          active: 4,
+          tick: 0.4,
+          dmg: 6,
+          status: { slow: 1 },
+          vis: 'hands',
+          sfx: 'crumble',
+        });
       }
     },
-  );
+  });
   M.h_coffin = {
     r: 12,
     update(m, p, dt) {
@@ -692,134 +605,83 @@
       if (p) dig(p, m.x, m.y);
     },
   };
-  VI(
-    'gravedigger',
-    'a2',
-    'coffin',
-    {
-      name: 'Special Delivery',
-      desc: 'Shove a coffin across the floor. It bowls foes over, soaks up bullets, and becomes a grave where it stops.',
-      cd: 6.5,
-      aim: { shape: 'line', len: 150, w: 30, range: 0 },
-      use(p) {
-        G.addMinion(p, 'h_coffin', p.x + cos(p.aim) * 10, p.y + sin(p.aim) * 10, 0.8, { a: G.r2(p.aim) });
-        G.castSfx('push', p.x, p.y);
-      },
+  VI('gravedigger', 'a2', 'coffin', {
+    name: 'Special Delivery',
+    desc: 'Shove a coffin across the floor. It bowls foes over, soaks up bullets, and becomes a grave where it stops.',
+    cd: 6.5,
+    aim: { shape: 'line', len: 150, w: 30, range: 0 },
+    use(p) {
+      G.addMinion(p, 'h_coffin', p.x + cos(p.aim) * 10, p.y + sin(p.aim) * 10, 0.8, { a: G.r2(p.aim) });
+      G.castSfx('push', p.x, p.y);
     },
-    px => {
-      px(3, 1, 7, 12, '#4a2f20');
-      px(2, 3, 9, 4, '#4a2f20');
-      px(4, 2, 5, 10, '#8a5c36');
-      px(3, 4, 7, 2, '#8a5c36');
-      px(6, 4, 1, 5, '#ffd860');
-      px(5, 5, 3, 1, '#ffd860');
-    },
-  );
-  VI(
-    'gravedigger',
-    'a2',
-    'play',
-    {
-      name: 'Play Dead',
-      desc: 'Lie down in the dirt. Nothing can touch you for 1.2s and foes lose interest, then you sit up rather suddenly. Heals 1 if a grave is near.',
-      cd: 11,
-      aim: self(56),
-      use(p) {
-        p.iframes = Math.max(p.iframes, 1.3);
-        G.buffPlayer(p, 'veil', 1.2);
-        p.casting = 1.2;
+  });
+  VI('gravedigger', 'a2', 'play', {
+    name: 'Play Dead',
+    desc: 'Lie down in the dirt. Nothing can touch you for 1.2s and foes lose interest, then you sit up rather suddenly. Heals 1 if a grave is near.',
+    cd: 11,
+    aim: self(56),
+    use(p) {
+      p.iframes = Math.max(p.iframes, 1.3);
+      G.buffPlayer(p, 'veil', 1.2);
+      p.casting = 1.2;
+      G.castFx('h_dirt', p.x, p.y, { n: 18 });
+      G.later(p, 1.2, () => {
+        G.nova(p, p.x, p.y, 56 * reach(p), 46, { color: '#8dffcf', kb: 180, status: { stun: 1 }, sfx: 'slam' });
         G.castFx('h_dirt', p.x, p.y, { n: 18 });
-        G.later(p, 1.2, () => {
-          G.nova(p, p.x, p.y, 56 * reach(p), 46, { color: '#8dffcf', kb: 180, status: { stun: 1 }, sfx: 'slam' });
-          G.castFx('h_dirt', p.x, p.y, { n: 18 });
-          const m = plots(p).find(q => G.dist(q.x, q.y, p.x, p.y) < 70);
-          if (m) {
-            G.delMinion(m);
-            G.healPlayer(p, 1);
-          }
-          G.shake(4);
-        });
-      },
-    },
-    px => {
-      px.ell(7, 10, 6, 3, '#6a4c34');
-      px(2, 7, 8, 2, '#7c6a50');
-      px(10, 6, 3, 3, '#dcae86');
-      px(11, 3, 1, 2, '#8dffcf');
-      px(9, 2, 1, 1, '#8dffcf');
-    },
-  );
-  VI(
-    'gravedigger',
-    'ult',
-    'wake',
-    {
-      name: 'The Wake',
-      desc: 'For 6s every mourner in the parish walks in a ring around you. They wear foes down and soak up bullets.',
-      aim: self(84),
-      use(p) {
-        const r = 84 * reach(p);
-        ps(p, {
-          shape: 'circle',
-          x: p.x,
-          y: p.y,
-          r,
-          active: 6,
-          tick: 0.4,
-          dmg: 17,
-          kb: 20,
-          status: { slow: 0.6 },
-          follow: 'p' + p.id,
-          vis: 'wake',
-          isUlt: 1,
-        });
-        for (let i = 0; i < 20; i++) {
-          G.later(p, i * 0.3, () => {
-            if (G.bullets.some(b => b.team === 'e' && G.dist(b.x, b.y, p.x, p.y) < r)) {
-              G.clearBullets(p.x, p.y, r);
-            }
-          });
+        const m = plots(p).find(q => G.dist(q.x, q.y, p.x, p.y) < 70);
+        if (m) {
+          G.delMinion(m);
+          G.healPlayer(p, 1);
         }
-        G.castSfx('bell', p.x, p.y);
-        ultLock(p, 6);
-      },
+        G.shake(4);
+      });
     },
-    px => {
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * TAU;
-        px(6 + cos(a) * 5, 6 + sin(a) * 5, 2, 2, '#8dffcf');
+  });
+  VI('gravedigger', 'ult', 'wake', {
+    name: 'The Wake',
+    desc: 'For 6s every mourner in the parish walks in a ring around you. They wear foes down and soak up bullets.',
+    aim: self(84),
+    use(p) {
+      const r = 84 * reach(p);
+      ps(p, {
+        shape: 'circle',
+        x: p.x,
+        y: p.y,
+        r,
+        active: 6,
+        tick: 0.4,
+        dmg: 17,
+        kb: 20,
+        status: { slow: 0.6 },
+        follow: 'p' + p.id,
+        vis: 'wake',
+        isUlt: 1,
+      });
+      for (let i = 0; i < 20; i++) {
+        G.later(p, i * 0.3, () => {
+          if (G.bullets.some(b => b.team === 'e' && G.dist(b.x, b.y, p.x, p.y) < r)) {
+            G.clearBullets(p.x, p.y, r);
+          }
+        });
       }
-      px(6, 4, 2, 6, '#d6bc8c');
-      px(5, 5, 4, 1, '#d6bc8c');
+      G.castSfx('bell', p.x, p.y);
+      ultLock(p, 6);
     },
-  );
-  VI(
-    'gravedigger',
-    'ult',
-    'tom',
-    {
-      name: 'Old Tom',
-      desc: 'Dig up the biggest one. Old Tom fights for 14s, hits everything around him, and stands in front of bullets.',
-      aim: { shape: 'circle', r: 40, range: 90 },
-      use(p) {
-        const t = G.aimPoint(p, 90, 40);
-        const q = landing(p, t.x, t.y);
-        G.addMinion(p, 'h_zomb', q.x, q.y, 14, { big: 1, s: 3 });
-        G.nova(p, q.x, q.y, 50, 60, { color: '#8dffcf', kb: 180, sfx: 'slam', ult: false });
-        G.castFx('h_dirt', q.x, q.y, { n: 26 });
-        G.castSfx('bossRoar', q.x, q.y);
-        G.shake(6);
-        ultLock(p, 9);
-      },
+  });
+  VI('gravedigger', 'ult', 'tom', {
+    name: 'Old Tom',
+    desc: 'Dig up the biggest one. Old Tom fights for 14s, hits everything around him, and stands in front of bullets.',
+    aim: { shape: 'circle', r: 40, range: 90 },
+    use(p) {
+      const t = G.aimPoint(p, 90, 40);
+      const q = landing(p, t.x, t.y);
+      G.addMinion(p, 'h_zomb', q.x, q.y, 14, { big: 1, s: 3 });
+      G.nova(p, q.x, q.y, 50, 60, { color: '#8dffcf', kb: 180, sfx: 'slam', ult: false });
+      G.castFx('h_dirt', q.x, q.y, { n: 26 });
+      G.castSfx('bossRoar', q.x, q.y);
+      G.shake(6);
+      ultLock(p, 9);
     },
-    px => {
-      px(3, 1, 8, 7, '#a8d4a4');
-      px(3, 1, 7, 2, '#5a4a3a');
-      px(5, 4, 1, 2, '#1a2a22');
-      px(8, 4, 2, 1, '#d8405a');
-      px(5, 7, 5, 1, '#3a5a48');
-      px(2, 8, 10, 5, '#7c6a50');
-    },
-  );
+  });
   G.newcomers = { sum, total, dig, rise, plots, onHook, FACE };
 }

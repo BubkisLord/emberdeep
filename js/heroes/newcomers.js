@@ -2,18 +2,13 @@
 // A class may set botOk(p, slot) to tell the practice bots when an ability is worth pressing. An ability with `minor: true` does not count as using an ability for relics and perks.
 'use strict';
 {
-  const { COL, BACK, bk } = G.forge;
+  const { COL, bk } = G.forge;
   const kit = (G.kits.newcomers = {});
 
   const more = p => 1 + 0.55 * Math.min(6, Math.round(p.stats.extraShots || 0)); // what extra shots are worth to something that is not a shot
 
   // ═════════ looks ═════════
   Object.assign(COL, { gambler: '#46c98a', angler: '#ff7d6e', gravedigger: '#d6bc8c' });
-  Object.assign(BACK, {
-    gambler: ['#12342a', '#2f7a56'],
-    angler: ['#14304a', '#2f6a8a'],
-    gravedigger: ['#2a241c', '#665640'],
-  });
   bk(
     'gcard',
     9,

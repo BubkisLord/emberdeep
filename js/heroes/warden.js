@@ -4,7 +4,7 @@
   const sin = Math.sin;
   const cos = Math.cos;
   const kit = G.kits.heroes;
-  const { atk, rate, reach, fired, volley, R_, landing, leap, ps, ultLock, def, icon, VI, prim, at } = kit;
+  const { atk, rate, reach, fired, volley, R_, landing, leap, ps, ultLock, def, VI, prim, at } = kit;
 
   def('warden', {
     name: 'Warden',
@@ -198,288 +198,146 @@
     },
   });
   const reflDmg = p => (p.relics.includes('hinges') ? 20 : 9);
-  icon('warden', 'primary', px => {
-    px.line(3, 11, 8, 6, '#a87444', 2);
-    px(6, 2, 6, 4, '#8599b0');
-    px(8, 4, 4, 5, '#8599b0');
-    px(6, 2, 5, 2, '#c6d4e0');
-    px(9, 5, 2, 2, '#f0c255');
+
+  VI('warden', 'fire', 'bell', {
+    name: 'Curfew Bell',
+    desc: 'Slow tolls that strike everything around you and swallow bullets close by. No aiming needed.',
+    ...prim(0.78, (p, o) => {
+      const q = at(p, o);
+      const r = 42 * reach(p);
+      ps(p, { shape: 'circle', ...q, r, dmg: 34 * o.mul, kb: 90, vis: 'toll', sfx: 'heavySlash' });
+      if (o.mul >= 1 && G.bullets.some(b => b.team === 'e' && G.dist(b.x, b.y, q.x, q.y) < 28)) {
+        G.clearBullets(q.x, q.y, 28);
+      }
+    }),
   });
-  icon('warden', 'a1', px => {
-    px(4, 2, 6, 10, '#a87444');
-    px(3, 3, 8, 9, '#a87444');
-    px(4, 3, 1, 9, '#c99158');
-    px(7, 3, 1, 9, '#6e4528');
-    px(3, 4, 8, 1, '#c6d4e0');
-    px(3, 9, 8, 1, '#c6d4e0');
-    px(9, 6, 1, 2, '#ffd860');
-    px(12, 5, 1, 1, '#ff8a6a');
-    px(11, 6, 1, 2, '#ff8a6a');
-  });
-  icon('warden', 'a2', px => {
-    px(7, 3, 4, 8, '#a87444');
-    px(7, 3, 1, 8, '#c99158');
-    px(7, 4, 4, 1, '#c6d4e0');
-    px(7, 9, 4, 1, '#c6d4e0');
-    for (const [y, x] of [
-      [4, 2],
-      [7, 1],
-      [10, 3],
-    ])
-      px(x, y, 5, 1, '#fff');
-    px(12, 5, 1, 4, '#ffe9a0');
-  });
-  icon('warden', 'ult', px => {
-    for (let i = 0; i < 11; i++) {
-      const h = Math.round(Math.sqrt(30 - (i - 5) ** 2) * 1.5);
-      px(2 + i, 11 - h, 1, 1, '#ffe9a0');
-      px(2 + i, 12 - h, 1, 1, '#f0c255');
-    }
-    px(2, 11, 11, 1, '#f0c255');
-    px(6, 7, 3, 4, '#c6d4e0');
-    px(6, 5, 3, 2, '#8599b0');
-    px(4, 5, 1, 2, '#fff');
-  });
-  VI(
-    'warden',
-    'fire',
-    'bell',
-    {
-      name: 'Curfew Bell',
-      desc: 'Slow tolls that strike everything around you and swallow bullets close by. No aiming needed.',
-      ...prim(0.78, (p, o) => {
-        const q = at(p, o);
-        const r = 42 * reach(p);
-        ps(p, { shape: 'circle', ...q, r, dmg: 34 * o.mul, kb: 90, vis: 'toll', sfx: 'heavySlash' });
-        if (o.mul >= 1 && G.bullets.some(b => b.team === 'e' && G.dist(b.x, b.y, q.x, q.y) < 28)) {
-          G.clearBullets(q.x, q.y, 28);
-        }
-      }),
+  VI('warden', 'fire', 'knocker', {
+    name: 'Door Knocker',
+    desc: 'Jabs a weight on a long chain. Every third jab hooks foes and drags them to you.',
+    ...prim(0.44, (p, o) => {
+      const h = o.heavy != null ? o.heavy : p.data.kn === 2;
+      ps(p, {
+        shape: 'line',
+        ...at(p, o),
+        ang: p.aim,
+        len: 82 * reach(p),
+        w: 14,
+        dmg: (h ? 26 : 18) * o.mul,
+        kb: h ? -330 : 30,
+        vis: 'slashpoke',
+        big: h ? 1 : 0,
+        sfx: h ? 'heavySlash' : 'clink',
+      });
+    }),
+    fire(p) {
+      p.data.kn = ((p.data.kn || 0) + 1) % 3;
+      p.cd.fire = 0.44 / rate(p);
+      this.volley(p, { mul: 1 });
+      fired(p);
     },
-    px => {
-      px.disc(7, 6, 3.6, '#ffd860');
-      px(3, 7, 8, 3, '#ffd860');
-      px(2, 10, 10, 1, '#a8762a');
-      px(6, 11, 2, 2, '#c6d4e0');
-      px(5, 3, 1, 6, '#fff2b0');
-      px(6, 1, 2, 2, '#a8762a');
+  });
+  VI('warden', 'a1', 'throw', {
+    name: 'Revolving Door',
+    desc: 'Hurl the door. It cuts through foes and bullets on the way out, and again on the way home. Catching it saves a quarter of the cooldown.',
+    cd: 6,
+    aim: { shape: 'line', len: 130, w: 24, range: 0 },
+    use(p) {
+      G.addMinion(p, 'h_doorfly', p.x, p.y, 3, { a: G.r2(p.aim), len: 118, x: p.x, y: p.y });
+      G.castSfx('heavySlash', p.x, p.y);
     },
-  );
-  VI(
-    'warden',
-    'fire',
-    'knocker',
-    {
-      name: 'Door Knocker',
-      desc: 'Jabs a weight on a long chain. Every third jab hooks foes and drags them to you.',
-      ...prim(0.44, (p, o) => {
-        const h = o.heavy != null ? o.heavy : p.data.kn === 2;
+  });
+  VI('warden', 'a1', 'stop', {
+    name: 'Doorstop',
+    desc: 'Stand the door upright for 6s. It eats every bullet that touches it, and foes attack it instead of you.',
+    cd: 11,
+    aim: { shape: 'circle', r: 22, range: 80 },
+    use(p) {
+      const t = G.aimPoint(p, 80, 34);
+      const q = landing(p, t.x, t.y);
+      G.addMinion(p, 'h_doorstop', q.x, q.y, 6);
+      G.castSfx('stomp', q.x, q.y);
+    },
+  });
+  VI('warden', 'a2', 'leap', {
+    name: 'Mind the Step',
+    desc: 'Jump, untouchable, to a spot and land hard. Stuns everyone underneath.',
+    cd: 7,
+    aim: { shape: 'circle', r: 36, range: 115 },
+    use(p) {
+      const t = G.aimPoint(p, 115, 80);
+      leap(p, t.x, t.y, 0.34, () => {
         ps(p, {
-          shape: 'line',
-          ...at(p, o),
-          ang: p.aim,
-          len: 82 * reach(p),
-          w: 14,
-          dmg: (h ? 26 : 18) * o.mul,
-          kb: h ? -330 : 30,
-          vis: 'slashpoke',
-          big: h ? 1 : 0,
-          sfx: h ? 'heavySlash' : 'clink',
-        });
-      }),
-      fire(p) {
-        p.data.kn = ((p.data.kn || 0) + 1) % 3;
-        p.cd.fire = 0.44 / rate(p);
-        this.volley(p, { mul: 1 });
-        fired(p);
-      },
-    },
-    px => {
-      for (let i = 0; i < 4; i++) px(2 + i * 2, 11 - i * 2, 2, 2, i & 1 ? '#a4adba' : '#5e6778');
-      px.disc(10, 4, 3, '#c6d4e0');
-      px(9, 3, 2, 1, '#fff');
-    },
-  );
-  VI(
-    'warden',
-    'a1',
-    'throw',
-    {
-      name: 'Revolving Door',
-      desc: 'Hurl the door. It cuts through foes and bullets on the way out, and again on the way home. Catching it saves a quarter of the cooldown.',
-      cd: 6,
-      aim: { shape: 'line', len: 130, w: 24, range: 0 },
-      use(p) {
-        G.addMinion(p, 'h_doorfly', p.x, p.y, 3, { a: G.r2(p.aim), len: 118, x: p.x, y: p.y });
-        G.castSfx('heavySlash', p.x, p.y);
-      },
-    },
-    px => {
-      px.line(5, 9, 9, 4, '#a87444', 4);
-      px.line(4, 8, 8, 3, '#c99158');
-      px(2, 3, 3, 1, '#fff');
-      px(1, 5, 2, 1, '#fff');
-      px(9, 11, 3, 1, '#fff');
-      px(11, 9, 2, 1, '#fff');
-    },
-  );
-  VI(
-    'warden',
-    'a1',
-    'stop',
-    {
-      name: 'Doorstop',
-      desc: 'Stand the door upright for 6s. It eats every bullet that touches it, and foes attack it instead of you.',
-      cd: 11,
-      aim: { shape: 'circle', r: 22, range: 80 },
-      use(p) {
-        const t = G.aimPoint(p, 80, 34);
-        const q = landing(p, t.x, t.y);
-        G.addMinion(p, 'h_doorstop', q.x, q.y, 6);
-        G.castSfx('stomp', q.x, q.y);
-      },
-    },
-    px => {
-      px(4, 2, 6, 10, '#a87444');
-      px(4, 2, 1, 10, '#c99158');
-      px(4, 5, 6, 1, '#c6d4e0');
-      px(4, 9, 6, 1, '#c6d4e0');
-      px(1, 12, 12, 1, '#8599b0');
-      px(2, 4, 1, 1, '#ff8a6a');
-      px(1, 7, 2, 1, '#ff8a6a');
-      px(12, 6, 1, 1, '#ff8a6a');
-    },
-  );
-  VI(
-    'warden',
-    'a2',
-    'leap',
-    {
-      name: 'Mind the Step',
-      desc: 'Jump, untouchable, to a spot and land hard. Stuns everyone underneath.',
-      cd: 7,
-      aim: { shape: 'circle', r: 36, range: 115 },
-      use(p) {
-        const t = G.aimPoint(p, 115, 80);
-        leap(p, t.x, t.y, 0.34, () => {
-          ps(p, {
-            shape: 'circle',
-            x: p.x,
-            y: p.y,
-            r: 36,
-            dmg: 34,
-            kb: 150,
-            status: { stun: 0.9 },
-            style: 'blast',
-            color: '#c6d4e0',
-            sfx: 'stomp',
-          });
-          G.shake(4);
-        });
-        G.castSfx('dash', p.x, p.y);
-      },
-    },
-    px => {
-      px.line(2, 10, 5, 3, '#fff');
-      px.line(5, 3, 9, 3, '#fff');
-      px.line(9, 3, 11, 8, '#fff');
-      px(9, 8, 4, 1, '#ffe9a0');
-      px(10, 9, 2, 1, '#ffe9a0');
-      px(7, 11, 6, 1, '#c6d4e0');
-    },
-  );
-  VI(
-    'warden',
-    'a2',
-    'hook',
-    {
-      name: 'Do Come In',
-      desc: 'Throw five chains and haul everyone in front of you to the doorstep, dazed.',
-      cd: 6,
-      aim: { shape: 'cone', len: 105, arc: 1, range: 0 },
-      use(p) {
-        ps(p, {
-          shape: 'cone',
+          shape: 'circle',
           x: p.x,
           y: p.y,
-          len: 105,
-          arc: 1,
-          ang: p.aim,
-          dmg: 22,
-          kb: -480,
-          status: { stun: 0.7, slow: 2 },
-          vis: 'chains',
-          sfx: 'clink',
+          r: 36,
+          dmg: 34,
+          kb: 150,
+          status: { stun: 0.9 },
+          style: 'blast',
+          color: '#c6d4e0',
+          sfx: 'stomp',
         });
-      },
+        G.shake(4);
+      });
+      G.castSfx('dash', p.x, p.y);
     },
-    px => {
-      for (const y of [3, 7, 11]) {
-        for (let i = 0; i < 4; i++) px(4 + i * 2, y, 1, 1, '#a4adba');
-        px(2, y - 1, 2, 3, '#c6d4e0');
-      }
-      px(12, 5, 1, 5, '#ffe9a0');
+  });
+  VI('warden', 'a2', 'hook', {
+    name: 'Do Come In',
+    desc: 'Throw five chains and haul everyone in front of you to the doorstep, dazed.',
+    cd: 6,
+    aim: { shape: 'cone', len: 105, arc: 1, range: 0 },
+    use(p) {
+      ps(p, {
+        shape: 'cone',
+        x: p.x,
+        y: p.y,
+        len: 105,
+        arc: 1,
+        ang: p.aim,
+        dmg: 22,
+        kb: -480,
+        status: { stun: 0.7, slow: 2 },
+        vis: 'chains',
+        sfx: 'clink',
+      });
     },
-  );
-  VI(
-    'warden',
-    'ult',
-    'gates',
-    {
-      name: 'Gatecrash',
-      desc: 'Every gate you ever kept falls in a row down one long lane, stunning whatever is left.',
-      aim: { shape: 'line', len: 200, w: 54, range: 0 },
-      use(p) {
-        ps(p, {
-          shape: 'line',
-          x: p.x,
-          y: p.y,
-          ang: p.aim,
-          len: 200,
-          w: 54,
-          delay: 0.5,
-          dmg: 135,
-          kb: 120,
-          status: { stun: 1.8 },
-          vis: 'gates',
-          isUlt: 1,
-          sfx: 'explode',
-        });
-        G.reflect(p, p.x, p.y, 200, p.aim, 0.5, 12);
-        G.shake(7);
-        ultLock(p, 2);
-      },
+  });
+  VI('warden', 'ult', 'gates', {
+    name: 'Gatecrash',
+    desc: 'Every gate you ever kept falls in a row down one long lane, stunning whatever is left.',
+    aim: { shape: 'line', len: 200, w: 54, range: 0 },
+    use(p) {
+      ps(p, {
+        shape: 'line',
+        x: p.x,
+        y: p.y,
+        ang: p.aim,
+        len: 200,
+        w: 54,
+        delay: 0.5,
+        dmg: 135,
+        kb: 120,
+        status: { stun: 1.8 },
+        vis: 'gates',
+        isUlt: 1,
+        sfx: 'explode',
+      });
+      G.reflect(p, p.x, p.y, 200, p.aim, 0.5, 12);
+      G.shake(7);
+      ultLock(p, 2);
     },
-    px => {
-      for (let i = 0; i < 3; i++) {
-        px(1 + i * 4, 3 + i, 3, 9 - i, '#a87444');
-        px(1 + i * 4, 5 + i, 3, 1, '#c6d4e0');
-      }
-      px(1, 12, 12, 1, '#ffe9a0');
+  });
+  VI('warden', 'ult', 'overtime', {
+    name: 'Thirty Years of Overtime',
+    desc: 'For 8s every swing is the heavy one, 30% faster, and you may shrug off blows.',
+    use(p) {
+      G.buffPlayer(p, 'overtime', 8);
+      G.shieldPlayer(p, 2);
+      G.castSfx('bell', p.x, p.y);
+      G.castFx('h_thud', p.x, p.y);
+      ultLock(p, 8);
     },
-  );
-  VI(
-    'warden',
-    'ult',
-    'overtime',
-    {
-      name: 'Thirty Years of Overtime',
-      desc: 'For 8s every swing is the heavy one, 30% faster, and you may shrug off blows.',
-      use(p) {
-        G.buffPlayer(p, 'overtime', 8);
-        G.shieldPlayer(p, 2);
-        G.castSfx('bell', p.x, p.y);
-        G.castFx('h_thud', p.x, p.y);
-        ultLock(p, 8);
-      },
-    },
-    px => {
-      px.disc(7, 7, 5, '#c6d4e0');
-      px.disc(7, 7, 4, '#28344e');
-      px(7, 4, 1, 4, '#ffe9a0');
-      px(7, 7, 3, 1, '#ffe9a0');
-      px(1, 1, 2, 2, '#f0c255');
-      px(11, 1, 2, 2, '#f0c255');
-    },
-  );
+  });
 }

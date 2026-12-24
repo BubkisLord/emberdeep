@@ -24,7 +24,6 @@
     C,
     def,
     heatUp,
-    icon,
     VI,
     at,
     shade,
@@ -198,38 +197,6 @@
       p.cd.a2 -= k;
     },
   });
-  icon('tinker', 'primary', px => {
-    px(2, 4, 7, 4, '#f2c044');
-    px(2, 7, 7, 1, '#ad7822');
-    px(3, 8, 2, 4, '#7a5136');
-    px(9, 5, 2, 2, '#a4adba');
-    px(12, 5, 1, 1, '#ffe9a0');
-    px(3, 4, 4, 1, '#ffe9a0');
-  });
-  icon('tinker', 'a1', px => {
-    px(4, 4, 5, 4, '#f2c044');
-    px(9, 5, 3, 2, '#a4adba');
-    px(3, 8, 7, 1, '#a4adba');
-    px(3, 9, 2, 3, '#5e6778');
-    px(8, 9, 2, 3, '#5e6778');
-    px(6, 2, 1, 2, '#7dff9a');
-  });
-  icon('tinker', 'a2', px => {
-    px.ell(7, 10, 5, 2, '#a4adba');
-    px.line(8, 1, 5, 5, '#74e6f0', 2);
-    px.line(5, 5, 9, 5, '#fff');
-    px.line(9, 5, 6, 9, '#74e6f0', 2);
-  });
-  icon('tinker', 'ult', px => {
-    px(3, 3, 8, 6, '#f2c044');
-    px(4, 4, 6, 3, '#2c7f9e');
-    px(5, 4, 2, 1, '#74e6f0');
-    px(1, 5, 2, 4, '#a4adba');
-    px(11, 5, 2, 4, '#a4adba');
-    px(4, 9, 2, 3, '#5e6778');
-    px(8, 9, 2, 3, '#5e6778');
-    px(3, 8, 8, 1, '#ad7822');
-  });
 
   // ───────── Tinker ─────────
   M.h_walker = {
@@ -387,276 +354,167 @@
       fired(p);
     },
   });
-  VI(
-    'tinker',
-    'fire',
-    'rivet',
-    {
-      name: 'Rivet Rifle',
-      desc: 'One fat rivet at a time, straight through two foes. Red-hot rivets set them alight. Heat builds as usual.',
-      ...mechOr(0.46, 0.13, (p, o) => {
-        const hot = (p.data.heat || 0) > 0.62;
-        volley(
-          p,
-          {
-            k: 'h_rivet',
-            s: 380,
-            life: 0.8,
-            dmg: hot ? 22 * (R_(p, 't_catch') ? 1.65 : 1) : 17.5,
-            pierce: 2,
-            kb: 80,
-            status: hot ? { burn: 2.5 } : null,
-            sfx: 'crack',
-          },
-          { ...o, m: 15, spread: 0.12 },
-        );
-      }),
-    },
-    px => {
-      px(1, 6, 7, 3, '#ad7822');
-      px(1, 6, 7, 1, '#f2c044');
-      px(8, 6, 3, 2, '#5e6778');
-      px(2, 9, 2, 3, '#7a5136');
-      px(11, 6, 2, 2, '#fff');
-      px(5, 3, 3, 2, '#a4adba');
-    },
-  );
-  VI(
-    'tinker',
-    'fire',
-    'weld',
-    {
-      name: 'Arc Welder',
-      desc: 'A crackling arc that finds its own way to the nearest foe in front of you, then to two more. Short reach.',
-      ...mechOr(0.15, 0.05, (p, o) => {
-        weld(p, o);
-        if (o.mul >= 1) G.castSfx('zap', p.x, p.y);
-      }),
-    },
-    px => {
-      px(1, 7, 4, 3, '#f2c044');
-      px.line(5, 8, 8, 4, '#74e6f0', 2);
-      px.line(8, 4, 9, 9, '#74e6f0', 2);
-      px.line(9, 9, 12, 5, '#74e6f0', 2);
-      px.line(5, 8, 8, 4, '#fff');
-      px.line(9, 9, 12, 5, '#fff');
-    },
-  );
-  VI(
-    'tinker',
-    'a1',
-    'walker',
-    {
-      name: 'Walking Sentry',
-      desc: 'One big sentry with legs instead of two without. It follows the fight for 15s and has never been told to stop.',
-      cd: 13,
-      aim: { shape: 'circle', r: 10, range: 60 },
-      use(p) {
-        for (const m of mine(p, 'h_walker')) {
-          if (!has(p, 'unioncard') || mine(p, 'h_walker').length > 1) {
-            G.delMinion(m);
-            break;
-          }
+  VI('tinker', 'fire', 'rivet', {
+    name: 'Rivet Rifle',
+    desc: 'One fat rivet at a time, straight through two foes. Red-hot rivets set them alight. Heat builds as usual.',
+    ...mechOr(0.46, 0.13, (p, o) => {
+      const hot = (p.data.heat || 0) > 0.62;
+      volley(
+        p,
+        {
+          k: 'h_rivet',
+          s: 380,
+          life: 0.8,
+          dmg: hot ? 22 * (R_(p, 't_catch') ? 1.65 : 1) : 17.5,
+          pierce: 2,
+          kb: 80,
+          status: hot ? { burn: 2.5 } : null,
+          sfx: 'crack',
+        },
+        { ...o, m: 15, spread: 0.12 },
+      );
+    }),
+  });
+  VI('tinker', 'fire', 'weld', {
+    name: 'Arc Welder',
+    desc: 'A crackling arc that finds its own way to the nearest foe in front of you, then to two more. Short reach.',
+    ...mechOr(0.15, 0.05, (p, o) => {
+      weld(p, o);
+      if (o.mul >= 1) G.castSfx('zap', p.x, p.y);
+    }),
+  });
+  VI('tinker', 'a1', 'walker', {
+    name: 'Walking Sentry',
+    desc: 'One big sentry with legs instead of two without. It follows the fight for 15s and has never been told to stop.',
+    cd: 13,
+    aim: { shape: 'circle', r: 10, range: 60 },
+    use(p) {
+      for (const m of mine(p, 'h_walker')) {
+        if (!has(p, 'unioncard') || mine(p, 'h_walker').length > 1) {
+          G.delMinion(m);
+          break;
         }
-        const t = p.aimPt || { x: p.x + cos(p.aim) * 18, y: p.y + sin(p.aim) * 18 };
-        const q = landing(p, t.x, t.y);
-        G.addMinion(p, 'h_walker', q.x, q.y, 15, { shock: has(p, 'unioncard') ? 1 : 0 });
-        G.castFx('h_steam', q.x, q.y - 6);
-        G.castSfx('gear', q.x, q.y);
-      },
+      }
+      const t = p.aimPt || { x: p.x + cos(p.aim) * 18, y: p.y + sin(p.aim) * 18 };
+      const q = landing(p, t.x, t.y);
+      G.addMinion(p, 'h_walker', q.x, q.y, 15, { shock: has(p, 'unioncard') ? 1 : 0 });
+      G.castFx('h_steam', q.x, q.y - 6);
+      G.castSfx('gear', q.x, q.y);
     },
-    px => {
-      px(3, 2, 7, 6, '#f2c044');
-      px(4, 4, 4, 2, '#2c7f9e');
-      px(10, 4, 3, 2, '#a4adba');
-      px(4, 8, 2, 4, '#a4adba');
-      px(8, 8, 2, 4, '#5e6778');
-      px(3, 12, 4, 1, '#a4adba');
-      px(8, 12, 4, 1, '#5e6778');
+  });
+  VI('tinker', 'a1', 'trolley', {
+    name: 'Tea Trolley',
+    desc: 'A hovering drone for 16s. It gives whoever needs it most a shield every few seconds, and zaps the rude.',
+    cd: 15,
+    use(p) {
+      for (const m of mine(p, 'h_drone')) G.delMinion(m);
+      G.addMinion(p, 'h_drone', p.x, p.y, 16);
+      G.castSfx('gear', p.x, p.y);
     },
-  );
-  VI(
-    'tinker',
-    'a1',
-    'trolley',
-    {
-      name: 'Tea Trolley',
-      desc: 'A hovering drone for 16s. It gives whoever needs it most a shield every few seconds, and zaps the rude.',
-      cd: 15,
-      use(p) {
-        for (const m of mine(p, 'h_drone')) G.delMinion(m);
-        G.addMinion(p, 'h_drone', p.x, p.y, 16);
-        G.castSfx('gear', p.x, p.y);
-      },
+  });
+  VI('tinker', 'a2', 'magnet', {
+    name: 'Junk Magnet',
+    desc: 'Drop a magnet. For 2.5s it drags foes and bullets in, then shorts out with a bang.',
+    cd: 9,
+    aim: { shape: 'circle', r: 62, range: 120 },
+    use(p) {
+      const t = G.aimPoint(p, 120, 60);
+      const x = t.x;
+      const y = t.y;
+      ps(p, {
+        shape: 'circle',
+        x,
+        y,
+        r: 62,
+        active: 2.5,
+        tick: 0.2,
+        dmg: 1.5,
+        kb: -75,
+        status: { slow: 0.5 },
+        vis: 'magnet',
+        sfx: 'gear',
+      });
+      for (let i = 0; i < 6; i++) G.later(p, 0.3 + i * 0.4, () => G.clearBullets(x, y, 40));
+      G.later(p, 2.5, () => G.nova(p, x, y, 40, 34, { color: '#5ab8e8', sfx: 'zap', status: { stun: 0.8 } }));
     },
-    px => {
-      px(2, 2, 10, 1, '#a4adba');
-      px(6, 3, 2, 2, '#5e6778');
-      px(3, 5, 8, 5, '#f8f0de');
-      px(6, 6, 2, 3, '#d0523e');
-      px(5, 7, 4, 1, '#d0523e');
-      px(4, 10, 1, 2, '#5e6778');
-      px(9, 10, 1, 2, '#5e6778');
+  });
+  VI('tinker', 'a2', 'spring', {
+    name: 'Springboard',
+    desc: 'A charge under your own boots. Blasts what is near and throws you to safety.',
+    cd: 7,
+    aim: { shape: 'circle', r: 8, range: 130 },
+    use(p) {
+      G.nova(p, p.x, p.y, 40, 30, { color: '#ff9a3c', sfx: 'explode', kb: 200, status: { stun: 0.5 } });
+      const t = dest(p, 130, -90);
+      p.data.heat = 0;
+      leap(p, t.x, t.y, 0.36, () => {
+        G.castFx('h_thud', p.x, p.y);
+        G.castSfx('stomp', p.x, p.y);
+      });
     },
-  );
-  VI(
-    'tinker',
-    'a2',
-    'magnet',
-    {
-      name: 'Junk Magnet',
-      desc: 'Drop a magnet. For 2.5s it drags foes and bullets in, then shorts out with a bang.',
-      cd: 9,
-      aim: { shape: 'circle', r: 62, range: 120 },
-      use(p) {
-        const t = G.aimPoint(p, 120, 60);
-        const x = t.x;
-        const y = t.y;
-        ps(p, {
-          shape: 'circle',
-          x,
-          y,
-          r: 62,
-          active: 2.5,
-          tick: 0.2,
-          dmg: 1.5,
-          kb: -75,
-          status: { slow: 0.5 },
-          vis: 'magnet',
-          sfx: 'gear',
-        });
-        for (let i = 0; i < 6; i++) G.later(p, 0.3 + i * 0.4, () => G.clearBullets(x, y, 40));
-        G.later(p, 2.5, () => G.nova(p, x, y, 40, 34, { color: '#5ab8e8', sfx: 'zap', status: { stun: 0.8 } }));
-      },
-    },
-    px => {
-      px(3, 2, 3, 7, '#d0404a');
-      px(8, 2, 3, 7, '#d0404a');
-      px(3, 8, 8, 3, '#d0404a');
-      px(3, 2, 3, 2, '#dfe6f0');
-      px(8, 2, 3, 2, '#dfe6f0');
-      px(6, 1, 2, 1, '#74e6f0');
-      px(6, 5, 2, 1, '#74e6f0');
-    },
-  );
-  VI(
-    'tinker',
-    'a2',
-    'spring',
-    {
-      name: 'Springboard',
-      desc: 'A charge under your own boots. Blasts what is near and throws you to safety.',
-      cd: 7,
-      aim: { shape: 'circle', r: 8, range: 130 },
-      use(p) {
-        G.nova(p, p.x, p.y, 40, 30, { color: '#ff9a3c', sfx: 'explode', kb: 200, status: { stun: 0.5 } });
-        const t = dest(p, 130, -90);
-        p.data.heat = 0;
-        leap(p, t.x, t.y, 0.36, () => {
-          G.castFx('h_thud', p.x, p.y);
-          G.castSfx('stomp', p.x, p.y);
-        });
-      },
-    },
-    px => {
-      for (let i = 0; i < 3; i++) px.line(2, 12 - i * 2, 7, 11 - i * 2, i & 1 ? '#a4adba' : '#dfe6f0');
-      px(2, 5, 6, 1, '#f2c044');
-      px(10, 2, 1, 6, '#fff');
-      px(9, 3, 3, 1, '#fff');
-      px(8, 4, 5, 1, '#fff');
-    },
-  );
-  VI(
-    'tinker',
-    'ult',
-    'crate',
-    {
-      name: 'Special Delivery',
-      desc: 'A crate from the workshop, landing on someone. It opens into four sentries for 9s.',
-      aim: { shape: 'circle', r: 44, range: 160, snap: true },
-      use(p) {
-        const t = G.aimPoint(p, 160, 70);
-        const q = landing(p, t.x, t.y);
-        G.addMinion(p, 'h_cratefall', q.x, q.y, 0.6);
-        ps(p, {
-          shape: 'circle',
-          x: q.x,
-          y: q.y,
-          r: 44,
-          delay: 0.55,
-          dmg: 80,
-          kb: 200,
-          status: { stun: 1.2 },
-          style: 'blast',
-          color: '#f2c044',
-          isUlt: 1,
-          sfx: 'explode',
-        });
-        G.later(p, 0.6, () => {
-          for (let i = 0; i < 4; i++) {
-            const a = (i / 4) * TAU + 0.78;
-            const z = landing({ x: q.x, y: q.y }, q.x + cos(a) * 18, q.y + sin(a) * 15);
-            G.addMinion(p, 'h_turret', z.x, z.y, 9, { shock: 1 });
-          }
-          G.shake(6);
-        });
-        G.castSfx('fall', q.x, q.y);
-        ultLock(p, 7);
-      },
-    },
-    px => {
-      px(2, 5, 9, 8, '#a87444');
-      px.line(3, 6, 10, 12, '#6e4528');
-      px.line(10, 6, 3, 12, '#6e4528');
-      px(2, 5, 9, 1, '#c99158');
-      px(3, 1, 1, 3, '#fff');
-      px(6, 0, 1, 4, '#fff');
-      px(9, 1, 1, 3, '#fff');
-    },
-  );
-  VI(
-    'tinker',
-    'ult',
-    'clock',
-    {
-      name: 'Stop the Clock',
-      desc: 'Everyone and every bullet inside a great dial runs down. 5s of very slow company.',
-      aim: { shape: 'circle', r: 88, range: 150 },
-      use(p) {
-        const t = G.aimPoint(p, 150, 60);
-        const x = t.x;
-        const y = t.y;
-        ps(p, {
-          shape: 'circle',
-          x,
-          y,
-          r: 88,
-          active: 5,
-          tick: 0.4,
-          dmg: 13,
-          status: { slow: 1.2 },
-          vis: 'clock',
-          isUlt: 1,
-          sfx: 'bell',
-        });
-        ps(p, { shape: 'circle', x, y, r: 88, dmg: 10, status: { stun: 2 } });
-        for (let i = 0; i < 25; i++) {
-          G.later(p, i * 0.2, () => {
-            if (G.bullets.some(b => b.team === 'e' && G.dist(b.x, b.y, x, y) < 88)) G.clearBullets(x, y, 88);
-          });
+  });
+  VI('tinker', 'ult', 'crate', {
+    name: 'Special Delivery',
+    desc: 'A crate from the workshop, landing on someone. It opens into four sentries for 9s.',
+    aim: { shape: 'circle', r: 44, range: 160, snap: true },
+    use(p) {
+      const t = G.aimPoint(p, 160, 70);
+      const q = landing(p, t.x, t.y);
+      G.addMinion(p, 'h_cratefall', q.x, q.y, 0.6);
+      ps(p, {
+        shape: 'circle',
+        x: q.x,
+        y: q.y,
+        r: 44,
+        delay: 0.55,
+        dmg: 80,
+        kb: 200,
+        status: { stun: 1.2 },
+        style: 'blast',
+        color: '#f2c044',
+        isUlt: 1,
+        sfx: 'explode',
+      });
+      G.later(p, 0.6, () => {
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * TAU + 0.78;
+          const z = landing({ x: q.x, y: q.y }, q.x + cos(a) * 18, q.y + sin(a) * 15);
+          G.addMinion(p, 'h_turret', z.x, z.y, 9, { shock: 1 });
         }
-        ultLock(p, 5);
-      },
+        G.shake(6);
+      });
+      G.castSfx('fall', q.x, q.y);
+      ultLock(p, 7);
     },
-    px => {
-      px.disc(7, 7, 5.6, '#f2c044');
-      px.disc(7, 7, 4.4, '#f8f0de');
-      px(6, 4, 1, 4, '#4a2f26');
-      px(6, 7, 4, 1, '#d0523e');
-      px(6, 2, 1, 1, '#4a2f26');
-      px(6, 11, 1, 1, '#4a2f26');
-      px(2, 7, 1, 1, '#4a2f26');
-      px(11, 7, 1, 1, '#4a2f26');
+  });
+  VI('tinker', 'ult', 'clock', {
+    name: 'Stop the Clock',
+    desc: 'Everyone and every bullet inside a great dial runs down. 5s of very slow company.',
+    aim: { shape: 'circle', r: 88, range: 150 },
+    use(p) {
+      const t = G.aimPoint(p, 150, 60);
+      const x = t.x;
+      const y = t.y;
+      ps(p, {
+        shape: 'circle',
+        x,
+        y,
+        r: 88,
+        active: 5,
+        tick: 0.4,
+        dmg: 13,
+        status: { slow: 1.2 },
+        vis: 'clock',
+        isUlt: 1,
+        sfx: 'bell',
+      });
+      ps(p, { shape: 'circle', x, y, r: 88, dmg: 10, status: { stun: 2 } });
+      for (let i = 0; i < 25; i++) {
+        G.later(p, i * 0.2, () => {
+          if (G.bullets.some(b => b.team === 'e' && G.dist(b.x, b.y, x, y) < 88)) G.clearBullets(x, y, 88);
+        });
+      }
+      ultLock(p, 5);
     },
-  );
+  });
 }

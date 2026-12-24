@@ -7,7 +7,6 @@
     VIS,
     FX,
     def,
-    icon,
     VI,
     prim,
     at,
@@ -557,110 +556,45 @@
         plot(c, s.x + cos(a) * s.r * k * u, s.y + sin(a) * s.r * 0.75 * k * u, 1, '#dff8ff');
       }
     });
-  const lure = (px, x, y) => {
-    px(x, y, 3, 4, '#ff6a5a');
-    px(x, y + 2, 3, 2, '#fff4e4');
-    px(x + 1, y + 4, 1, 2, '#a4adba');
-    px(x + 2, y + 5, 1, 1, '#dfe6f0');
-  };
-  icon('angler', 'primary', px => {
-    px.line(1, 12, 8, 2, '#c08048', 2);
-    px.line(9, 2, 11, 6, '#e8f4f8');
-    lure(px, 10, 6);
+
+  VI('angler', 'fire', 'harpoon', {
+    name: 'Harpoon',
+    desc: 'Swap the rod for something with less conversation in it. Slow, heavy, and it goes through everyone in the way.',
+    ...prim(0.8, (p, o) => {
+      volley(
+        p,
+        {
+          k: 'h_harpoon',
+          s: 360,
+          life: 0.46 * lineLen(p),
+          dmg: 30 * (o.x == null ? patient(p) : 1),
+          pierce: 5,
+          kb: 90,
+          sfx: 'heavySlash',
+        },
+        { ...o, m: 14 },
+      );
+    }),
   });
-  icon('angler', 'a1', px => {
-    px(8, 1, 2, 8, '#dfe6f0');
-    px(4, 9, 5, 2, '#a4adba');
-    px(3, 6, 2, 4, '#a4adba');
-    px(2, 6, 2, 1, '#dfe6f0');
-    px(4, 5, 1, 2, '#dfe6f0');
-    px(7, 0, 4, 2, '#ff6a5a');
+  VI('angler', 'fire', 'fly', {
+    name: 'Fly Fishing',
+    desc: 'Quick little flicks of a feathered fly that turns towards foes. Weak, but it hardly ever misses.',
+    ...prim(0.24, (p, o) => {
+      volley(
+        p,
+        {
+          k: 'h_fly',
+          s: 230,
+          life: 0.62 * lineLen(p),
+          dmg: 9 * (o.x == null ? patient(p) : 1),
+          home: 6,
+          kb: 8,
+          sfx: 'shoot',
+        },
+        { ...o, m: 13 },
+      );
+    }),
   });
-  icon('angler', 'a2', px => {
-    for (let i = 0; i < 4; i++) {
-      px(2 + i * 3, 2, 1, 9, '#d8c49a');
-      px(2, 2 + i * 3, 10, 1, '#a88a5c');
-    }
-    for (const [x, y] of [
-      [1, 1],
-      [10, 1],
-      [1, 10],
-      [10, 10],
-    ])
-      px(x, y, 3, 3, '#ff6a5a');
-  });
-  icon('angler', 'ult', px => {
-    px.ell(6, 7, 5, 3.4, '#2f7a8a');
-    px.ell(6, 8, 4.4, 2, '#f0ecd0');
-    px(11, 4, 2, 2, '#2f7a8a');
-    px(11, 9, 2, 2, '#2f7a8a');
-    px(10, 6, 2, 3, '#2f7a8a');
-    px(3, 5, 2, 2, '#fff');
-    px(3, 6, 1, 1, '#10202a');
-    px(5, 2, 3, 2, '#57b0a8');
-  });
-  VI(
-    'angler',
-    'fire',
-    'harpoon',
-    {
-      name: 'Harpoon',
-      desc: 'Swap the rod for something with less conversation in it. Slow, heavy, and it goes through everyone in the way.',
-      ...prim(0.8, (p, o) => {
-        volley(
-          p,
-          {
-            k: 'h_harpoon',
-            s: 360,
-            life: 0.46 * lineLen(p),
-            dmg: 30 * (o.x == null ? patient(p) : 1),
-            pierce: 5,
-            kb: 90,
-            sfx: 'heavySlash',
-          },
-          { ...o, m: 14 },
-        );
-      }),
-    },
-    px => {
-      px.line(2, 12, 9, 5, '#a87444', 2);
-      px(9, 2, 3, 3, '#dfe6f0');
-      px(8, 4, 2, 3, '#a4adba');
-      px(11, 1, 2, 2, '#fff');
-    },
-  );
-  VI(
-    'angler',
-    'fire',
-    'fly',
-    {
-      name: 'Fly Fishing',
-      desc: 'Quick little flicks of a feathered fly that turns towards foes. Weak, but it hardly ever misses.',
-      ...prim(0.24, (p, o) => {
-        volley(
-          p,
-          {
-            k: 'h_fly',
-            s: 230,
-            life: 0.62 * lineLen(p),
-            dmg: 9 * (o.x == null ? patient(p) : 1),
-            home: 6,
-            kb: 8,
-            sfx: 'shoot',
-          },
-          { ...o, m: 13 },
-        );
-      }),
-    },
-    px => {
-      px(5, 6, 4, 3, '#57b0a8');
-      px(3, 4, 3, 2, '#ff6a5a');
-      px(8, 3, 3, 3, '#ffd84a');
-      px(9, 8, 3, 1, '#dfe6f0');
-      px(11, 6, 1, 3, '#dfe6f0');
-      px.line(1, 12, 5, 8, '#e8f4f8');
-    },
-  );
   M.h_chum = {
     taunt: true,
     r: 7,
@@ -680,235 +614,156 @@
       }
     },
   };
-  VI(
-    'angler',
-    'a1',
-    'chum',
-    {
-      name: 'Chum Bucket',
-      desc: 'Lob a bucket of something regrettable. Foes go for it instead of you for 3s, it soaks up bullets, and then it goes off.',
-      cd: 9,
-      aim: { shape: 'circle', r: 50, range: 130 },
-      use(p) {
-        const t = G.aimPoint(p, 130, 60);
-        const q = landing(p, t.x, t.y);
-        G.addMinion(p, 'h_chum', q.x, q.y, 3);
-        G.castFx('h_splash', q.x, q.y, { n: 8, v: 40 });
-        G.castSfx('click', q.x, q.y);
-      },
+  VI('angler', 'a1', 'chum', {
+    name: 'Chum Bucket',
+    desc: 'Lob a bucket of something regrettable. Foes go for it instead of you for 3s, it soaks up bullets, and then it goes off.',
+    cd: 9,
+    aim: { shape: 'circle', r: 50, range: 130 },
+    use(p) {
+      const t = G.aimPoint(p, 130, 60);
+      const q = landing(p, t.x, t.y);
+      G.addMinion(p, 'h_chum', q.x, q.y, 3);
+      G.castFx('h_splash', q.x, q.y, { n: 8, v: 40 });
+      G.castSfx('click', q.x, q.y);
     },
-    px => {
-      px(3, 5, 8, 7, '#8a93a4');
-      px(3, 5, 3, 7, '#c2cad6');
-      px(3, 4, 8, 2, '#a8443c');
-      px(4, 2, 2, 3, '#57b0a8');
-      px(8, 1, 2, 4, '#f0ecd0');
+  });
+  VI('angler', 'a1', 'swing', {
+    name: 'Big Swing',
+    desc: 'Swing the hook around your head once. It hits everyone near you and sends them away. For when they are all very close.',
+    cd: 5.5,
+    aim: self(72),
+    use(p) {
+      const r = 72 * reach(p);
+      ps(p, {
+        shape: 'circle',
+        x: p.x,
+        y: p.y,
+        r,
+        delay: 0.06,
+        dmg: 36,
+        kb: 280,
+        status: { stun: 0.4 },
+        vis: 'whirl',
+        ang: p.aim,
+        sfx: 'sweep',
+      });
+      G.clearBullets(p.x, p.y, r * 0.7);
     },
-  );
-  VI(
-    'angler',
-    'a1',
-    'swing',
-    {
-      name: 'Big Swing',
-      desc: 'Swing the hook around your head once. It hits everyone near you and sends them away. For when they are all very close.',
-      cd: 5.5,
-      aim: self(72),
-      use(p) {
-        const r = 72 * reach(p);
-        ps(p, {
-          shape: 'circle',
-          x: p.x,
-          y: p.y,
-          r,
-          delay: 0.06,
-          dmg: 36,
-          kb: 280,
-          status: { stun: 0.4 },
-          vis: 'whirl',
-          ang: p.aim,
-          sfx: 'sweep',
+  });
+  VI('angler', 'a2', 'wave', {
+    name: 'Bow Wave',
+    desc: 'Kick up a wall of water in front of you. It washes foes away and bullets with them.',
+    cd: 7.5,
+    aim: p => ({ shape: 'cone', len: 105 * reach(p), arc: 1.5, range: 0 }),
+    use(p) {
+      const L = 105 * reach(p);
+      const a = p.aim;
+      ps(p, {
+        shape: 'cone',
+        x: p.x,
+        y: p.y,
+        ang: a,
+        len: L,
+        arc: 1.5,
+        dmg: 32,
+        kb: 420,
+        status: { slow: 2 },
+        vis: 'wavewall',
+        sfx: 'sweep',
+      });
+      for (const d of [30, 62, 90]) G.clearBullets(p.x + cos(a) * d, p.y + sin(a) * d, 20 + d * 0.35);
+    },
+  });
+  VI('angler', 'a2', 'zip', {
+    name: 'Gone Fishing',
+    desc: 'Hook a spot on the floor and pull yourself to it. Nothing can touch you on the way, and you arrive with a splash.',
+    cd: 6,
+    aim: p => ({ shape: 'circle', r: 38 * reach(p), range: 160 }),
+    use(p) {
+      const t = p.aimPt || G.aimPoint(p, 160, 100);
+      const a = G.ang(p.x, p.y, t.x, t.y);
+      ps(p, {
+        shape: 'line',
+        x: p.x,
+        y: p.y,
+        ang: a,
+        len: Math.max(20, G.dist(p.x, p.y, t.x, t.y)),
+        w: 18,
+        dmg: 16,
+        kb: 40,
+        vis: 'cast',
+      });
+      reelTo(p, t.x, t.y, 0.24, () => {
+        G.nova(p, p.x, p.y, 38 * reach(p), 30, { color: '#6fd0e8', kb: 170, status: { stun: 0.4 }, sfx: 'slam' });
+        G.clearBullets(p.x, p.y, 40);
+        G.castFx('h_splash', p.x, p.y, { n: 16, v: 80 });
+      });
+    },
+  });
+  VI('angler', 'ult', 'kraken', {
+    name: 'Something Bigger',
+    desc: 'He hooked it by accident. For 5s its arms come up through the floor and flatten whoever is standing there.',
+    aim: { shape: 'circle', r: 76, range: 130, snap: true },
+    use(p) {
+      const t = G.aimPoint(p, 130, 70);
+      ps(p, {
+        shape: 'circle',
+        x: t.x,
+        y: t.y,
+        r: 76,
+        active: 5,
+        tick: 0.4,
+        dmg: 19,
+        kb: 0,
+        status: { slow: 1 },
+        vis: 'kraken',
+        isUlt: 1,
+      });
+      for (let i = 0; i < 10; i++) {
+        G.later(p, i * 0.5, () => {
+          G.clearBullets(t.x, t.y, 60);
+          G.castSfx('stomp', t.x, t.y);
         });
-        G.clearBullets(p.x, p.y, r * 0.7);
-      },
-    },
-    px => {
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * 5.2;
-        px(6 + cos(a) * 5, 6 + sin(a) * 5, 2, 1, i > 8 ? '#fff' : '#6fd0e8');
       }
-      px(6, 6, 2, 2, '#ffd84a');
-      lure(px, 8, 1);
+      G.shake(5);
+      ultLock(p, 5);
     },
-  );
-  VI(
-    'angler',
-    'a2',
-    'wave',
-    {
-      name: 'Bow Wave',
-      desc: 'Kick up a wall of water in front of you. It washes foes away and bullets with them.',
-      cd: 7.5,
-      aim: p => ({ shape: 'cone', len: 105 * reach(p), arc: 1.5, range: 0 }),
-      use(p) {
-        const L = 105 * reach(p);
-        const a = p.aim;
-        ps(p, {
-          shape: 'cone',
-          x: p.x,
-          y: p.y,
-          ang: a,
-          len: L,
-          arc: 1.5,
-          dmg: 32,
-          kb: 420,
-          status: { slow: 2 },
-          vis: 'wavewall',
-          sfx: 'sweep',
-        });
-        for (const d of [30, 62, 90]) G.clearBullets(p.x + cos(a) * d, p.y + sin(a) * d, 20 + d * 0.35);
-      },
-    },
-    px => {
-      px(2, 8, 11, 4, '#3a86b8');
-      px(3, 5, 6, 4, '#6fd0e8');
-      px(4, 3, 5, 2, '#f0fcff');
-      px(8, 5, 3, 1, '#f0fcff');
-      px(2, 11, 11, 1, '#2a5a88');
-    },
-  );
-  VI(
-    'angler',
-    'a2',
-    'zip',
-    {
-      name: 'Gone Fishing',
-      desc: 'Hook a spot on the floor and pull yourself to it. Nothing can touch you on the way, and you arrive with a splash.',
-      cd: 6,
-      aim: p => ({ shape: 'circle', r: 38 * reach(p), range: 160 }),
-      use(p) {
-        const t = p.aimPt || G.aimPoint(p, 160, 100);
-        const a = G.ang(p.x, p.y, t.x, t.y);
-        ps(p, {
-          shape: 'line',
-          x: p.x,
-          y: p.y,
-          ang: a,
-          len: Math.max(20, G.dist(p.x, p.y, t.x, t.y)),
-          w: 18,
-          dmg: 16,
-          kb: 40,
-          vis: 'cast',
-        });
-        reelTo(p, t.x, t.y, 0.24, () => {
-          G.nova(p, p.x, p.y, 38 * reach(p), 30, { color: '#6fd0e8', kb: 170, status: { stun: 0.4 }, sfx: 'slam' });
-          G.clearBullets(p.x, p.y, 40);
-          G.castFx('h_splash', p.x, p.y, { n: 16, v: 80 });
-        });
-      },
-    },
-    px => {
-      px.line(1, 12, 9, 4, '#e8f4f8');
-      lure(px, 9, 1);
-      px(2, 8, 4, 2, '#ff6a5a');
-      px(2, 5, 2, 4, '#ff6a5a');
-      px(1, 11, 7, 1, '#6fd0e8');
-    },
-  );
-  VI(
-    'angler',
-    'ult',
-    'kraken',
-    {
-      name: 'Something Bigger',
-      desc: 'He hooked it by accident. For 5s its arms come up through the floor and flatten whoever is standing there.',
-      aim: { shape: 'circle', r: 76, range: 130, snap: true },
-      use(p) {
-        const t = G.aimPoint(p, 130, 70);
-        ps(p, {
-          shape: 'circle',
-          x: t.x,
-          y: t.y,
-          r: 76,
-          active: 5,
-          tick: 0.4,
-          dmg: 19,
-          kb: 0,
-          status: { slow: 1 },
-          vis: 'kraken',
-          isUlt: 1,
-        });
-        for (let i = 0; i < 10; i++) {
-          G.later(p, i * 0.5, () => {
-            G.clearBullets(t.x, t.y, 60);
-            G.castSfx('stomp', t.x, t.y);
-          });
+  });
+  VI('angler', 'ult', 'trawl', {
+    name: 'The Whole Catch',
+    desc: 'Drag every foe around you into one big heap at your feet, stun them, and drop the anchor on it.',
+    aim: self(170),
+    use(p) {
+      const x = p.x + cos(p.aim) * 34;
+      const y = p.y + sin(p.aim) * 34;
+      const r = 170;
+      ps(p, { shape: 'circle', x, y, r, dmg: 24, status: { stun: 2 }, vis: 'trawl', isUlt: 1, sfx: 'sweep' });
+      G.clearBullets(p.x, p.y, r);
+      G.later(p, 0.05, () => {
+        for (const e of G.enemiesIn(x, y, r)) {
+          if (liveFoe(e)) haul(p, e, Math.max(0, G.dist(e.x, e.y, x, y) - 8), G.ang(e.x, e.y, x, y));
         }
-        G.shake(5);
-        ultLock(p, 5);
-      },
+      });
+      ps(p, {
+        shape: 'circle',
+        x,
+        y,
+        r: 50,
+        delay: 1,
+        dmg: 120,
+        kb: 160,
+        status: { stun: 1 },
+        vis: 'anchor',
+        isUlt: 1,
+        sfx: 'slam',
+      });
+      G.later(p, 1, () => {
+        G.shake(8);
+        G.castFx('h_splash', x, y, { n: 24, v: 110 });
+      });
+      ultLock(p, 3);
     },
-    px => {
-      for (const [x, h] of [
-        [1, 6],
-        [5, 10],
-        [10, 7],
-      ]) {
-        px(x, 12 - h, 3, h, '#8a3a6a');
-        px(x, 12 - h, 2, h, '#d0608a');
-        px(x + 2, 11 - h, 2, 2, '#d0608a');
-      }
-      px(0, 12, 14, 1, '#3a86b8');
-    },
-  );
-  VI(
-    'angler',
-    'ult',
-    'trawl',
-    {
-      name: 'The Whole Catch',
-      desc: 'Drag every foe around you into one big heap at your feet, stun them, and drop the anchor on it.',
-      aim: self(170),
-      use(p) {
-        const x = p.x + cos(p.aim) * 34;
-        const y = p.y + sin(p.aim) * 34;
-        const r = 170;
-        ps(p, { shape: 'circle', x, y, r, dmg: 24, status: { stun: 2 }, vis: 'trawl', isUlt: 1, sfx: 'sweep' });
-        G.clearBullets(p.x, p.y, r);
-        G.later(p, 0.05, () => {
-          for (const e of G.enemiesIn(x, y, r)) {
-            if (liveFoe(e)) haul(p, e, Math.max(0, G.dist(e.x, e.y, x, y) - 8), G.ang(e.x, e.y, x, y));
-          }
-        });
-        ps(p, {
-          shape: 'circle',
-          x,
-          y,
-          r: 50,
-          delay: 1,
-          dmg: 120,
-          kb: 160,
-          status: { stun: 1 },
-          vis: 'anchor',
-          isUlt: 1,
-          sfx: 'slam',
-        });
-        G.later(p, 1, () => {
-          G.shake(8);
-          G.castFx('h_splash', x, y, { n: 24, v: 110 });
-        });
-        ultLock(p, 3);
-      },
-    },
-    px => {
-      px(6, 1, 2, 11, '#8a93a4');
-      px(4, 3, 6, 1, '#8a93a4');
-      px(2, 8, 1, 3, '#8a93a4');
-      px(11, 8, 1, 3, '#8a93a4');
-      px(3, 10, 8, 2, '#c2cad6');
-      px(5, 0, 4, 2, '#c2cad6');
-    },
-  );
+  });
   VIS.anchor = s =>
     fnPart(s.delay + 0.5, (c, q) => {
       const h = Math.max(0, 1 - q.t / s.delay) ** 1.6 * 210;

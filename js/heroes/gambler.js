@@ -1,8 +1,7 @@
 // The Gambler — kit, icons, ability variants, portrait.
 'use strict';
 {
-  const { W, VIS, FX, def, icon, VI, wpn, volley, rate, reach, fired, self, ps, has, R_, ultLock, fnPart, plot } =
-    G.forge;
+  const { W, VIS, FX, def, VI, wpn, volley, rate, reach, fired, self, ps, has, R_, ultLock, fnPart, plot } = G.forge;
   const TAU = Math.PI * 2;
   const sin = Math.sin;
   const cos = Math.cos;
@@ -360,351 +359,204 @@
       return true;
     },
   });
-  icon('gambler', 'primary', px => {
-    px.line(2, 11, 6, 8, '#f6f2e6');
-    px(5, 3, 6, 8, '#f6f2e6');
-    px(7, 5, 2, 3, '#d8405a');
-    px(2, 4, 3, 1, '#46c98a');
-    px(1, 7, 3, 1, '#46c98a');
+
+  VI('gambler', 'fire', 'dice', {
+    name: 'Loaded Bones',
+    desc: 'Roll two dice that bounce off walls. They hit for what they show, and a double goes off with a bang.',
+    pace: 0.44,
+    volley(p, o) {
+      const a = G.R.i(1, 6);
+      const b = G.R.i(1, 6);
+      const k = luck(p);
+      volley(
+        p,
+        { k: 'h_die', s: 230, life: 0.62 + total(p) * 0.012, bounce: 1, kb: 40, sfx: 'click', dmg: (a + b) * 1.15 * k },
+        { ...o, n: 2, spread: 0.16, m: 12 },
+        a === b ? { end: q => G.nova(p, q.x, q.y, 26, 5 + a * 1.6, { color: '#f6f2e6', kb: 60 }) } : undefined,
+      );
+    },
+    fire: guard(function (p) {
+      p.cd.fire = 0.44 / rate(p);
+      this.volley(p, { mul: 1 });
+      fired(p);
+    }),
   });
-  icon('gambler', 'a1', px => {
-    px(2, 3, 6, 8, '#c2baac');
-    px(5, 2, 6, 9, '#f6f2e6');
-    px(7, 4, 2, 5, '#46c98a');
-    px(6, 6, 4, 1, '#46c98a');
+  VI('gambler', 'fire', 'coin', {
+    name: 'Double or Nothing',
+    desc: 'Flip one gold piece straight through everyone. Heads it hits hard; tails it barely does.',
+    pace: 0.48,
+    volley(p, o) {
+      const heads = G.R.chance(0.55);
+      volley(
+        p,
+        {
+          k: heads ? 'h_coin' : 'h_coin',
+          s: heads ? 330 : 220,
+          life: 0.55 + total(p) * 0.012,
+          pierce: 4,
+          dmg: (heads ? 26 : 7) * luck(p),
+          sx: heads ? 1.25 : 0.8,
+          kb: heads ? 90 : 10,
+          sfx: 'coin',
+        },
+        { ...o, m: 12, spread: 0.2 },
+      );
+    },
+    fire: guard(function (p) {
+      p.cd.fire = 0.48 / rate(p);
+      this.volley(p, { mul: 1 });
+      fired(p);
+    }),
   });
-  icon('gambler', 'a2', px => {
-    for (let i = 0; i < 4; i++) {
-      px.line(6, 12, 2 + i * 3, 3 + (i === 0 || i === 3 ? 1 : 0), i & 1 ? '#c2baac' : '#f6f2e6', 3);
-    }
-    px(5, 5, 1, 2, '#d8405a');
-    px(8, 5, 1, 2, '#d8405a');
-    px(5, 11, 4, 2, '#ecc6a0');
+  VI('gambler', 'a1', 'double', {
+    name: 'Double Down',
+    desc: 'Draw one card and count it twice. You get there in half the time, or go over in half the time.',
+    cd: 1.3,
+    minor: true,
+    use(p) {
+      const D = p.data;
+      if (total(p) >= 21) return false;
+      const c = D.next || pull();
+      D.hand = [...hand(p), c, c];
+      D.next = pull();
+      D.cardT = G.time;
+      G.sfx('page', p.x, p.y);
+      settle(p);
+    },
   });
-  icon('gambler', 'ult', px => {
-    for (const [x, y, c] of [
-      [2, 9, '#d8405a'],
-      [2, 6, '#46c98a'],
-      [8, 9, '#ffd860'],
-      [8, 6, '#d8405a'],
-      [8, 3, '#5ab8e8'],
-    ]) {
-      px(x, y, 5, 3, c);
-      px(x, y, 5, 1, '#fff');
-      px(x, y + 2, 5, 1, '#1c1630');
-    }
-  });
-  VI(
-    'gambler',
-    'fire',
-    'dice',
-    {
-      name: 'Loaded Bones',
-      desc: 'Roll two dice that bounce off walls. They hit for what they show, and a double goes off with a bang.',
-      pace: 0.44,
-      volley(p, o) {
-        const a = G.R.i(1, 6);
-        const b = G.R.i(1, 6);
-        const k = luck(p);
-        volley(
-          p,
-          {
-            k: 'h_die',
-            s: 230,
-            life: 0.62 + total(p) * 0.012,
-            bounce: 1,
-            kb: 40,
-            sfx: 'click',
-            dmg: (a + b) * 1.15 * k,
-          },
-          { ...o, n: 2, spread: 0.16, m: 12 },
-          a === b ? { end: q => G.nova(p, q.x, q.y, 26, 5 + a * 1.6, { color: '#f6f2e6', kb: 60 }) } : undefined,
-        );
-      },
-      fire: guard(function (p) {
-        p.cd.fire = 0.44 / rate(p);
-        this.volley(p, { mul: 1 });
-        fired(p);
-      }),
-    },
-    px => {
-      px(2, 5, 6, 6, '#f6f2e6');
-      px(3, 6, 1, 1, '#d8405a');
-      px(6, 9, 1, 1, '#d8405a');
-      px(8, 2, 5, 5, '#f6f2e6');
-      px(10, 4, 1, 1, '#d8405a');
-    },
-  );
-  VI(
-    'gambler',
-    'fire',
-    'coin',
-    {
-      name: 'Double or Nothing',
-      desc: 'Flip one gold piece straight through everyone. Heads it hits hard; tails it barely does.',
-      pace: 0.48,
-      volley(p, o) {
-        const heads = G.R.chance(0.55);
-        volley(
-          p,
-          {
-            k: heads ? 'h_coin' : 'h_coin',
-            s: heads ? 330 : 220,
-            life: 0.55 + total(p) * 0.012,
-            pierce: 4,
-            dmg: (heads ? 26 : 7) * luck(p),
-            sx: heads ? 1.25 : 0.8,
-            kb: heads ? 90 : 10,
-            sfx: 'coin',
-          },
-          { ...o, m: 12, spread: 0.2 },
-        );
-      },
-      fire: guard(function (p) {
-        p.cd.fire = 0.48 / rate(p);
-        this.volley(p, { mul: 1 });
-        fired(p);
-      }),
-    },
-    px => {
-      px.disc(7, 7, 5, '#a8762a');
-      px.disc(6.5, 6.5, 4.2, '#ffd860');
-      px(6, 4, 2, 5, '#fff2b0');
-    },
-  );
-  VI(
-    'gambler',
-    'a1',
-    'double',
-    {
-      name: 'Double Down',
-      desc: 'Draw one card and count it twice. You get there in half the time, or go over in half the time.',
-      cd: 1.3,
-      minor: true,
-      use(p) {
-        const D = p.data;
-        if (total(p) >= 21) return false;
-        const c = D.next || pull();
-        D.hand = [...hand(p), c, c];
-        D.next = pull();
-        D.cardT = G.time;
-        G.sfx('page', p.x, p.y);
-        settle(p);
-      },
-    },
-    px => {
-      for (const [x, y] of [
-        [2, 4],
-        [7, 2],
-      ]) {
-        px(x, y, 5, 8, '#f6f2e6');
-        px(x + 1, y + 2, 3, 3, '#d8405a');
-      }
-    },
-  );
   const low = () => G.R.i(2, 6);
-  VI(
-    'gambler',
-    'a1',
-    'marked',
-    {
-      name: 'Shaved Deck',
-      desc: 'Only twos to sixes. You will hardly ever bust, but it takes far longer to get anywhere.',
-      cd: 1.25,
-      minor: true,
-      use(p) {
-        p.data.get = low;
-        if ((p.data.next || 9) > 6) p.data.next = low();
-        return deal(p, low, hand(p).length ? 1 : 2);
-      },
+  VI('gambler', 'a1', 'marked', {
+    name: 'Shaved Deck',
+    desc: 'Only twos to sixes. You will hardly ever bust, but it takes far longer to get anywhere.',
+    cd: 1.25,
+    minor: true,
+    use(p) {
+      p.data.get = low;
+      if ((p.data.next || 9) > 6) p.data.next = low();
+      return deal(p, low, hand(p).length ? 1 : 2);
     },
-    px => {
-      px(4, 2, 7, 9, '#f6f2e6');
-      for (const [x, y] of [
-        [5, 3],
-        [8, 3],
-        [5, 7],
-        [8, 7],
-      ])
-        px(x, y, 2, 2, '#46c98a');
-      px(2, 11, 10, 1, '#c2baac');
-    },
-  );
-  VI(
-    'gambler',
-    'a2',
-    'split',
-    {
-      name: 'Fifty-Two Pickup',
-      desc: 'Throw the hand in the air: one seeking card for every two points. Exactly 21 lets go of twenty-one of them.',
-      cd: 4,
-      use(p) {
-        const t = cash(p);
-        if (!t) return false;
-        const n = t >= 21 ? 21 : Math.ceil(t / 2);
-        const m = p.data.pay;
-        for (let i = 0; i < n; i++) {
-          const q = G.fire({
-            p,
-            k: 'h_gcard',
-            x: p.x,
-            y: p.y - 6,
-            a: p.aim + (t >= 21 ? (i / n) * TAU : (i - (n - 1) / 2) * 0.24),
-            s: 200,
-            life: 1.3,
-            dmg: 9 * m,
-            pierce: 1,
-            home: 7,
-            kb: 20,
-            sfx: i ? undefined : 'page',
-          });
-          if (q) q.noProc = i > 5;
-        }
-        if (t >= 21) {
-          G.clearBullets(p.x, p.y, 70);
-          G.shake(4);
-        }
-      },
-    },
-    px => {
-      for (const [x, y] of [
-        [2, 2],
-        [8, 1],
-        [5, 6],
-        [1, 9],
-        [9, 9],
-      ]) {
-        px(x, y, 4, 4, '#f6f2e6');
-        px(x + 1, y + 1, 2, 2, x & 1 ? '#d8405a' : '#46c98a');
+  });
+  VI('gambler', 'a2', 'split', {
+    name: 'Fifty-Two Pickup',
+    desc: 'Throw the hand in the air: one seeking card for every two points. Exactly 21 lets go of twenty-one of them.',
+    cd: 4,
+    use(p) {
+      const t = cash(p);
+      if (!t) return false;
+      const n = t >= 21 ? 21 : Math.ceil(t / 2);
+      const m = p.data.pay;
+      for (let i = 0; i < n; i++) {
+        const q = G.fire({
+          p,
+          k: 'h_gcard',
+          x: p.x,
+          y: p.y - 6,
+          a: p.aim + (t >= 21 ? (i / n) * TAU : (i - (n - 1) / 2) * 0.24),
+          s: 200,
+          life: 1.3,
+          dmg: 9 * m,
+          pierce: 1,
+          home: 7,
+          kb: 20,
+          sfx: i ? undefined : 'page',
+        });
+        if (q) q.noProc = i > 5;
+      }
+      if (t >= 21) {
+        G.clearBullets(p.x, p.y, 70);
+        G.shake(4);
       }
     },
-  );
-  VI(
-    'gambler',
-    'a2',
-    'cashout',
-    {
-      name: 'Cash Out',
-      desc: 'Take the money and leave. 12 or more is 1 shield, 17 is 2 and Haste, and 21 is 3 and heals you 1. Shoves foes away.',
-      cd: 9,
-      aim: self(48),
-      use(p) {
-        const t = cash(p);
-        if (!t) return false;
-        const n = t >= 21 ? 3 : t >= 17 ? 2 : t >= 12 ? 1 : 0;
-        if (n) G.shieldPlayer(p, n);
-        if (n > 1) G.buffPlayer(p, 'haste', 3);
-        if (n > 2) G.healPlayer(p, 1);
-        G.nova(p, p.x, p.y, 48 * reach(p), 6 + t, { kb: 220, color: '#ffd860', sfx: 'coin' });
-        G.clearBullets(p.x, p.y, 48);
-      },
+  });
+  VI('gambler', 'a2', 'cashout', {
+    name: 'Cash Out',
+    desc: 'Take the money and leave. 12 or more is 1 shield, 17 is 2 and Haste, and 21 is 3 and heals you 1. Shoves foes away.',
+    cd: 9,
+    aim: self(48),
+    use(p) {
+      const t = cash(p);
+      if (!t) return false;
+      const n = t >= 21 ? 3 : t >= 17 ? 2 : t >= 12 ? 1 : 0;
+      if (n) G.shieldPlayer(p, n);
+      if (n > 1) G.buffPlayer(p, 'haste', 3);
+      if (n > 2) G.healPlayer(p, 1);
+      G.nova(p, p.x, p.y, 48 * reach(p), 6 + t, { kb: 220, color: '#ffd860', sfx: 'coin' });
+      G.clearBullets(p.x, p.y, 48);
     },
-    px => {
-      px.ell(7, 9, 5, 4, '#a8762a');
-      px.ell(6, 8, 4.4, 3.4, '#c8a04a');
-      px(5, 2, 4, 3, '#a8762a');
-      px(6, 6, 1, 5, '#fff2b0');
-      px(5, 7, 3, 1, '#fff2b0');
-    },
-  );
-  VI(
-    'gambler',
-    'ult',
-    'dealer',
-    {
-      name: 'The House Wins',
-      desc: 'Five cards the size of doors come down on whoever is nearest. Face cards and aces hit hardest.',
-      use(p) {
-        for (let i = 0; i < 5; i++) {
-          G.later(p, i * 0.32, () => {
-            const t = G.nearEnemy(p.x, p.y, 210);
-            const n = pull();
-            const v = n === 1 ? 11 : Math.min(10, n);
-            const x = t ? t.x + G.R.range(-6, 6) : p.x + G.R.range(-60, 60);
-            const y = t ? t.y + G.R.range(-6, 6) : p.y + G.R.range(-40, 40);
-            ps(p, {
-              shape: 'circle',
-              x,
-              y,
-              r: 38,
-              delay: 0.32,
-              dmg: 26 + v * 6,
-              kb: 120,
-              status: { stun: 0.5 },
-              vis: 'bigcard',
-              big: n,
-              isUlt: 1,
-              sfx: 'slam',
-            });
-            G.later(p, 0.32, () => G.clearBullets(x, y, 38));
-          });
-        }
-        G.castSfx('page', p.x, p.y);
-        ultLock(p, 4);
-      },
-    },
-    px => {
-      px(3, 1, 8, 12, '#f6f2e6');
-      px(5, 5, 2, 2, '#d8405a');
-      px(7, 5, 2, 2, '#d8405a');
-      px(5, 6, 4, 2, '#d8405a');
-      px(6, 8, 2, 1, '#d8405a');
-      px(4, 2, 1, 2, '#1c1630');
-    },
-  );
-  VI(
-    'gambler',
-    'ult',
-    'slots',
-    {
-      name: 'One-Armed Bandit',
-      desc: 'Pull the lever. Coins rain on your foes for 5s, or you win 3 shields and 2 health, or everyone is stunned and your ability is ready. Sometimes it is all three.',
-      aim: { shape: 'circle', r: 88, range: 0 },
-      use(p) {
-        const w = G.R.f();
-        const all = w < 0.12;
-        const k = all ? -1 : G.R.i(0, 2);
-        const x = p.x;
-        const y = p.y;
-        if (all || k === 0) {
+  });
+  VI('gambler', 'ult', 'dealer', {
+    name: 'The House Wins',
+    desc: 'Five cards the size of doors come down on whoever is nearest. Face cards and aces hit hardest.',
+    use(p) {
+      for (let i = 0; i < 5; i++) {
+        G.later(p, i * 0.32, () => {
+          const t = G.nearEnemy(p.x, p.y, 210);
+          const n = pull();
+          const v = n === 1 ? 11 : Math.min(10, n);
+          const x = t ? t.x + G.R.range(-6, 6) : p.x + G.R.range(-60, 60);
+          const y = t ? t.y + G.R.range(-6, 6) : p.y + G.R.range(-40, 40);
           ps(p, {
             shape: 'circle',
             x,
             y,
-            r: 96,
-            active: 5,
-            tick: 0.4,
-            dmg: 17,
-            follow: 'p' + p.id,
-            vis: 'jackpot',
+            r: 38,
+            delay: 0.32,
+            dmg: 26 + v * 6,
+            kb: 120,
+            status: { stun: 0.5 },
+            vis: 'bigcard',
+            big: n,
             isUlt: 1,
+            sfx: 'slam',
           });
-        }
-        if (all || k === 1) {
-          G.shieldPlayer(p, 3);
-          G.healPlayer(p, 2);
-        }
-        if (all || k === 2) {
-          G.nova(p, x, y, 170, 70, { status: { stun: 2.6 }, color: '#ffd860', ult: false });
-          G.clearBullets(x, y, 170);
-          p.cd.a2 = 0;
-        } else {
-          G.nova(p, x, y, 70, 30, { kb: 160, color: '#ffd860', ult: false });
-        }
-        say(p, all ? 'JACKPOT' : ['COINS', 'CHERRIES', 'BELLS'][k]);
-        G.castFx('h_21', x, y);
-        G.castSfx(k === 2 ? 'bell' : 'coin', x, y);
-        ultLock(p, 5);
-      },
+          G.later(p, 0.32, () => G.clearBullets(x, y, 38));
+        });
+      }
+      G.castSfx('page', p.x, p.y);
+      ultLock(p, 4);
     },
-    px => {
-      px(2, 3, 9, 8, '#d8405a');
-      px(3, 5, 7, 4, '#f6f2e6');
-      for (let i = 0; i < 3; i++) px(3 + i * 2 + (i ? 1 : 0), 6, 1, 2, '#1c1630');
-      px(12, 3, 1, 6, '#c2baac');
-      px(11, 2, 3, 2, '#ffd860');
+  });
+  VI('gambler', 'ult', 'slots', {
+    name: 'One-Armed Bandit',
+    desc: 'Pull the lever. Coins rain on your foes for 5s, or you win 3 shields and 2 health, or everyone is stunned and your ability is ready. Sometimes it is all three.',
+    aim: { shape: 'circle', r: 88, range: 0 },
+    use(p) {
+      const w = G.R.f();
+      const all = w < 0.12;
+      const k = all ? -1 : G.R.i(0, 2);
+      const x = p.x;
+      const y = p.y;
+      if (all || k === 0) {
+        ps(p, {
+          shape: 'circle',
+          x,
+          y,
+          r: 96,
+          active: 5,
+          tick: 0.4,
+          dmg: 17,
+          follow: 'p' + p.id,
+          vis: 'jackpot',
+          isUlt: 1,
+        });
+      }
+      if (all || k === 1) {
+        G.shieldPlayer(p, 3);
+        G.healPlayer(p, 2);
+      }
+      if (all || k === 2) {
+        G.nova(p, x, y, 170, 70, { status: { stun: 2.6 }, color: '#ffd860', ult: false });
+        G.clearBullets(x, y, 170);
+        p.cd.a2 = 0;
+      } else {
+        G.nova(p, x, y, 70, 30, { kb: 160, color: '#ffd860', ult: false });
+      }
+      say(p, all ? 'JACKPOT' : ['COINS', 'CHERRIES', 'BELLS'][k]);
+      G.castFx('h_21', x, y);
+      G.castSfx(k === 2 ? 'bell' : 'coin', x, y);
+      ultLock(p, 5);
     },
-  );
+  });
 
   // ═════════ portraits ═════════
 

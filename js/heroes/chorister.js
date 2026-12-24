@@ -6,27 +6,8 @@
   const cos = Math.cos;
   const BEAT = 0.4;
   const kit = G.kits.heroes;
-  const {
-    mark,
-    rate,
-    thin,
-    reach,
-    fired,
-    volley,
-    R_,
-    mine,
-    landing,
-    self,
-    ps,
-    ultLock,
-    M,
-    C,
-    def,
-    icon,
-    VI,
-    at,
-    shade,
-  } = kit;
+  const { mark, rate, thin, reach, fired, volley, R_, mine, landing, self, ps, ultLock, M, C, def, VI, at, shade } =
+    kit;
 
   /** a sound only this player originates: full here, quiet everywhere else */
   const song = (p, n, x = p.x, y = p.y) => {
@@ -221,38 +202,6 @@
       }
     },
   });
-  icon('chorister', 'primary', px => {
-    px(5, 2, 6, 2, '#62dfe4');
-    px(5, 2, 1, 8, '#62dfe4');
-    px(10, 2, 1, 7, '#62dfe4');
-    px(2, 9, 4, 3, '#f8f6ff');
-    px(7, 8, 4, 3, '#f8f6ff');
-  });
-  icon('chorister', 'a1', px => {
-    for (const y of [3, 6, 9]) px(2, y, 10, 1, '#33909e');
-    px(6, 3, 3, 8, '#7dff9a');
-    px(3, 5, 9, 3, '#7dff9a');
-    px(6, 3, 1, 8, '#c8ffd4');
-    px(3, 5, 4, 1, '#c8ffd4');
-  });
-  icon('chorister', 'a2', px => {
-    px.line(2, 7, 4, 3, '#ff9fc4');
-    px.line(4, 3, 6, 11, '#ff9fc4');
-    px.line(6, 11, 8, 2, '#fff');
-    px.line(8, 2, 10, 10, '#ff9fc4');
-    px.line(10, 10, 12, 6, '#cb5f96');
-  });
-  icon('chorister', 'ult', px => {
-    px(6, 1, 2, 2, '#ffd860');
-    px(5, 3, 4, 2, '#ffd860');
-    px(4, 5, 6, 4, '#ffd860');
-    px(3, 9, 8, 2, '#ffd860');
-    px(5, 4, 1, 5, '#fff2b0');
-    px(3, 10, 8, 1, '#bf8a32');
-    px(6, 11, 2, 1, '#fff');
-    px(1, 4, 1, 3, '#fff');
-    px(12, 4, 1, 3, '#fff');
-  });
 
   // ───────── Chorister ─────────
   M.h_choir = {
@@ -329,280 +278,176 @@
       },
     };
   };
-  VI(
-    'chorister',
-    'fire',
-    'hymn',
-    {
-      name: 'Low Hymn',
-      desc: 'Sing from the chest: a wide wave of sound that passes through everyone close by. The fourth note rolls out in every direction.',
-      ...sung((p, o) => {
-        const q = at(p, o);
-        song(p, o.sfx);
-        ps(p, {
-          shape: 'cone',
-          ...q,
-          ang: p.aim,
-          len: (o.big ? 62 : 76) * reach(p),
-          arc: o.big ? 6.28 : 1.15,
-          dmg: (o.big ? 24 : 13) * o.mul,
-          kb: o.big ? 110 : 40,
-          vis: 'hum',
-          big: o.big ? 1 : 0,
-        });
-        mark(p.id);
-      }),
-    },
-    px => {
-      px(2, 6, 2, 3, '#ff9fc4');
-      for (let i = 0; i < 3; i++) {
-        for (let a = -1; a <= 1; a += 0.25) {
-          px(3 + cos(a) * (4 + i * 3), 7 + sin(a) * (4 + i * 3), 1, 1, i === 2 ? '#ffd860' : '#62dfe4');
-        }
-      }
-    },
-  );
-  VI(
-    'chorister',
-    'fire',
-    'solo',
-    {
-      name: 'Solo',
-      desc: 'One held note that flies straight and passes through everyone. It does not leap, but it hits harder.',
-      ...sung((p, o) =>
-        volley(
-          p,
-          {
-            k: 'h_solo',
-            s: o.big ? 230 : 260,
-            life: 0.9,
-            dmg: o.big ? 26 : 13,
-            pierce: 3,
-            kb: o.big ? 90 : 30,
-            sx: o.big ? 1.4 : 1,
-            r: o.big ? 8 : 6,
-            sfx: o.sfx,
-          },
-          { mul: o.mul, x: o.x, y: o.y, m: 13, spread: 0.2 },
-        ),
+  VI('chorister', 'fire', 'hymn', {
+    name: 'Low Hymn',
+    desc: 'Sing from the chest: a wide wave of sound that passes through everyone close by. The fourth note rolls out in every direction.',
+    ...sung((p, o) => {
+      const q = at(p, o);
+      song(p, o.sfx);
+      ps(p, {
+        shape: 'cone',
+        ...q,
+        ang: p.aim,
+        len: (o.big ? 62 : 76) * reach(p),
+        arc: o.big ? 6.28 : 1.15,
+        dmg: (o.big ? 24 : 13) * o.mul,
+        kb: o.big ? 110 : 40,
+        vis: 'hum',
+        big: o.big ? 1 : 0,
+      });
+      mark(p.id);
+    }),
+  });
+  VI('chorister', 'fire', 'solo', {
+    name: 'Solo',
+    desc: 'One held note that flies straight and passes through everyone. It does not leap, but it hits harder.',
+    ...sung((p, o) =>
+      volley(
+        p,
+        {
+          k: 'h_solo',
+          s: o.big ? 230 : 260,
+          life: 0.9,
+          dmg: o.big ? 26 : 13,
+          pierce: 3,
+          kb: o.big ? 90 : 30,
+          sx: o.big ? 1.4 : 1,
+          r: o.big ? 8 : 6,
+          sfx: o.sfx,
+        },
+        { mul: o.mul, x: o.x, y: o.y, m: 13, spread: 0.2 },
       ),
-    },
-    px => {
-      px.disc(8, 7, 4, '#2c7f9e');
-      px(9, 2, 1, 7, '#fff');
-      px(10, 3, 2, 2, '#fff');
-      px(6, 8, 4, 3, '#fff');
-      px(1, 5, 3, 1, '#62dfe4');
-      px(1, 9, 3, 1, '#62dfe4');
-    },
-  );
-  VI(
-    'chorister',
-    'a1',
-    'lullaby',
-    {
-      name: 'Lullaby',
-      desc: 'Sing a patch of the room to sleep: a long stun, then sluggishness. Heals you 1 if you have Harmony to spend.',
-      cd: 10,
-      aim: p => ({ shape: 'circle', r: 46 * reach(p), range: 140, snap: true }),
-      use(p) {
-        const t = G.aimPoint(p, 140, 70);
-        ps(p, {
-          shape: 'circle',
-          x: t.x,
-          y: t.y,
-          r: 46 * reach(p),
-          delay: 0.25,
-          dmg: 26,
-          status: { stun: 2, slow: 5 },
-          vis: 'sleep',
-        });
-        if (p.data.harm >= 1 && p.hp < p.maxHp) {
-          p.data.harm -= 1;
-          G.healPlayer(p, 1);
-        }
-        song(p, G.inKey('a'));
-      },
-    },
-    px => {
-      px.disc(6, 7, 4.4, '#ffe9a0');
-      px.disc(8, 5, 4, '#1c3450');
-      px(8, 3, 3, 1, '#fff');
-      px(9, 4, 1, 1, '#fff');
-      px(8, 5, 3, 1, '#fff');
-      px(11, 8, 2, 1, '#62dfe4');
-    },
-  );
-  VI(
-    'chorister',
-    'a1',
-    'march',
-    {
-      name: 'Marching Song',
-      desc: 'Everyone near you gains +30% damage and Haste for 3s, plus 1.5s for each Harmony spent.',
-      cd: 14,
-      aim: { shape: 'circle', r: 120, range: 0 },
-      use(p) {
-        const h = Math.floor(p.data.harm || 0);
-        const d = 3 + h * 1.5;
-        p.data.harm = (p.data.harm || 0) - h;
-        for (const q of G.alive()) {
-          if (G.dist(q.x, q.y, p.x, p.y) < 125) {
-            G.buffPlayer(q, 'might', d);
-            G.buffPlayer(q, 'haste', d);
-          }
-        }
-        G.castFx('h_notes', p.x, p.y, { n: 12, r: 120, color: '#ff8a5a' });
-        song(p, G.inKey('e'));
-      },
-    },
-    px => {
-      px(3, 2, 1, 11, '#bf8a32');
-      px(4, 2, 7, 5, '#ff8a5a');
-      px(4, 2, 7, 1, '#ffd0b0');
-      px(6, 3, 1, 3, '#fff');
-      px(6, 3, 3, 1, '#fff');
-      px(5, 5, 2, 1, '#fff');
-    },
-  );
-  VI(
-    'chorister',
-    'a2',
-    'highc',
-    {
-      name: 'High C',
-      desc: 'One perfect note down a line. Bullets in its path shatter, and foes reel.',
-      cd: 7,
-      aim: { shape: 'line', len: 180, w: 20, range: 0 },
-      use(p) {
-        ps(p, {
-          shape: 'line',
-          x: p.x,
-          y: p.y - 3,
-          ang: p.aim,
-          len: 180,
-          w: 20,
-          dmg: 36,
-          kb: 140,
-          status: { stun: 1 },
-          vis: 'highc',
-        });
-        for (let d = 15; d < 180; d += 28) G.clearBullets(p.x + cos(p.aim) * d, p.y + sin(p.aim) * d, 17);
-        song(p, G.tune(2, 0).sfx(1));
-        G.shake(2);
-      },
-    },
-    px => {
-      px.line(1, 12, 12, 1, '#cb5f96', 4);
-      px.line(1, 12, 12, 1, '#ff9fc4', 2);
-      px.line(2, 11, 12, 1, '#fff');
-      px(3, 3, 2, 2, '#62dfe4');
-      px(10, 9, 2, 2, '#62dfe4');
-    },
-  );
-  VI(
-    'chorister',
-    'a2',
-    'fork',
-    {
-      name: 'Tuning Fork',
-      desc: 'Plant a fork that rings twice a second for 9s, hurting and slowing whatever is near.',
-      cd: 12,
-      aim: { shape: 'circle', r: 44, range: 120 },
-      use(p) {
-        const t = G.aimPoint(p, 120, 50);
-        const q = landing(p, t.x, t.y);
-        for (const m of mine(p, 'h_fork')) G.delMinion(m);
-        G.addMinion(p, 'h_fork', q.x, q.y, 9);
-        song(p, G.inKey('h', 0), q.x, q.y);
-      },
-    },
-    px => {
-      px(4, 1, 2, 7, '#ffd860');
-      px(8, 1, 2, 7, '#bf8a32');
-      px(4, 7, 6, 2, '#ffd860');
-      px(6, 9, 2, 4, '#bf8a32');
-      px(1, 3, 1, 4, '#62dfe4');
-      px(12, 3, 1, 4, '#62dfe4');
-    },
-  );
-  VI(
-    'chorister',
-    'ult',
-    'requiem',
-    {
-      name: 'Requiem',
-      desc: 'For 6s the song pours out of you: foes near you are worn down, and allies near you heal 1 every 2s.',
-      aim: self(92),
-      use(p) {
-        const r = 92 * reach(p);
-        const f = 'p' + p.id;
-        ps(p, {
-          shape: 'circle',
-          x: p.x,
-          y: p.y,
-          r,
-          active: 6,
-          tick: 0.4,
-          dmg: 17,
-          kb: 0,
-          status: { slow: 0.6 },
-          follow: f,
-          vis: 'requiem',
-          isUlt: 1,
-        });
-        G.strike({
-          team: 'a',
-          pid: p.id,
-          shape: 'circle',
-          x: p.x,
-          y: p.y,
-          r,
-          active: 5.9,
-          tick: 2,
-          heal: 1,
-          follow: f,
-          style: 'none',
-        });
-        song(p, G.inKey('e'));
-        ultLock(p, 6);
-      },
-    },
-    px => {
-      px.disc(7, 7, 5.6, '#2c7f9e');
-      px.disc(7, 7, 4.2, '#1c3450');
-      px(6, 3, 2, 8, '#ffd860');
-      px(4, 5, 6, 2, '#ffd860');
-    },
-  );
-  VI(
-    'chorister',
-    'ult',
-    'choir',
-    {
-      name: 'The Whole Choir',
-      desc: 'Three drowned choristers stand behind you for 9s and repeat every note you sing.',
-      use(p) {
-        for (const m of mine(p, 'h_choir')) G.delMinion(m);
-        for (let i = 0; i < 3; i++) G.addMinion(p, 'h_choir', p.x, p.y, 9, { i });
-        G.castFx('h_notes', p.x, p.y, { n: 12, r: 60 });
-        G.clearBullets(p.x, p.y, 70);
-        song(p, G.inKey('e'));
-        ultLock(p, 7);
-      },
-    },
-    px => {
-      for (const [x, y, h] of [
-        [2, 4, '#8088c8'],
-        [9, 4, '#8088c8'],
-        [5, 2, '#f8f6ff'],
-      ]) {
-        px(x, y, 3, 3, '#ff9fc4');
-        px(x, y + 3, 3, 6, h);
-        px(x + 1, y + 1, 1, 1, '#4a1c20');
+    ),
+  });
+  VI('chorister', 'a1', 'lullaby', {
+    name: 'Lullaby',
+    desc: 'Sing a patch of the room to sleep: a long stun, then sluggishness. Heals you 1 if you have Harmony to spend.',
+    cd: 10,
+    aim: p => ({ shape: 'circle', r: 46 * reach(p), range: 140, snap: true }),
+    use(p) {
+      const t = G.aimPoint(p, 140, 70);
+      ps(p, {
+        shape: 'circle',
+        x: t.x,
+        y: t.y,
+        r: 46 * reach(p),
+        delay: 0.25,
+        dmg: 26,
+        status: { stun: 2, slow: 5 },
+        vis: 'sleep',
+      });
+      if (p.data.harm >= 1 && p.hp < p.maxHp) {
+        p.data.harm -= 1;
+        G.healPlayer(p, 1);
       }
+      song(p, G.inKey('a'));
     },
-  );
+  });
+  VI('chorister', 'a1', 'march', {
+    name: 'Marching Song',
+    desc: 'Everyone near you gains +30% damage and Haste for 3s, plus 1.5s for each Harmony spent.',
+    cd: 14,
+    aim: { shape: 'circle', r: 120, range: 0 },
+    use(p) {
+      const h = Math.floor(p.data.harm || 0);
+      const d = 3 + h * 1.5;
+      p.data.harm = (p.data.harm || 0) - h;
+      for (const q of G.alive()) {
+        if (G.dist(q.x, q.y, p.x, p.y) < 125) {
+          G.buffPlayer(q, 'might', d);
+          G.buffPlayer(q, 'haste', d);
+        }
+      }
+      G.castFx('h_notes', p.x, p.y, { n: 12, r: 120, color: '#ff8a5a' });
+      song(p, G.inKey('e'));
+    },
+  });
+  VI('chorister', 'a2', 'highc', {
+    name: 'High C',
+    desc: 'One perfect note down a line. Bullets in its path shatter, and foes reel.',
+    cd: 7,
+    aim: { shape: 'line', len: 180, w: 20, range: 0 },
+    use(p) {
+      ps(p, {
+        shape: 'line',
+        x: p.x,
+        y: p.y - 3,
+        ang: p.aim,
+        len: 180,
+        w: 20,
+        dmg: 36,
+        kb: 140,
+        status: { stun: 1 },
+        vis: 'highc',
+      });
+      for (let d = 15; d < 180; d += 28) G.clearBullets(p.x + cos(p.aim) * d, p.y + sin(p.aim) * d, 17);
+      song(p, G.tune(2, 0).sfx(1));
+      G.shake(2);
+    },
+  });
+  VI('chorister', 'a2', 'fork', {
+    name: 'Tuning Fork',
+    desc: 'Plant a fork that rings twice a second for 9s, hurting and slowing whatever is near.',
+    cd: 12,
+    aim: { shape: 'circle', r: 44, range: 120 },
+    use(p) {
+      const t = G.aimPoint(p, 120, 50);
+      const q = landing(p, t.x, t.y);
+      for (const m of mine(p, 'h_fork')) G.delMinion(m);
+      G.addMinion(p, 'h_fork', q.x, q.y, 9);
+      song(p, G.inKey('h', 0), q.x, q.y);
+    },
+  });
+  VI('chorister', 'ult', 'requiem', {
+    name: 'Requiem',
+    desc: 'For 6s the song pours out of you: foes near you are worn down, and allies near you heal 1 every 2s.',
+    aim: self(92),
+    use(p) {
+      const r = 92 * reach(p);
+      const f = 'p' + p.id;
+      ps(p, {
+        shape: 'circle',
+        x: p.x,
+        y: p.y,
+        r,
+        active: 6,
+        tick: 0.4,
+        dmg: 17,
+        kb: 0,
+        status: { slow: 0.6 },
+        follow: f,
+        vis: 'requiem',
+        isUlt: 1,
+      });
+      G.strike({
+        team: 'a',
+        pid: p.id,
+        shape: 'circle',
+        x: p.x,
+        y: p.y,
+        r,
+        active: 5.9,
+        tick: 2,
+        heal: 1,
+        follow: f,
+        style: 'none',
+      });
+      song(p, G.inKey('e'));
+      ultLock(p, 6);
+    },
+  });
+  VI('chorister', 'ult', 'choir', {
+    name: 'The Whole Choir',
+    desc: 'Three drowned choristers stand behind you for 9s and repeat every note you sing.',
+    use(p) {
+      for (const m of mine(p, 'h_choir')) G.delMinion(m);
+      for (let i = 0; i < 3; i++) G.addMinion(p, 'h_choir', p.x, p.y, 9, { i });
+      G.castFx('h_notes', p.x, p.y, { n: 12, r: 60 });
+      G.clearBullets(p.x, p.y, 70);
+      song(p, G.inKey('e'));
+      ultLock(p, 7);
+    },
+  });
 
   // used by the other files of this group
   Object.assign(kit, { song });

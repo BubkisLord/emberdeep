@@ -1,4 +1,4 @@
-// Heroes — what every hero is built from: helpers, visuals, drawing, buffs, minions, def / icon / VI (a variant).
+// Heroes — what every hero is built from: helpers, visuals, drawing, buffs, minions, def / VI (a variant).
 // Extra hooks beyond the engine contract, available to relics (owner machine only):
 //   onFire(p,info)      after every primary attack      rateMod(p,mul)->mul   attack-speed multiplier
 // Helpers exported for relics.js: G.later(p,sec,fn), G.aimPoint(p,max,def), G.heroVolley(p,opts), G.nova(p,x,y,r,dmg,o)
@@ -1054,35 +1054,11 @@
     if (w > 36) G.clearBullets(p.x, p.y, w);
     G.hook(p, 'onOverheat');
   };
-  // ═════════ ability icons (14×14) ═════════
-  const BACK = {
-    warden: ['#28344e', '#4a6488'],
-    cinderwitch: ['#3e1c30', '#8c3a44'],
-    falconer: ['#1f3a28', '#3f7040'],
-    shade: ['#231c42', '#5a2c6e'],
-    tinker: ['#3e2a1c', '#80581f'],
-    chorister: ['#1c3450', '#33708e'],
-  };
-  const icon = (id, k, fn) =>
-    G.paint(
-      'h_' + id + '_' + k,
-      14,
-      14,
-      1,
-      px => {
-        const P = BACK[id];
-        px(1, 0, 12, 14, P[1]);
-        px(0, 1, 14, 12, P[1]);
-        px(1, 1, 12, 12, P[0]);
-        fn(px);
-      },
-      { outline: false },
-    );
   // ═════════ ability variants (unlocked in the tree, equipped before a run) ═════════
   // class.variants[slot][id] = {name, desc, icon, cd, aim, use(p)} or for the primary {name, desc, icon, fire(p), volley(p,o)}. Overlay sizes in `aim` are the real hit areas.
-  const VI = (id, slot, vid, o, paint) => {
+  const VI = (id, slot, vid, o) => {
     const v = (C[id].variants = C[id].variants || { fire: {}, a1: {}, a2: {}, ult: {} });
-    icon(id, slot + '_' + vid, paint);
+
     v[slot][vid] = { ...o, id: vid, icon: 'h_' + id + '_' + slot + '_' + vid };
   };
   /** a primary with its own rhythm: cd seconds, volley(p,{mul,x,y}) */
@@ -1587,8 +1563,6 @@
     C,
     def,
     heatUp,
-    BACK,
-    icon,
     VI,
     prim,
     at,

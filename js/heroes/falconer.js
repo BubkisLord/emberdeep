@@ -1,13 +1,12 @@
 // The Falconer — kit, icons, ability variants, portrait.
 'use strict';
 {
-  const TAU = Math.PI * 2;
   const sin = Math.sin;
   const cos = Math.cos;
   const FULL = 0.62;
   const PERF = 0.44;
   const kit = G.kits.heroes;
-  const { rate, reach, fired, volley, R_, leap, dest, spot, ps, ultLock, def, icon, VI, prim } = kit;
+  const { rate, reach, fired, volley, R_, leap, dest, spot, ps, ultLock, def, VI, prim } = kit;
 
   def('falconer', {
     name: 'Falconer',
@@ -186,310 +185,160 @@
       p.data.draw = 0;
     },
   });
-  icon('falconer', 'primary', px => {
-    px.line(4, 2, 9, 5, '#c08048', 2);
-    px.line(9, 5, 11, 10, '#8a5c36', 2);
-    px.line(4, 2, 11, 11, '#f0e4ba');
-    px.line(3, 10, 9, 4, '#dfe8f0');
-    px(2, 10, 2, 2, '#ea5140');
-  });
-  icon('falconer', 'a1', px => {
-    px(2, 3, 4, 2, '#6e4528');
-    px(4, 5, 5, 3, '#8a5c36');
-    px(6, 7, 4, 3, '#f0e4ba');
-    px(9, 8, 3, 3, '#a87444');
-    px(11, 10, 1, 2, '#f2c044');
-    px(10, 9, 1, 1, '#111');
-    px(8, 2, 2, 4, '#6e4528');
-  });
-  icon('falconer', 'a2', px => {
-    for (const [x, y] of [
-      [4, 4],
-      [9, 3],
-      [7, 9],
-    ]) {
-      px(x, y - 2, 1, 4, '#dfe8f0');
-      px(x - 2, y + 1, 5, 1, '#a4adba');
-      px(x - 2, y + 2, 1, 1, '#dfe8f0');
-      px(x + 2, y + 2, 1, 1, '#8a93a4');
-    }
-  });
-  icon('falconer', 'ult', px => {
-    for (const [x, y] of [
-      [3, 2],
-      [7, 4],
-      [11, 1],
-      [5, 7],
-      [10, 7],
-    ]) {
-      px(x, y, 1, 4, '#c9b083');
-      px(x - 1, y - 0, 3, 1, '#ea5140');
-      px(x, y + 4, 1, 1, '#fff');
-    }
-    px(2, 12, 10, 1, '#93c95f');
-  });
 
   // ───────── Falconer ─────────
-  VI(
-    'falconer',
-    'fire',
-    'crossbow',
-    {
-      name: 'Hand Crossbow',
-      desc: 'No drawing, no patience: quick quarrels for as long as you hold. No True Shots, no bonus at range.',
-      ...prim(0.23, (p, o) =>
-        volley(
-          p,
-          { k: 'h_quarrel', s: 330, life: 0.6, dmg: 9.4, kb: 22, sfx: 'arrow' },
-          { ...o, spread: 0.1, m: 12, off: (G.R.f() - 0.5) * 0.07 },
-        ),
+  VI('falconer', 'fire', 'crossbow', {
+    name: 'Hand Crossbow',
+    desc: 'No drawing, no patience: quick quarrels for as long as you hold. No True Shots, no bonus at range.',
+    ...prim(0.23, (p, o) =>
+      volley(
+        p,
+        { k: 'h_quarrel', s: 330, life: 0.6, dmg: 9.4, kb: 22, sfx: 'arrow' },
+        { ...o, spread: 0.1, m: 12, off: (G.R.f() - 0.5) * 0.07 },
       ),
-    },
-    px => {
-      px(2, 7, 9, 2, '#8a5c36');
-      px.line(8, 2, 10, 7, '#c08048', 2);
-      px.line(10, 8, 8, 13, '#c08048', 2);
-      px(10, 7, 3, 1, '#dfe8f0');
-      px(3, 9, 2, 3, '#543622');
-    },
-  );
-  VI(
-    'falconer',
-    'fire',
-    'fan',
-    {
-      name: 'Split Shaft',
-      desc: 'Looses five short arrows at once. Best from two steps away.',
-      ...prim(0.66, (p, o) =>
-        volley(
-          p,
-          { k: 'h_arrow', s: 320, life: 0.42, dmg: 6.6, kb: 45, sfx: 'arrow' },
-          { ...o, n: 5, spread: 0.13, m: 10 },
-        ),
+    ),
+  });
+  VI('falconer', 'fire', 'fan', {
+    name: 'Split Shaft',
+    desc: 'Looses five short arrows at once. Best from two steps away.',
+    ...prim(0.66, (p, o) =>
+      volley(
+        p,
+        { k: 'h_arrow', s: 320, life: 0.42, dmg: 6.6, kb: 45, sfx: 'arrow' },
+        { ...o, n: 5, spread: 0.13, m: 10 },
       ),
+    ),
+  });
+  VI('falconer', 'a1', 'circle', {
+    name: 'Biscuit, Circle!',
+    desc: 'Biscuit wheels over a patch of floor for 5s, raking and slowing everything in it.',
+    cd: 9,
+    aim: { shape: 'circle', r: 42, range: 160 },
+    use(p) {
+      const t = G.aimPoint(p, 160, 80);
+      p.data.bis = { x: t.x, y: t.y, r: 42, t: G.time + 5 };
+      ps(p, {
+        shape: 'circle',
+        x: t.x,
+        y: t.y,
+        r: 42,
+        delay: 0.25,
+        active: 5,
+        tick: 0.5,
+        dmg: 8,
+        status: { slow: 0.8 },
+        style: 'slash',
+        color: '#f0e4ba',
+        vis: 'birdring',
+        sfx: 'arrow',
+      });
     },
-    px => {
-      for (const y of [1, 4, 7, 10, 12]) px.line(2, 7, 11, y, '#c9b083');
-      for (const y of [1, 4, 7, 10, 12]) px(11, y, 2, 1, '#fff');
-      px(1, 6, 2, 3, '#ea5140');
+  });
+  VI('falconer', 'a1', 'home', {
+    name: 'Biscuit, Home!',
+    desc: 'For 5s Biscuit circles you, snatching nearby bullets out of the air. Casts at once.',
+    cd: 11,
+    use(p) {
+      p.data.bis = { p: 1, t: G.time + 5 };
+      p.data.snatch = G.time + 5;
+      G.buffPlayer(p, 'haste', 2);
+      G.castSfx('arrow', p.x, p.y);
     },
-  );
-  VI(
-    'falconer',
-    'a1',
-    'circle',
-    {
-      name: 'Biscuit, Circle!',
-      desc: 'Biscuit wheels over a patch of floor for 5s, raking and slowing everything in it.',
-      cd: 9,
-      aim: { shape: 'circle', r: 42, range: 160 },
-      use(p) {
-        const t = G.aimPoint(p, 160, 80);
-        p.data.bis = { x: t.x, y: t.y, r: 42, t: G.time + 5 };
-        ps(p, {
-          shape: 'circle',
-          x: t.x,
-          y: t.y,
-          r: 42,
-          delay: 0.25,
-          active: 5,
-          tick: 0.5,
-          dmg: 8,
-          status: { slow: 0.8 },
-          style: 'slash',
-          color: '#f0e4ba',
-          vis: 'birdring',
-          sfx: 'arrow',
-        });
-      },
+  });
+  VI('falconer', 'a2', 'grapnel', {
+    name: 'Grapnel Arrow',
+    desc: 'Shoot a line across the room and go with it. You land with an arrow already drawn.',
+    cd: 6,
+    aim: { shape: 'circle', r: 8, range: 150 },
+    use(p) {
+      const t = dest(p, 150, -90);
+      const x = p.x;
+      const y = p.y;
+      const q = leap(p, t.x, t.y, 0.3, () => {
+        p.data.quick = true;
+        p.data.draw = 0;
+        G.castFx('h_thud', p.x, p.y);
+      });
+      G.castFx('h_bolt', x, y - 4, { x: Math.round(q.x), y: Math.round(q.y), color: '#8a5c36' });
+      G.castSfx('arrow', x, y);
     },
-    px => {
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * TAU;
-        if (i % 4) px(6.5 + cos(a) * 5, 7 + sin(a) * 5, 1, 1, '#f0e4ba');
-      }
-      px(5, 5, 5, 2, '#a87444');
-      px(9, 6, 2, 1, '#f2c044');
-      px(4, 4, 3, 1, '#8a5c36');
-      px(6, 7, 3, 1, '#f0e4ba');
+  });
+  VI('falconer', 'a2', 'wire', {
+    name: 'Tripwire',
+    desc: 'String a wire along the floor for 9s. Everyone who crosses it is tripped, stung and Marked, once.',
+    cd: 9,
+    aim: { shape: 'line', len: 120, w: 12, range: 0 },
+    use(p) {
+      ps(p, {
+        shape: 'line',
+        x: p.x,
+        y: p.y,
+        ang: p.aim,
+        len: 120,
+        w: 12,
+        active: 9,
+        dmg: 22,
+        status: { stun: 1.2, mark: 5, slow: 2.5 },
+        vis: 'wire',
+        sfx: 'click',
+      });
     },
-  );
-  VI(
-    'falconer',
-    'a1',
-    'home',
-    {
-      name: 'Biscuit, Home!',
-      desc: 'For 5s Biscuit circles you, snatching nearby bullets out of the air. Casts at once.',
-      cd: 11,
-      use(p) {
-        p.data.bis = { p: 1, t: G.time + 5 };
-        p.data.snatch = G.time + 5;
-        G.buffPlayer(p, 'haste', 2);
-        G.castSfx('arrow', p.x, p.y);
-      },
+  });
+  VI('falconer', 'ult', 'long', {
+    name: 'The Long Shot',
+    desc: 'Hold your breath. One arrow down the length of the room, through everything.',
+    aim: { shape: 'line', len: 320, w: 22, range: 0 },
+    use(p) {
+      ps(p, {
+        shape: 'line',
+        x: p.x,
+        y: p.y - 3,
+        ang: p.aim,
+        len: 320,
+        w: 22,
+        delay: 0.45,
+        dmg: 205,
+        kb: 200,
+        status: { mark: 4, stun: 0.8 },
+        vis: 'longshot',
+        isUlt: 1,
+        sfx: 'arrow',
+      });
+      p.casting = 0.45;
+      G.castSfx('laserCharge', p.x, p.y);
+      G.shake(4);
+      ultLock(p, 2);
     },
-    px => {
-      px(5, 6, 4, 6, '#569447');
-      px(5, 5, 4, 2, '#eab98c');
-      px(3, 2, 7, 2, '#a87444');
-      px(9, 3, 2, 1, '#f2c044');
-      px(2, 7, 1, 1, '#ff8a6a');
-      px(11, 8, 1, 1, '#ff8a6a');
-      px(1, 5, 1, 1, '#fff');
-      px(12, 6, 1, 1, '#fff');
-    },
-  );
-  VI(
-    'falconer',
-    'a2',
-    'grapnel',
-    {
-      name: 'Grapnel Arrow',
-      desc: 'Shoot a line across the room and go with it. You land with an arrow already drawn.',
-      cd: 6,
-      aim: { shape: 'circle', r: 8, range: 150 },
-      use(p) {
-        const t = dest(p, 150, -90);
-        const x = p.x;
-        const y = p.y;
-        const q = leap(p, t.x, t.y, 0.3, () => {
-          p.data.quick = true;
-          p.data.draw = 0;
-          G.castFx('h_thud', p.x, p.y);
-        });
-        G.castFx('h_bolt', x, y - 4, { x: Math.round(q.x), y: Math.round(q.y), color: '#8a5c36' });
-        G.castSfx('arrow', x, y);
-      },
-    },
-    px => {
-      px.line(1, 12, 9, 4, '#c9b083');
-      px.line(9, 4, 12, 4, '#dfe8f0');
-      px.line(9, 4, 9, 1, '#dfe8f0');
-      px(8, 5, 2, 2, '#dfe8f0');
-      px(1, 9, 2, 1, '#fff');
-      px(4, 12, 1, 1, '#fff');
-    },
-  );
-  VI(
-    'falconer',
-    'a2',
-    'wire',
-    {
-      name: 'Tripwire',
-      desc: 'String a wire along the floor for 9s. Everyone who crosses it is tripped, stung and Marked, once.',
-      cd: 9,
-      aim: { shape: 'line', len: 120, w: 12, range: 0 },
-      use(p) {
-        ps(p, {
-          shape: 'line',
-          x: p.x,
-          y: p.y,
-          ang: p.aim,
-          len: 120,
-          w: 12,
-          active: 9,
-          dmg: 22,
-          status: { stun: 1.2, mark: 5, slow: 2.5 },
-          vis: 'wire',
-          sfx: 'click',
-        });
-      },
-    },
-    px => {
-      px(1, 4, 2, 8, '#8a5c36');
-      px(11, 4, 2, 8, '#8a5c36');
-      px.line(3, 8, 10, 8, '#f0e4ba');
-      px(6, 9, 2, 2, '#c9b083');
-      px(6, 11, 2, 1, '#ea5140');
-    },
-  );
-  VI(
-    'falconer',
-    'ult',
-    'long',
-    {
-      name: 'The Long Shot',
-      desc: 'Hold your breath. One arrow down the length of the room, through everything.',
-      aim: { shape: 'line', len: 320, w: 22, range: 0 },
-      use(p) {
-        ps(p, {
-          shape: 'line',
-          x: p.x,
-          y: p.y - 3,
-          ang: p.aim,
-          len: 320,
-          w: 22,
-          delay: 0.45,
-          dmg: 205,
-          kb: 200,
-          status: { mark: 4, stun: 0.8 },
-          vis: 'longshot',
-          isUlt: 1,
-          sfx: 'arrow',
-        });
-        p.casting = 0.45;
-        G.castSfx('laserCharge', p.x, p.y);
-        G.shake(4);
-        ultLock(p, 2);
-      },
-    },
-    px => {
-      px.line(1, 12, 11, 2, '#e6ffd0', 2);
-      px(9, 1, 4, 1, '#fff');
-      px(12, 1, 1, 4, '#fff');
-      px(1, 10, 2, 1, '#ea5140');
-      px(3, 12, 1, 1, '#ea5140');
-    },
-  );
-  VI(
-    'falconer',
-    'ult',
-    'flock',
-    {
-      name: "Everyone's Birds",
-      desc: 'Whistle. For 4s every lost falcon in the dark comes back and picks its own target.',
-      use(p) {
-        for (let i = 0; i < 28; i++) {
-          G.later(p, i * 0.14, () => {
-            if (p.downed) return;
-            const a = i * 2.4;
-            const q = G.fire({
-              p,
-              k: 'h_bird',
-              x: p.x + cos(a) * 20,
-              y: p.y - 6 + sin(a) * 16,
-              a,
-              s: 130,
-              acc: 260,
-              max: 330,
-              life: 2.2,
-              dmg: 15,
-              home: 7,
-              kb: 30,
-              status: { mark: 1.5 },
-              sfx: i % 4 ? undefined : 'arrow',
-            });
-            if (q) q.noProc = true;
+  });
+  VI('falconer', 'ult', 'flock', {
+    name: "Everyone's Birds",
+    desc: 'Whistle. For 4s every lost falcon in the dark comes back and picks its own target.',
+    use(p) {
+      for (let i = 0; i < 28; i++) {
+        G.later(p, i * 0.14, () => {
+          if (p.downed) return;
+          const a = i * 2.4;
+          const q = G.fire({
+            p,
+            k: 'h_bird',
+            x: p.x + cos(a) * 20,
+            y: p.y - 6 + sin(a) * 16,
+            a,
+            s: 130,
+            acc: 260,
+            max: 330,
+            life: 2.2,
+            dmg: 15,
+            home: 7,
+            kb: 30,
+            status: { mark: 1.5 },
+            sfx: i % 4 ? undefined : 'arrow',
           });
-        }
-        G.castSfx('whisper', p.x, p.y);
-        ultLock(p, 4);
-      },
-    },
-    px => {
-      for (const [x, y] of [
-        [2, 3],
-        [8, 2],
-        [5, 7],
-        [10, 8],
-        [2, 10],
-      ]) {
-        px(x, y, 3, 1, '#a87444');
-        px(x - 1, y - 1, 2, 1, '#6e4528');
-        px(x + 2, y - 1, 2, 1, '#6e4528');
-        px(x + 1, y + 1, 1, 1, '#f0e4ba');
+          if (q) q.noProc = true;
+        });
       }
+      G.castSfx('whisper', p.x, p.y);
+      ultLock(p, 4);
     },
-  );
+  });
 }
