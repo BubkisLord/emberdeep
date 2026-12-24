@@ -104,7 +104,9 @@ function unlock(r) { for (const d of r.doors) for (const [x, y] of G.doorTiles(d
 /** whoever has stepped in is walked clear of the closing door; anyone still outside is left where they are, and may come in when they like (G.heldIn) */
 function clearDoors(r) { for (const p of G.players) { if (p.dead || !G.inRoom(r, p.x, p.y)) continue; for (const d of r.doors) { const X = d.x * 16 + 8, Y = d.y * 16 + 8; if (Math.abs(p.x - X) > 30 || Math.abs(p.y - Y) > 30 || G.inRoom(r, p.x, p.y, 7)) continue; const q = { x: G.clamp(p.x, r.x * 16 + 12, (r.x + r.w) * 16 - 12), y: G.clamp(p.y, r.y * 16 + 12, (r.y + r.h) * 16 - 12) }; if (p.local) G.rpc.d_slide(p.id, q.x, q.y); else G.toOwner(p, 'd_slide', p.id, Math.round(q.x), Math.round(q.y)); break; } } }
 G.rpc.d_slide = (id, x, y) => { const p = G.player(id); if (p && p.local) p.slide = { x, y, t: .22 }; };
-function* seal(r) { setState(r, 'active', 'roomLock'); clearDoors(r); yield .24; lock(r); yield .3; }
+/** the doors only ever close on somebody: step back out while they swing and they wait, open, until someone comes in again */
+const someIn = (r, m) => G.players.some(p => !p.dead && !p.downed && G.inRoom(r, p.x, p.y, m));
+function* seal(r) { setState(r, 'active', 'roomLock'); do { while (!someIn(r, 9)) yield .05; clearDoors(r); yield .24; } while (!someIn(r, 5)); lock(r); yield .3; }
 function open(r) { G.cast('clr', Math.round((r.x + r.w / 2) * 16), Math.round((r.y + r.h / 2) * 16), 420); for (const e of G.enemyList.slice()) if (e.room === r && !e.dead) G.killEnemy(e, 0); unlock(r); setState(r, 'clear', 'roomClear'); G.castSfx('unlock', (r.x + r.w / 2) * 16, (r.y + r.h / 2) * 16); }
 
 // ============================================================ LOOT
