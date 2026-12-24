@@ -274,7 +274,9 @@ G.rpc.edie = (id, type, x, y, pid, flags, silent) => {
 const TEMPO = [1.2, 1.45, 1.4, 1.28, 1.2]; let heldT = -9;
 const FIERCE = { bonecrypt_ottoline: 1.7, sewers_toadking: 1.55, rootruin_oakenhart: 1.15, sewers_sluice: 1.1, foundry_nine: 1.35, fungal_boss: 1.3, frost_halloran: 1.3, forge_hound: 1.7, sands_ibbet: 1.2 };   // a share of the speed-up: more for bosses that are gentler by nature
 G.bossUp = () => G.enemyList.find(e => !e.dead && (G.enemies[e.type] || {}).boss);
-G.tempo = () => { const e = G.run && G.bossUp(); return e ? 1 + (TEMPO[Math.min(4, G.run.floorN)] - 1) * [.5, 1, 1.4][G.run.diff == null ? 1 : G.run.diff] * (FIERCE[e.type] || 1) : 1; };
+/** elites get most of the same speed-up */
+const eliteUp = () => G.enemyList.some(e => e.flags & 1 && !e.dead && !(e.spawnT > 0));
+G.tempo = () => { const e = G.run && G.bossUp(); if (!e && G.run && eliteUp()) return 1 + (TEMPO[Math.min(4, G.run.floorN)] - 1) * [.35, .6, 1][G.run.diff == null ? 1 : G.run.diff]; return e ? 1 + (TEMPO[Math.min(4, G.run.floorN)] - 1) * [.5, 1, 1.4][G.run.diff == null ? 1 : G.run.diff] * (FIERCE[e.type] || 1) : 1; };
 const bigBlow = s => s.team === 'e' && s.dmg > 0 && s.t < s.delay && (s.dmg > 1 || s.delay >= 1), clock = k => k === 1 || G.time < heldT && heldT < G.time + 9 || G.strikes.some(bigBlow) ? 1 : k;
 /** Bosses lead their target: while a boss thinks, players stand where they will be in a moment. How far ahead changes every second and a half (sometimes not at all), so neither strolling on nor stopping always works. */
 const LEAD = [.42, 0, .28, .5, .12, .36, 0, .46];
@@ -292,7 +294,7 @@ function stepEnemy(e, rdt, k = 1) {
   e.sm = st.slow > 0 ? .5 : 1;
   if (e.kbx || e.kby) { G.move(e, e.kbx * dt, e.kby * dt, Math.min(e.r, 7), d.fly); e.kbx *= .86; e.kby *= .86; if (Math.abs(e.kbx) + Math.abs(e.kby) < 3) e.kbx = e.kby = 0; }
   if (st.stun > 0) return; const sdt = dt * e.sm * k, mind = () => { if (d.think) d.think(e, sdt); if (e.elite) for (const a of e.elite) { const A = G.affixes[a]; if (A && A.think) A.think(e, sdt); } stepCo(e, sdt); };
-  try { within(e.room && e.room.doors ? e.room : G.roomAt(e.x, e.y), () => { if (d.boss) leading(e, mind); else mind(); }); } catch (x) { G.err('think.' + e.type, x); }
+  try { within(e.room && e.room.doors ? e.room : G.roomAt(e.x, e.y), () => { if (d.boss || e.elite) leading(e, mind); else mind(); }); } catch (x) { G.err('think.' + e.type, x); }
   // soft separation
   if (!d.boss && !d.anchored) for (const o of G.enemyList) if (o !== e && !G.enemies[o.type].boss) { const dx = e.x - o.x, dy = e.y - o.y, D = Math.hypot(dx, dy), m = (e.r + o.r) * .8; if (D < m && D > .01) G.move(e, dx / D * 20 * dt, dy / D * 20 * dt, Math.min(e.r, 7), d.fly); }
 }

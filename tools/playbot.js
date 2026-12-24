@@ -11,8 +11,8 @@ function newFloor(f) { if (!L) return; F = { earned: 0, n: f.n, theme: f.theme.i
 G.on('floor', newFloor);
 G.on('playerHurt', (p, src) => { if (!F) return; const h = prevHp[p.id]; const d = h == null ? 1 : Math.max(0, h - (p.hp + (p.shield || 0))); prevHp[p.id] = p.hp + (p.shield || 0); if (!d) return; src = String(src); F.dmg[src] = Math.round(((F.dmg[src] || 0) + d) * 10) / 10; F.taken += d; });
 G.on('down', p => { if (F) { F.down++; L.lastSrc = p.lastSrc; } }); G.on('phoenix', () => { if (F) F.phx++; }); G.on('relic', (p, id) => { if (F) { F.relics++; const r = G.roomAt(p.x, p.y), k = (r ? r.type : 'corr') + (r && r.data.variant ? '*' : ''); F.src = F.src || {}; F.src[k] = (F.src[k] || 0) + 1; (L.relics[p.id] = L.relics[p.id] || []).push(id); } });
-G.on('roomLock', r => { if (F) roomT[r.id] = G.run.time; });
-G.on('roomClear', r => { if (F && roomT[r.id] != null && r.type !== 'boss') { (F.rooms[r.type] = F.rooms[r.type] || []).push(Math.round(G.run.time - roomT[r.id]) + (r.data.variant ? r.data.variant[0] : '')); delete roomT[r.id]; } });
+G.on('roomLock', r => { if (F) roomT[r.id] = G.run.time; roomT['t' + r.id] = F ? F.taken : 0; });
+G.on('roomClear', r => { if (F && roomT[r.id] != null && r.type !== 'boss') { (F.rooms[r.type] = F.rooms[r.type] || []).push(Math.round(G.run.time - roomT[r.id]) + (r.data.variant ? r.data.variant[0] : '') + (r.type === 'elite' ? '(-' + (F.taken - (roomT['t' + r.id] || 0)) + ')' : '')); delete roomT[r.id]; } });
 G.on('bossStart', e => { if (F) { F.boss = e.type; F.bossHp = e.maxHp; bossT = G.run.time; F.hpIn = G.players.map(p => p.hp + '/' + p.maxHp).join(' '); F.relicsIn = G.players.map(p => p.relics.length).join(','); L.dealt0 = G.players.reduce((s, p) => s + p.dealt, 0); } });
 G.on('kill', k => { if (F && k.boss && bossT != null && k.type === F.boss) { F.bossT = Math.round(G.run.time - bossT); F.bossDmg = Math.round(F.taken - (F.takenAtBoss || 0)); } });
 // ---------- navigation
