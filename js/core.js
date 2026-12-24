@@ -65,10 +65,11 @@ function outline(src, col) { // grows canvas by 1px each side
   x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
   x.globalCompositeOperation = 'source-over'; x.drawImage(src, 1, 1); return c;
 }
+G.outline = outline; G.white = white;
 function reg(name, frames, o) {
-  if (o.outline !== false) frames = frames.map(f => outline(f, o.outline || '#0b0910'));
+  const raw = o.outline !== false ? frames : null, rim = o.outline || '#0b0910'; if (raw) frames = frames.map(f => outline(f, rim));
   const w = frames[0].width, h = frames[0].height;
-  return S[name] = { name, frames, white: frames.map(() => null), w, h, ox: o.ox != null ? o.ox : w / 2 | 0, oy: o.oy != null ? o.oy : h / 2 | 0, fps: o.fps || 6 };
+  return S[name] = { name, raw, rim, frames, white: frames.map(() => null), w, h, ox: o.ox != null ? o.ox : w / 2 | 0, oy: o.oy != null ? o.oy : h / 2 | 0, fps: o.fps || 6 };
 }
 /** Pixel art from strings. pal: {char:'#rgb'}; '.' and ' ' transparent. frames: array of multi-line strings (or arrays of rows).
  *  opts: ox,oy (origin, default centre; use oy near the feet for characters), outline (colour|false), fps */

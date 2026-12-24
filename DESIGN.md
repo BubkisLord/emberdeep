@@ -14,6 +14,7 @@ Retro pixel-art top-down co-op roguelite with bullet-hell combat. 1–4 players 
 5. Readability beats spectacle: enemy bullets are bright/warm with dark outline and drawn above lighting; player bullets cool or dim. Every enemy strike has a telegraph `delay` ≥ .45s (bosses ≥ .6s for big ones). Patterns always leave a gap a careful player can use.
 6. HP is half-hearts-like units: players have 7–14 HP, almost everything deals 1 (big telegraphed boss hits 2). Player baseline DPS ≈ 36 single target on floor 1. Author enemy numbers as if floor 1/solo; the engine scales. Trash 14–40 hp, bruisers 50–80, bosses 1000–1300 (≈45–70 s fight).
 7. Pixel art quality matters a lot: 1px scale, dark outline (automatic), 3–4 shade ramps with hue shift, clear silhouette, 2–4 frame anims, light from top-left. Characters are ~14–18px tall, bosses 36–64px. View your work: render screenshots and LOOK at them with Read, then improve them.
+   **One pixel size.** Everything in play uses single game pixels: no blocks standing in for art, no soft edges. js/pixel.js keeps it so: on the game canvas `arc`/`lineTo`/`stroke`/`fill` land on whole pixels, resized or turned `G.draw` sprites are redrawn at grid size with a 1px outline, `G.dot(c,x,y,s,col)` draws specks, and `G.forge.along` draws long things straight, then turns them. Never `fillRect(x, y, 3, 3)` for a spark.
 8. Performance: 60fps on a phone. No per-frame canvas creation, getImageData, shadowBlur or gradients in draw; cache.
 9. No alert/prompt/confirm, no downloads, no network fetches, localStorage only in try/catch.
 

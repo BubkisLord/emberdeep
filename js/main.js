@@ -3,7 +3,7 @@
 {
 const cv = document.getElementById('game'), c = cv.getContext('2d', { alpha: false });
 function size() { const d = window.devicePixelRatio || 1, W = cv.parentElement.clientWidth * d, H = cv.parentElement.clientHeight * d; let zoom = G.settings && G.settings.zoom || 1; const s = Math.max(1, Math.round(Math.sqrt(W * H / 129600) * zoom)); G.view.scale = s / d; G.view.w = Math.ceil(W / s); G.view.h = Math.ceil(H / s); cv.width = G.view.w; cv.height = G.view.h; cv.style.width = G.view.w * s / d + 'px'; cv.style.height = G.view.h * s / d + 'px'; G.emit('resize'); }
-G.resize = size; addEventListener('resize', size); size();
+G.pixelCtx(c); G.resize = size; addEventListener('resize', size); size();
 if (!G.input) { const K = {}, M = { x: 240, y: 135, d: 0 }; addEventListener('keydown', e => K[e.code] = 1); addEventListener('keyup', e => K[e.code] = 0); cv.addEventListener('mousemove', e => { M.x = e.offsetX / G.view.scale; M.y = e.offsetY / G.view.scale; }); cv.addEventListener('mousedown', e => M['b' + e.button] = 1); addEventListener('mouseup', e => M['b' + e.button] = 0); cv.addEventListener('contextmenu', e => e.preventDefault());
   G.input = { poll(p) { const I = p.input; I.mx = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0); I.my = (K.KeyS ? 1 : 0) - (K.KeyW ? 1 : 0); I.aim = G.ang(p.x, p.y - 4, M.x + (G.cam.ox || 0), M.y + (G.cam.oy || 0)); I.fire = !!M.b0; I.a1 = !!M.b2; I.a2 = !!K.KeyE; I.ult = !!K.KeyR; I.dash = !!K.Space; I.use = !!K.KeyF; } }; }
 let last = performance.now(), acc = 0;

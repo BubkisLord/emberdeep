@@ -92,12 +92,13 @@ function atlas(col, plain) {
   if (!plain && !dark(col)) { for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (i || j) x.drawImage(ink, i, j); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0b0814'; x.fillRect(0, 0, PW, 11); x.globalCompositeOperation = 'source-over'; }
   const c = G.canvas(PW, 11), y = c.getContext('2d'); y.drawImage(ink, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = col; y.fillRect(0, 0, PW, 11); x.drawImage(c, 0, 0); at.set(k, a); return a;
 }
+const big = new Map(); let ink2 = null; function bigAtlas(col, plain) { const k = (plain ? '!' : '') + col; let a = big.get(k); if (a) return a; if (!ink) inkMask(); if (!ink2) ink2 = G.twice(ink); if (big.size > 40) big.delete(big.keys().next().value); a = G.canvas(PW * 2, 22); const x = a.getContext('2d'), put = (cl, D) => { const c = G.canvas(PW * 2, 22), y = c.getContext('2d'); for (const [i, j] of D) y.drawImage(ink2, i, j); y.globalCompositeOperation = 'source-in'; y.fillStyle = cl; y.fillRect(0, 0, PW * 2, 22); x.drawImage(c, 0, 0); }; if (!plain && !dark(col)) put('#0b0814', [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2], [1, 2]]); put(col, [[0, 0]]); big.set(k, a); return a; }
 G.textW = (str, scale = 1) => { let w = 0; for (const c of String(str)) w += gl(c).w + 1; return Math.max(0, w - 1) * scale; };
 /** Draw text; y is the top of the capitals (7px tall, 2px descenders). align 'l'|'c'|'r'. plain=true omits the dark outline. */
 G.text = (ctx, str, x, y, col = '#fff', align = 'l', scale = 1, plain = false) => {
   str = String(str); const a = atlas(col, plain); if (align !== 'l') { const w = G.textW(str, scale); x -= align === 'c' ? w / 2 : w; } x = Math.round(x); y = Math.round(y);
-  if (scale !== 1) ctx.imageSmoothingEnabled = false;
-  for (const c of str) { const g = gl(c), k = pos[c] != null ? pos[c] : (pos[c] = Object.keys(pos).reduce((r, q) => r != null ? r : GL[q] === g ? pos[q] : null, null)); if (c !== ' ') ctx.drawImage(a, k, 0, g.w + 2, 11, x - scale, y - scale, (g.w + 2) * scale, 11 * scale); x += (g.w + 1) * scale; }
+  if (scale !== 1) ctx.imageSmoothingEnabled = false; const b2 = scale === 2 && ctx.pix ? bigAtlas(col, plain) : null;   // double-size words on the game canvas are drawn with single pixels
+  for (const c of str) { const g = gl(c), k = pos[c] != null ? pos[c] : (pos[c] = Object.keys(pos).reduce((r, q) => r != null ? r : GL[q] === g ? pos[q] : null, null)); if (c !== ' ') if (b2) ctx.drawImage(b2, k * 2, 0, (g.w + 2) * 2, 22, x - 2, y - 2, (g.w + 2) * 2, 22); else ctx.drawImage(a, k, 0, g.w + 2, 11, x - scale, y - scale, (g.w + 2) * scale, 11 * scale); x += (g.w + 1) * scale; }
 };
 /** word wrap to pixel width → array of lines */
 G.textWrap = (str, w, scale = 1) => { const out = []; for (const para of String(str).split('\n')) { let l = ''; for (const wd of para.split(' ')) { const t = l ? l + ' ' + wd : wd; if (l && G.textW(t, scale) > w) { out.push(l); l = wd; } else l = t; } out.push(l); } return out; };
