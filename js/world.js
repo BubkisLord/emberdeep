@@ -70,7 +70,7 @@ G.dmgOf = n => n > 0 ? Math.max(n, Math.min(2, n * G.scale().dmg)) : n;
 // ---------- players ----------
 const BASE = { dmg: 1, rate: 1, speed: 78, maxHp: 10, crit: .05, critMul: 2, range: 1, shotSpeed: 1, cdr: 1, luck: 0, dashCd: 1.1, pierce: 0, bounce: 0, lifesteal: 0, armor: 0, ultGain: 1, magnet: 36, extraShots: 0, knock: 1, size: 1 };
 G.makePlayer = c => {
-  const p = { id: c.id, peer: c.peer, slot: c.slot, name: c.name || 'P' + (c.slot + 1), cls: c.cls, local: c.local, meta: c.meta || {}, x: 0, y: 0, vx: 0, vy: 0, r: 5, hitR: 2.5, aim: 0, face: 1, moving: false, hp: 1, maxHp: 1, shield: 0, downed: false, dead: false, revive: 0, iframes: 0, dashT: 0, dashCdT: 0, dashAng: 0, cd: { fire: 0, a1: 0, a2: 0 }, ult: 0, relics: [], stats: { ...BASE }, buffs: {}, anim: 0, at: 0, flash: 0, casting: 0, phoenix: 1, input: { mx: 0, my: 0, aim: 0, fire: false, a1: false, a2: false, ult: false, dash: false, use: false }, prev: {}, data: {}, kills: 0, dealt: 0 };
+  const p = { id: c.id, peer: c.peer, slot: c.slot, name: c.name || 'P' + (c.slot + 1), cls: c.cls, local: c.local, meta: c.meta || {}, x: 0, y: 0, vx: 0, vy: 0, r: 5, hitR: 2.5, aim: 0, face: 1, moving: false, hp: 1, maxHp: 1, shield: 0, downed: false, dead: false, revive: 0, iframes: 0, dashT: 0, dashCdT: 0, dashAng: 0, cd: { fire: 0, a1: 0, a2: 0 }, ult: 0, relics: [], infuse: {}, stats: { ...BASE }, buffs: {}, anim: 0, at: 0, flash: 0, casting: 0, phoenix: 1, input: { mx: 0, my: 0, aim: 0, fire: false, a1: false, a2: false, ult: false, dash: false, use: false }, prev: {}, data: {}, kills: 0, dealt: 0 };
   G.recalc(p); p.hp = p.maxHp; const d = G.classes[p.cls]; if (p.local && d && d.init) d.init(p); return p;
 };
 /** recompute p.stats = base + class.stats + meta + relic.stats (add) + relic.mul (multiply) + active buffs */
@@ -79,11 +79,15 @@ G.kit = (p, slot) => { const d = G.classes[p.cls] || {}, L = p.meta && p.meta.lo
 /** Perks: permanent upgrades and pacts bought between runs. p.meta.perks = {perkId: rank}. G.perks[id] = {name, stats?, mul?, any class/relic hook…}; stats scale with rank, mul applies once per rank; read rank with G.rank(p,id) */
 G.perks = G.perks || {}; G.rank = (p, id) => p.meta && p.meta.perks && p.meta.perks[id] || 0;
 const perksOf = p => { const o = p.meta && p.meta.perks, L = []; if (o) for (const id in o) if (o[id] > 0 && G.perks[id]) L.push([G.perks[id], o[id]]); return L; };
+/** Relic levels: a second and third copy of a relic are its ★★ and ★★★ (r.stars = [{desc, stats?, mul?, hooks…}, {…}], see build.js). Every relic counts once, plus one extra layer per star. */
+G.maxLv = id => { const r = G.relics[id]; return r && r.stars ? 1 + r.stars.length : 1; };
+G.lvOf = (p, id) => { let n = 0; for (const q of p.relics) if (q === id) n++; return Math.min(n, G.maxLv(id)); };
+G.layersOf = L => { const n = {}, out = []; for (const id of L) { const r = G.relics[id]; if (!r) continue; const k = n[id] = (n[id] || 0) + 1; if (k === 1) out.push(r); else if (r.stars && r.stars[k - 2]) out.push(r.stars[k - 2]); } return out; };
 G.recalc = p => {
   const s = { ...BASE, ...((G.classes[p.cls] || {}).stats || {}) }, add = o => { for (const k in o) s[k] = (s[k] || 0) + o[k]; }, mul = o => { for (const k in o) s[k] = (s[k] || 0) * o[k]; };
   add(p.meta.stats || {});
   for (const [k, n] of perksOf(p)) { if (k.stats) for (const q in k.stats) s[q] = (s[q] || 0) + k.stats[q] * n; if (k.mul) for (let i = 0; i < n; i++) mul(k.mul); }
-  for (const id of p.relics) { const r = G.relics[id]; if (r) { if (r.stats) add(r.stats); if (r.mul) mul(r.mul); } }
+  for (const r of p.layers = G.layersOf(p.relics)) { if (r.stats) add(r.stats); if (r.mul) mul(r.mul); }
   for (const b in p.buffs) { const d = G.buffs[b]; if (d) { if (d.stats) add(d.stats); if (d.mul) mul(d.mul); } }
   s.maxHp = Math.max(1, Math.round(s.maxHp)); const old = p.maxHp; p.stats = s; p.maxHp = s.maxHp; if (p.maxHp > old && old > 1) p.hp += p.maxHp - old; p.hp = Math.min(p.hp, p.maxHp);
 };
@@ -93,7 +97,7 @@ G.locals = () => G.players.filter(p => p.local);
 /** run hook on all of a local player's relics + class: relic.onHit(p, ...args) etc. For 'onDamage' style hooks return value replaces first arg. */
 G.hook = (p, name, val, ...rest) => {
   const c = G.classes[p.cls]; const run = d => { if (d && d[name]) try { const r = d[name](p, val, ...rest); if (r !== undefined) val = r; } catch (e) { G.err('hook.' + name, e); } };
-  run(c); for (const [k] of perksOf(p)) run(k); for (const id of p.relics) run(G.relics[id]); return val;
+  run(c); for (const [k] of perksOf(p)) run(k); for (const r of p.layers || []) run(r); return val;
 };
 /** hurt a player. Routed to owner. src: string for death screen */
 G.damagePlayer = (p, dmg, src = '', ang = 0) => { if (p.local) hurt(p, dmg, src, ang); else G.toOwner(p, 'hurt', p.id, dmg, src, G.r2(ang)); };
@@ -120,7 +124,7 @@ G.rpc.shield = (id, n, m) => { const p = G.player(id); if (p && p.local) G.shiel
 G.buffPlayer = (p, id, dur) => { if (p.local) { const had = p.buffs[id] > 0; p.buffs[id] = Math.max(p.buffs[id] || 0, dur); if (!had) G.recalc(p); } else G.toOwner(p, 'buff', p.id, id, dur); };
 G.rpc.buff = (id, b, d) => { const p = G.player(id); if (p && p.local) G.buffPlayer(p, b, d); };
 G.giveRelic = (p, id) => G.cast('relic', p.id, id);                       // host (or owner) calls; every machine records it
-G.rpc.relic = (pid, id) => { const p = G.player(pid), r = G.relics[id]; if (!p || !r) return; p.relics.push(id); G.recalc(p); if (p.local && r.onGet) r.onGet(p); G.emit('relic', p, id); };
+G.rpc.relic = (pid, id) => { const p = G.player(pid), r = G.relics[id]; if (!p || !r) return; if (p.relics.filter(q => q === id).length >= G.maxLv(id)) { G.addGold(40); return; } p.relics.push(id); G.recalc(p); if (p.local && r.onGet) r.onGet(p); G.emit('relic', p, id); };   // a copy past the last star is worth a little gold
 G.addGold = n => { if (G.isHost()) G.cast('gold', n); }; G.rpc.gold = n => { G.run.gold = Math.max(0, G.run.gold + n); };
 G.addKeys = n => { if (G.isHost()) G.cast('keys', n); }; G.rpc.keys = n => { G.run.keys = Math.max(0, G.run.keys + n); };
 
@@ -141,8 +145,8 @@ const SLOTS = ['a1', 'a2', 'ult'], ready = (p, k) => k === 'ult' ? p.ult >= 100 
 const aimSpec = G.aimSpec = (p, A) => A && (typeof A.aim === 'function' ? A.aim(p) : A.aim) || null;
 const castMode = p => G.bot ? 'quick' : G.settings && G.settings.cast || 'confirm';   // 'confirm' press then click/press again · 'release' hold and let go · 'quick' instant
 function cast(p, k, A, pt) {
-  p.aimPt = pt || null; let ok = false; try { ok = A.use(p) !== false; } catch (e) { G.err(p.cls + '.' + k, e); } p.aimPt = null; if (!ok) { G.sfx('deny'); return false; }
-  if (k === 'ult') p.ult = 0; else p.cd[k] = A.cd; G.hook(p, 'onAbility', k); return true;
+  const inf = G.infusionOf && G.infusionOf(p, k), at = inf && G.castSpot(p, A, pt); p.aimPt = pt || null; let ok = false; try { ok = A.use(p) !== false; } catch (e) { G.err(p.cls + '.' + k, e); } p.aimPt = null; if (!ok) { G.sfx('deny'); return false; }
+  if (k === 'ult') p.ult = 0; else p.cd[k] = A.cd * (inf && inf.cd || 1); G.hook(p, 'onAbility', k); if (inf && inf.cast) try { inf.cast(p, k, at, k === 'ult' ? 2 : 1, A); } catch (e) { G.err('infuse.' + inf.id, e); } return true;
 }
 function stepTarget(p, dt, pressed) {
   const I = p.input, T = p.tgt, A = G.kit(p, T.slot), S = aimSpec(p, A); T.t += dt; if (!S || T.t > 8 || pressed('dash') || pressed('cancel') || !ready(p, T.slot)) { p.tgt = null; p.noFire = true; return; }
@@ -198,7 +202,7 @@ function stepPlayer(p, dt) {
   }
   if (d.update) safe('update', () => d.update(p, dt));
   for (const [k] of perksOf(p)) if (k.update) safe('perk', () => k.update(p, dt));
-  for (const id of p.relics) { const r = G.relics[id]; if (r && r.update) safe(id, () => r.update(p, dt)); }
+  for (const r of p.layers || []) if (r.update) safe(r.id || 'relic', () => r.update(p, dt));
   // interact: nearest usable object (prompt is drawn by ui from p.near)
   p.near = null; let bd = 24; for (const o of G.objs) { const t = G.objTypes[o.type]; if (!t || !t.use) continue; const lab = typeof t.label === 'function' ? t.label(o, p) : t.label; if (lab === false || lab == null) continue; const D = G.dist(p.x, p.y, o.x, o.y) - (t.r || 8) + 4; if (D < bd) { bd = D; p.near = o; p.nearLabel = lab; } }
   if (pressed('use') && p.near) G.toHost('use', p.near.id, p.id);

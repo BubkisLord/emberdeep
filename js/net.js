@@ -232,7 +232,7 @@ function onAudit(a) { if (!G.floor || !G.run) return; const b = audit(), bad = a
 function sendFull(P, join) {
   const f = G.floor, objs = []; for (const o of G.objs) { let s = {}; try { s = JSON.parse(JSON.stringify(o.s)); } catch (e) { } objs.push([o.id, o.type, r2(o.x), r2(o.y), s, o.room ? o.room.id : -1]); }
   for (let i = 0; i < objs.length; i += 120) rel(C.FULL, [1, objs.slice(i, i + 120), i === 0 ? 1 : 0], P.peer);
-  rel(C.FULL, [2, { w: f.w, h: f.h, t: rle(f.tiles), m: f.meta ? rle(f.meta) : '', g: G.run.gold, k: G.run.keys, u: G.run.kills, rs: f.rooms.map(r => r.state), rf: f.rooms.map(r => (r.seen ? 1 : 0) | (r.visited ? 2 : 0) | (r.entered ? 4 : 0)), rl: G.players.map(p => [p.id, p.relics]) }], P.peer);
+  rel(C.FULL, [2, { w: f.w, h: f.h, t: rle(f.tiles), m: f.meta ? rle(f.meta) : '', g: G.run.gold, k: G.run.keys, u: G.run.kills, rs: f.rooms.map(r => r.state), rf: f.rooms.map(r => (r.seen ? 1 : 0) | (r.visited ? 2 : 0) | (r.entered ? 4 : 0)), rl: G.players.map(p => [p.id, p.relics, p.infuse]) }], P.peer);
   if (!join) return;
   const st = []; for (const s of G.strikes) { if (s.dead || s.t > s.delay + s.active) continue; const { p, mine, done, objs, fired, dead, t, ...o } = s; st.push([o, r2(t)]); }
   const mn = G.minions.map(m => [m.id, m.type, m.pid, r2(m.x), r2(m.y), r2(m.life), m.data || {}, r2(m.t)]);
@@ -290,6 +290,7 @@ function onFull(a) {
   const t = unrle(d.t, f.w * f.h), m = d.m ? unrle(d.m, f.w * f.h) : null; if (t) for (let i = 0; i < t.length; i++) if (t[i] !== f.tiles[i] || m && m[i] !== f.meta[i]) G.rpc.tile(i % f.w, i / f.w | 0, t[i], m ? m[i] : null);
   G.run.gold = d.g; G.run.keys = d.k; G.run.kills = d.u; if (Array.isArray(d.rs)) d.rs.forEach((s, i) => { if (f.rooms[i] && str(s)) f.rooms[i].state = s; });
   if (Array.isArray(d.rf)) d.rf.forEach((b, i) => { const q = f.rooms[i]; if (!q || !int(b)) return; if (b & 1) G.revealRoom(q); if (b & 2) q.visited = true; if (b & 4) q.entered = true; });
+  if (Array.isArray(d.rl)) for (const q of d.rl) if (isO(q[2])) for (const k in q[2]) G.rpc.infuse(q[0], k, q[2][k], 1);
   if (syncing && Array.isArray(d.rl)) for (const [id, L] of d.rl) { const p = G.player(id); if (p && Array.isArray(L)) { p.relics = L.filter(q => own(G.relics, q)); G.recalc(p); } } // same order as on the host: it matters for the sums
   if (Array.isArray(d.rl)) for (const [id, L] of d.rl) { const p = G.player(id); if (p && Array.isArray(L)) for (const r of new Set(L)) for (let n = L.filter(q => q === r).length - p.relics.filter(q => q === r).length; n > 0; n--) if (own(G.relics, r)) G.rpc.relic(id, r); }
   needResync = 0;

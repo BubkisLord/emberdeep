@@ -32,7 +32,9 @@ G.minionTypes.r_ghost = { update(m, p, dt) { if (!p || !p.relics.includes('under
 const pet = (type, dataFn) => p => { if (G.frame % 30 === 7 && !G.minions.some(m => m.type === type && m.pid === p.id)) G.addMinion(p, type, p.x, p.y, 99, {}); };
 // ═════════ registry ═════════
 const RL = G.relics; let order = 0;
-const def = (rarity, id, name, desc, o, paint) => { G.paint('r_' + id, 12, 12, 1, paint, { ox: 7, oy: 7 }); RL[id] = { id, name, desc, rarity, icon: 'r_' + id, order: order++, ...o }; };
+const def = (rarity, id, name, desc, o, paint) => { G.paint('r_' + id, 12, 12, 1, paint, { ox: 7, oy: 7 }); RL[id] = { id, name, desc, rarity, icon: 'r_' + id, order: order++, art: paint, ...o }; };
+/** for build.js, which gives relics their stars and fuses them */
+G.rx = { st, every, count, proc, chance, hit, shot, ring, add, bolt, chain, def };
 // ───────── common ─────────
 def('common', 'letteropener', 'Letter Opener', 'First impressions count: +60% damage to foes above 85% health.', { onHit: (p, d, e) => e.hp > e.maxHp * .85 ? d * 1.6 : d }, px => { px.line(1, 10, 4, 7, '#8a3a4a', 2); px.line(4, 7, 10, 1, '#c8d2e0', 2); px.line(5, 6, 10, 1, '#fff'); px(3, 6, 1, 3, '#f0c255'); px(4, 8, 3, 1, '#f0c255'); });
 def('common', 'pocketgravel', 'Pocket Gravel', 'Dashing kicks up seven stones.', { onDash(p) { ring(p, 7, { k: 'r_stone', s: 190, dmg: 9, life: .45, kb: 60 }, p.dashAng || 0); } }, px => { px.ell(4, 8, 4, 3, '#5e6272'); px.ell(3, 7, 3, 2, '#8d93a6'); px.ell(9, 8, 3, 3, '#4c4f5e'); px.ell(9, 7, 2, 2, '#7a8092'); px.ell(6, 3, 3, 3, '#6e7384'); px.ell(6, 3, 2, 2, '#a4aabb'); px(5, 2, 2, 1, '#d8dce8'); });
@@ -108,7 +110,8 @@ def('cursed', 'hollowcrown', 'Hollow Crown', '+25% damage, and ultimate charges 
 // ═════════ buffs & events ═════════
 Object.assign(G.buffs, { r_noon: { name: 'High Noon', mul: { dmg: 1.4 }, color: '#ffe95a' }, r_dinner: { name: 'Dinner Time', mul: { rate: 1.4 }, color: '#ffd860' } });
 const has = (id, f) => { for (const p of G.locals()) if (!p.dead && p.relics.includes(id)) f(p); };
-function mapOut(p) { const f = G.floor; if (!f || !f.seen || !G.revealRoom) return; const R = G.rng(G.run.seed + ':map' + G.run.floorN + ':' + G.run.loop); R.shuffle(f.rooms.filter(r => !/secret/.test(r.type) && r.id !== f.start)).forEach((r, i, a) => { if (i < a.length / 2) G.revealRoom(r); }); }
+G.rx.mapOut = p => mapOut(p, 1);
+function mapOut(p, all) { const f = G.floor; if (!f || !f.seen || !G.revealRoom) return; const R = G.rng(G.run.seed + ':map' + G.run.floorN + ':' + G.run.loop); R.shuffle(f.rooms.filter(r => !/secret/.test(r.type) && r.id !== f.start)).forEach((r, i, a) => { if (all || i < a.length / 2) G.revealRoom(r); }); }
 G.on('roomLock', () => has('dinnerbell', p => { G.buffPlayer(p, 'r_dinner', 7); G.sfx('bell', p.x, p.y); }));
 G.on('roomClear', () => has('grubbybandage', p => { if (!p.downed && p.hp <= p.maxHp / 2) G.healPlayer(p, 1); }));
 G.on('floor', () => { has('motheatenmap', mapOut); has('flattonic', p => { p.ult = Math.max(p.ult, 30); }); });
