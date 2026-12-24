@@ -1,8 +1,20 @@
 // Emberdeep direct play. One server port hosts one party: up to four players and four spectators.
+// It first looks for a newer game (server/update.cjs). NO_UPDATE=1 skips that.
+const update = require('./server/update.cjs');
+(async () => {
+  if (process.env.NO_UPDATE || !await update(__dirname)) return serve();
+  // Start over with the new files; this process only waits for the new one.
+  const child = require('node:child_process').spawn(process.execPath, [...process.execArgv, __filename], { stdio: 'inherit', env: { ...process.env, NO_UPDATE: '1' } });
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => child.kill(signal));
+  child.on('exit', code => process.exit(code || 0));
+})();
+
+function serve() {
 const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const zlib = require('node:zlib');
 const { randomBytes } = require('node:crypto');
 const { WebSocket, WebSocketServer } = require('./server/ws');
 
@@ -23,8 +35,13 @@ const server = http.createServer((req, res) => {
   fs.readFile(path.join(__dirname, file), 'utf8', (err, data) => {
     if (err) return res.writeHead(404).end();
     if (file === 'index.html') data = data.replace('<head>', '<head><meta name="ember-server">');
-    res.writeHead(200, { 'Content-Type': types[path.extname(file)] + '; charset=utf-8', 'Cache-Control': 'no-cache' });
-    res.end(data);
+    const head = { 'Content-Type': types[path.extname(file)] + '; charset=utf-8', 'Cache-Control': 'no-cache' };
+    if (!/\bgzip\b/.test(req.headers['accept-encoding'] || '')) return res.writeHead(200, head).end(data);
+    // a third of the size: friends load it through the host's upload
+    zlib.gzip(data, (bad, small) => {
+      if (bad) return res.writeHead(200, head).end(data);
+      res.writeHead(200, { ...head, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }).end(small);
+    });
   });
 });
 
@@ -148,3 +165,4 @@ server.on('listening', () => {
   console.log('Keep this window open while playing. Press Ctrl+C to stop.');
 });
 server.listen(port, bind);
+}

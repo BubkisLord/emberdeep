@@ -404,13 +404,13 @@ const okCls = c => str(c) && own(G.classes, c) ? c : null;
 function onHello(o) {
   let r = lob.find(q => q.peer === o.f); const no = y => ctl({ k: 'x', to: o.f, y });
   if (kicked.has(o.f)) return ctl({ k: 'k', to: o.f }); // an old hello was still on its way
-  if (o.v !== ver) return no('Different game version. Both players should reload the page.');
+  if (o.v !== ver) return no('Different game version. Everyone should restart node server.cjs to update.');
   if (!r) { if (inProgress() ? lob.filter(rowSpec).length >= MAXW || lob.length >= SEATS : lob.length >= SEATS) return no('That game is full (4 players and 4 spectators).'); r = { peer: o.f, slot: SLOT_OF(lob), rev: -1 }; const P = newPeer(o.f, r.slot); peers.set(o.f, P); lob.push(r); }
   if (num(o.q) && o.q > r.rev) { const fresh = r.rev < 0; r.rev = o.q; let nm = text(o.n, 16) || 'Player ' + (r.slot + 1); r.name = nm; r.want = okCls(o.c); r.ready = !!o.r; r.meta = okMeta(isO(o.m) ? clean(o.m, 60) : {}); lobbyChanged(); if (fresh) status(r.name + (rowSpec(r) ? ' is watching' : ' joined')); } else if (!playing) sendLobby();
 }
 function onLobby(o) {
   if (N.role !== 'guest' || !num(o.q) || !Array.isArray(o.p)) return; if (hostPeer && o.f !== hostPeer) return;
-  if (o.v !== ver) { if (joinWait) joinWait.no(Error('Different game version. Both players should reload the page.')); return; }
+  if (o.v !== ver) { if (joinWait) joinWait.no(Error('Different game version. Everyone should restart node server.cjs to update.')); return; }
   if (o.q <= lobSeen) return; const rows = o.p.filter(r => Array.isArray(r) && str(r[0]) && r[0].length <= 12 && int(r[1]) && r[1] >= 0 && r[1] < SEATS).slice(0, SEATS).map(r => ({ peer: r[0], slot: r[1], name: text(r[2], 16) || 'Player', cls: okCls(r[3]), ready: !!r[4], rev: r[5], spectating: !!r[6] })); const inIt = rows.find(r => r.peer === me);
   if (!hostPeer) { if (!inIt) { if (now() - lastLob > 300) sendHello(); return; } if (!rows.some(r => r.peer === o.f)) return; hostPeer = o.f; } lobSeen = o.q; if (!inIt) return closed('You were disconnected from the game.');
   hostBusy = !!o.g; ackRev = num(inIt.rev) ? inIt.rev : 0; N.slot = inIt.slot; for (const r of rows) if (r.peer !== me && !peers.has(r.peer)) { const P = newPeer(r.peer, r.slot); peers.set(r.peer, P); } for (const f of [...peers.keys()]) { const r = rows.find(r => r.peer === f); if (r) peers.get(f).spec = r.spectating; else peers.delete(f); }

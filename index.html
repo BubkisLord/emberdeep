@@ -5,7 +5,22 @@
 <style>
 html,body{margin:0;height:100%;background:#07060b;color:#efe6d8;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #stage{position:fixed;inset:0;overflow:hidden}#game{display:block;image-rendering:pixelated;position:absolute;left:0;top:0}
-</style><link rel="stylesheet" href="css/ui.css"></head><body><div id="stage"><canvas id="game"></canvas><div id="ui"></div></div>
+</style><link rel="stylesheet" href="css/ui.css"></head><body><div id="boot" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:20px/1.5 system-ui,sans-serif;user-select:text;-webkit-user-select:text"><noscript>Emberdeep needs JavaScript. Please switch it on for this page.</noscript></div>
+<script>
+// Until the game runs, this page says what is going on: never just a black screen.
+(function () {
+  var box = document.getElementById('boot'), lost = [], broke = '', t0 = Date.now(); box.appendChild(document.createTextNode('Loading Emberdeep\u2026'));
+  function say(head, text) { box.style.zIndex = 99; box.innerHTML = ''; var d = document.createElement('div'), h = document.createElement('b'), p = document.createElement('p'); h.textContent = head; p.textContent = text; p.style.maxWidth = '34em'; d.appendChild(h); d.appendChild(p); box.appendChild(d); }
+  addEventListener('error', function (e) { var q = e.target; if (q && (q.tagName === 'SCRIPT' || q.tagName === 'LINK')) lost.push(q.getAttribute('src') || q.getAttribute('href')); else if (!broke) broke = (e.message || 'unknown error') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''); }, true);
+  addEventListener('load', function () { setTimeout(function look() {
+    var up = false, err = ''; try { up = !!G.debug; err = (G.errors || []).join(' ').slice(0, 200); } catch (e) { }
+    if (up && !lost.length && !err) { box.parentNode.removeChild(box); return; }
+    if (lost.length) return say('The rest of the game is missing', location.protocol === 'file:' ? 'This page was opened without the files that belong to it. If it came in a ZIP, extract the whole ZIP first (right-click, Extract All), then open index.html in the extracted folder.' : 'Some files did not arrive (' + lost[0] + '). Reload the page to try again.');
+    if (up && G.state !== 'menu') { box.parentNode.removeChild(box); return; }
+    say('Emberdeep could not start', 'Update your browser, or try Chrome, Edge or Firefox. If that does not help, send this to whoever gave you the game: ' + (broke || err || 'no error given') + ' \u00b7 ' + navigator.userAgent);
+  }, 600); });
+})();
+</script><div id="stage"><canvas id="game"></canvas><div id="ui"></div></div>
 <script src="js/core.js"></script><script src="js/pixel.js"></script><script src="js/world.js"></script><script src="js/render.js"></script>
 <script src="js/scores.js"></script><script src="js/music.js"></script><script src="js/audio.js"></script><script src="js/font.js"></script>
 <script src="js/heroes.js"></script><script src="js/newcomers.js"></script><script src="js/relics.js"></script><script src="js/perks.js"></script>

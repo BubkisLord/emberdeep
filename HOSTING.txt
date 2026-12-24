@@ -6,10 +6,20 @@ Emberdeep | Public join codes
    the code blank and choose Host. Keep the game tab and terminal open.
 3. Share the seven-character public join code. Friends open their copy of
    the game, choose Online co-op, enter that code and choose Join.
+   Friends can also run node server.cjs to get the newest version first.
 4. Everybody walks about in the tavern. Talk to a hero to take over as them;
    no two players can be the same one. Guests use the stairs to say they are
    ready. The host uses the stairs and selects Descend.
    Leaving as host closes the party. Press Ctrl+C to stop the server.
+
+Updates
+Each start of node server.cjs looks for a newer version on GitHub (the main
+branch of BubkisLord/emberdeep), installs it and starts it. Progress and
+settings live in the browser and are kept. Changes you made to the game's own
+files are overwritten. Without internet the version you have simply starts.
+Set NO_UPDATE=1 to stay on the version you have. A git clone is only moved
+forward if it is on main and has no changes. Everyone in a party needs the
+same version: if the game says yours differ, all restart node server.cjs.
 
 Joining during a run
 Whoever joins while a run is on watches it, and plays from the next run on.
@@ -33,6 +43,10 @@ public IPv4. That service sees the server's outgoing IP. Player names and
 game data stay out of the request. If the lookup fails, enter the public
 IPv4 at the stairs. Set PUBLIC_IPV4 before starting the server to override
 detection and skip the lookup, for example when hosting through a VPN.
+
+Black screen
+The page says what is wrong. Most often index.html was opened from inside the
+ZIP: extract the whole ZIP first, then open index.html in that folder.
 
 Connection help
 The public address must accept inbound TCP connections on port 5000. Behind

@@ -6,7 +6,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'embernet-')); for (const f of ['index.html', 'js', 'css', 'server', 'server.cjs']) fs.cpSync(path.join(root, f), path.join(dir, f), { recursive: true }); // frozen copy: files may change while we test
 fs.writeFileSync(path.join(dir, 'offline.cjs'), 'globalThis.fetch = async () => { throw Error("offline"); };');
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log((c ? '  ok   ' : '  FAIL ') + m); }, sleep = ms => new Promise(r => setTimeout(r, ms)), URL0 = 'http://127.0.0.1:' + JoinCode.port;
-async function serve() { const env = { ...process.env, BIND: '127.0.0.1' }; delete env.PUBLIC_IPV4; const s = spawn(process.execPath, ['--require', path.join(dir, 'offline.cjs'), path.join(dir, 'server.cjs')], { env, stdio: ['ignore', 'pipe', 'pipe'] }); let log = ''; s.stderr.on('data', d => { log += d; }); await new Promise((r, no) => { s.stdout.once('data', r); s.once('exit', () => no(Error('server did not start: ' + log.trim()))); }); return s; }
+async function serve() { const env = { ...process.env, BIND: '127.0.0.1', NO_UPDATE: '1' }; delete env.PUBLIC_IPV4; const s = spawn(process.execPath, ['--require', path.join(dir, 'offline.cjs'), path.join(dir, 'server.cjs')], { env, stdio: ['ignore', 'pipe', 'pipe'] }); let log = ''; s.stderr.on('data', d => { log += d; }); await new Promise((r, no) => { s.stdout.once('data', r); s.once('exit', () => no(Error('server did not start: ' + log.trim()))); }); return s; }
 let srv = await serve(), b = null;
 try {
   console.log('== server');

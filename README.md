@@ -4,7 +4,7 @@ A pixel-art, top-down co-op roguelite with bullet-hell bosses. 1–4 players, ni
 
 ## Play
 - **Solo or couch co-op:** open `index.html`.
-- **Online:** run `node server.cjs` (Node 20+), open the printed address and choose Online co-op, then Host. See [HOSTING.txt](HOSTING.txt).
+- **Online:** run `node server.cjs` (Node 20+), open the printed address and choose Online co-op, then Host. It updates itself from `main` at every start (`NO_UPDATE=1` to skip). See [HOSTING.txt](HOSTING.txt).
 
 Between runs everybody is in the tavern: walk about, talk to Nan at the bar and to whoever is at the tables, take over a hero, then use the stairs to descend.
 
