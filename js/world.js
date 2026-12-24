@@ -233,7 +233,7 @@ G.damageEnemy = (e, dmg, o = {}) => {
   if (p && !p.local) return 0;
   let crit = false; const base = dmg, foe = e.hp; if (p) { dmg *= p.stats.dmg; if (!o.noCrit && G.R.chance(p.stats.crit)) { crit = true; dmg *= p.stats.critMul; } if (!o.noHook) dmg = G.hook(p, 'onHit', dmg, e, { ...o, crit }) ?? dmg; }
   if (e.flags & 64) dmg *= 1.25; if (dmg > base * 2.5 && base > 0 && (dmg < foe || G.enemies[e.type].boss)) dmg = base * 2.5 * Math.pow(dmg / base / 2.5, .55); /* stacked multipliers past x2.5 give diminishing returns */ if (e.flags & 16) { if (!o.silent) { G.float(e.x, e.y - e.r - 6, 'IMMUNE', '#889'); G.sfx('clink', e.x, e.y); } return 0; }
-  const raw = dmg; if (p) dmg *= G.dev.mult(); e.flash = .08; if (!o.silent) { G.float(e.x + G.R.range(-5, 5), e.y - e.r - 4, String(Math.max(1, Math.round(dmg))), crit ? '#ffd84a' : '#fff', crit); G.sfx(crit ? 'crit' : 'hit', e.x, e.y); }
+  const raw = dmg; if (p) dmg *= G.dev.mult(); e.flash = .08; if (!o.silent) { G.float(e.x + G.R.range(-5, 5), e.y - e.r - 4, String(Math.max(1, Math.round(dmg))), crit ? '#ffd84a' : '#fff', crit, 'e' + e.id); G.sfx(crit ? 'crit' : 'hit', e.x, e.y); }
   if (p) { p.dealt += dmg; if (o.ult !== false) p.ult = Math.min(100, p.ult + raw * .16 * p.stats.ultGain / G.scale().hp * (1 + .8 * (G.players.length - 1))); if (p.stats.lifesteal && G.R.chance(p.stats.lifesteal)) G.healPlayer(p, 1); }
   G.toHost('dmg', e.id, G.r2(dmg), G.r2((o.kb || 0) * (p ? p.stats.knock : 1)), G.r2(o.ang || 0), o.status || 0, p ? p.id : 0); return dmg;
 };
@@ -283,7 +283,7 @@ function stepEnemy(e, rdt, k = 1) {
   if (!d.boss && !d.anchored) for (const o of G.enemyList) if (o !== e && !G.enemies[o.type].boss) { const dx = e.x - o.x, dy = e.y - o.y, D = Math.hypot(dx, dy), m = (e.r + o.r) * .8; if (D < m && D > .01) G.move(e, dx / D * 20 * dt, dy / D * 20 * dt, Math.min(e.r, 7), d.fly); }
 }
 function dot(e, dt, dps, k) { e['_' + k] = (e['_' + k] || 0) + dt; if (e['_' + k] >= .5) { e['_' + k] -= .5; const by = G.player(e.lastPid), v = dps * .5 * Math.sqrt(G.scale().hp) * (1 + (e.maxHp > 400 ? .5 : 0)) * (by && by.local ? G.dev.mult() : 1); G.cast('dotn', e.id, Math.round(v), k); e.hp -= v; if (e.hp <= 0) G.killEnemy(e, e.lastPid); } }
-G.rpc.dotn = (id, v, k) => { const e = G.enemy(id); if (e) G.float(e.x, e.y - e.r - 4, String(v), k === 'burn' ? '#ff9a3c' : '#9be04a'); };
+G.rpc.dotn = (id, v, k) => { const e = G.enemy(id); if (e) G.float(e.x, e.y - e.r - 4, String(v), k === 'burn' ? '#ff9a3c' : '#9be04a', false, 'd' + k + id); };
 /** coroutine brains: function*(e){ yield seconds; yield 0 (=next frame); yield* sub(e); } */
 function stepCo(e, dt) { if (!e.co) return; e.wait = (e.wait > 0 ? e.wait : 0) - dt; let g = 0; while (e.wait <= 0 && e.co && g++ < 8) { const r = e.co.next(dt); if (r.done) { const d = G.enemies[e.type]; e.co = d.brain && d.brain.loop !== false ? d.brain(e) : null; e.wait = .05; break; } e.wait = r.value || 0; if (!r.value) break; } }
 /** free-standing host coroutine (room events, puzzles). returns handle with .stop() */
