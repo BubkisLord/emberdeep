@@ -132,11 +132,9 @@ const EXTRA = {
   tinker: { leg: ['b', 'B', 'B', 3, 4, 3], back(px, P, s, f, y) { const w = s === 'run' && f & 1 ? 1 : 0; px(3, y + 5 + w, 6, 8, P.M); px(3, y + 5 + w, 5, 7, P.m); px(3, y + 7 + w, 6, 1, P.Y); px(3, y + 10 + w, 6, 1, P.Y); px(3, y + 1 + w, 2, 4, P.M); px(2, y + w, 4, 1, P.m); px(4, y + 8 + w, 2, 2, f & 1 ? '#ff8a4a' : '#ffd84a'); }, front(px, P, s, f, y) { px(11, y - 1, 2, 1, P.n); } },
   chorister: { leg: ['G', 'G', 'G', 2, 3, 1], back(px, P, s, f, y) { const w = s === 'run' ? [1, 2, 2, 1][f] : s === 'dash' ? 5 : f; px(5 - w, y + 11, 4 + w, 2, P.c); px(3 - w, y + 12, 4 + (w > 3 ? 3 : 0), 3, P.C); px(2 - w, y + 14, 2, 2, P.c); } },
 };
-/** light from the top left, painted once at load: edges that face up or left catch a little light, edges that face down or right fall into shade */
-const litFrom = (c, w, h) => { try { const im = c.getImageData(0, 0, w, h), D = im.data, A = (i, j) => i >= 0 && j >= 0 && i < w && j < h && D[(j * w + i) * 4 + 3] > 0, out = new Uint8ClampedArray(D); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * w + i) * 4; if (!D[k + 3]) continue; const lit = !A(i, j - 1) || !A(i - 1, j), dark = !A(i, j + 1) || !A(i + 1, j); if (lit && !dark) for (let q = 0; q < 3; q++) out[k + q] = D[k + q] + (255 - D[k + q]) * .2; else if (dark && !lit) for (let q = 0; q < 3; q++) out[k + q] = D[k + q] * .74; } im.data.set(out); c.putImageData(im, 0, 0); } catch (e) { } };
 const build = id => {
   const P = PAL[id], B = BODY[id], X = EXTRA[id], [la, lb, lf, lw, lg, lh = 3] = X.leg, W = Math.max(...B.map(r => r.length)), x0 = 12 - (W >> 1), base = 23 - lh - B.length;
-  const fr = (nm, n, fn) => G.paint('h_' + id + '_' + nm, 26, 24, n, (px, f, c) => { fn(px, f); litFrom(c, 26, 24); }, { ox: 13, oy: 23 });
+  const fr = (nm, n, fn) => G.paint('h_' + id + '_' + nm, 26, 24, n, fn, { ox: 13, oy: 23 });
   const one = (px, s, f, dy, lean, lf2) => { if (X.back) X.back(px, P, s, f, base + dy); legs(px, lf2, 23 - lh, P[la], P[lb], P[lf], lw, lg, lh); blit(px, B, P, x0, base + dy, lean); if (X.front) X.front(px, P, s, f, base + dy); };
   fr('idle', 2, (px, f) => one(px, 'idle', f, f, 0, -1));
   fr('run', 4, (px, f) => one(px, 'run', f, f & 1 ? -1 : 0, .06, f));
