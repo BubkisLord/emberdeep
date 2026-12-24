@@ -181,6 +181,15 @@ try {
       y: p.y,
     })),
   });
+  // the entries of one list that the other lacks
+  const only = (one, other) => {
+    const entries = list => String(list).split(/,(?=\d+[a-z])/);
+    const known = new Set(entries(other));
+    return entries(one)
+      .filter(entry => !known.has(entry))
+      .join(' ')
+      .slice(0, 300);
+  };
   const agree = async (what, P, strikes) => {
     let W; // biome objects keep moving, so machines sampled mid-change get a few chances to agree; print only what still differs
     for (let k = 0; k < 6; k++) {
@@ -215,7 +224,7 @@ try {
       ].filter(k => w[k] !== H[k]);
       ok(
         !d.length,
-        `${what} #${i + 1}: same world (${H.th}, ${H.objs} objects, ${H.foes} foes, gold,keys,kills ${H.money})${d.length ? ' DIFFERS ' + d.map(k => k + ' ' + String(H[k]).slice(0, 160) + ' | ' + String(w[k]).slice(0, 160)) : ''}`,
+        `${what} #${i + 1}: same world (${H.th}, ${H.objs} objects, ${H.foes} foes, gold,keys,kills ${H.money})${d.length ? ' DIFFERS ' + d.map(k => k + ' ' + only(H[k], w[k]) + ' | ' + only(w[k], H[k])) : ''}`,
       );
       const far = Math.max(
         0,
