@@ -380,7 +380,7 @@ function stepBullets(rdt, k = 1) {
   }
   let w = 0; for (let i = 0; i < L.length; i++) if (L[i].life > 0) L[w++] = L[i]; L.length = w;
 }
-function endB(b, wall) { b.life = 0; if (b.mine && b.on && b.on.end) try { b.on.end(b); } catch (x) { G.err('bend', x); } if (b.team === 'e' && b.end) { const n = +b.end.replace(/\D/g, '') || 6; const back = wall ? 4 : 0; for (let i = 0; i < n; i++) spawnB('e', { k: b.k, x: b.x - Math.cos(b.a) * back, y: b.y - Math.sin(b.a) * back, a: b.a + i / n * TAU, s: Math.max(45, b.s * .6), life: 4, r: b.r * .8, dmg: b.dmg, src: b.src }); } else if (wall) G.fx('spark', b.x, b.y, { color: (G.bulletKinds[b.k] || {}).trail }); }
+function endB(b, wall) { b.life = 0; if (b.mine && b.on && b.on.end) try { b.on.end(b); } catch (x) { G.err('bend', x); } if (b.team === 'e' && b.end) { const n = +b.end.replace(/\D/g, '') || 6; const back = wall ? 4 : 0; for (let i = 0; i < n; i++) spawnB('e', { k: b.k, x: b.x - Math.cos(b.a) * back, y: b.y - Math.sin(b.a) * back, a: b.a + i / n * TAU, s: Math.max(45, b.s * .6), life: 4, r: b.r * .8, dmg: b.dmg, src: b.src }); } else if (wall) G.fx(b.team === 'e' ? 'spark' : 'wallhit', b.x, b.y, { color: (G.bulletKinds[b.k] || {}).trail, a: b.a }); }
 
 // ---------- strikes: telegraphed areas, beams, lingering zones ----------
 /** G.strike({team:'e'|'p'|'a', shape:'circle'|'ring'|'line'|'cone'|'rect', x,y, r (circle outer), r2 (ring inner), len,w,ang (line/cone/rect), arc (cone),
