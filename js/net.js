@@ -244,14 +244,14 @@ function sendFull(P, join) {
 const rowSpec = r => r.slot >= MAXP || !!inProgress() && !seats.has(r.peer);
 /** host: hand the running game to waiting spectators. The short wait lets every guest learn about the newcomer first, so that they keep their messages for them. Not during the finale, whose scene lives outside the floor. */
 function admit(t) {
-  if (!inProgress() || !G.floor || G.state !== 'play' || G.floor.theme.id === 'cradle') return;
+  if (!inProgress() || !G.floor || G.state !== 'play') return;
   for (const P of peers.values()) { if (!P.spec) continue; if (P.lost && t - P.heard < 1000) { P.joined = false; P.joinAt = t; } if (!P.joined && t >= P.joinAt && t - P.heard < 4000) sendJoin(P); }
 }
 /** Everything below goes into the ordered stream in one go, so it describes one exact moment; what follows in the stream continues from there.
  *  cut = how far the host had processed each guest's own stream at that moment: the newcomer skips up to there and applies the rest. */
 function sendJoin(P) {
   const R = G.run, pre = floorPre || {}; P.joined = true; P.lost = false; if (P.ack < nextSeq - 1) P.ack = nextSeq - 1;
-  const cfg = { seed: R.seed, diff: R.diff, pot: !!R.pot, players: G.players.map(p => ({ id: p.id, peer: p.peer, slot: p.slot, name: p.name, cls: p.cls, meta: okMeta(p.meta) })) };
+  const cfg = { seed: R.seed, diff: R.diff, players: G.players.map(p => ({ id: p.id, peer: p.peer, slot: p.slot, name: p.name, cls: p.cls, meta: okMeta(p.meta) })) };
   rel(C.JOIN, [0, { cfg, e: epoch, n: R.floorN, th: pre.th || null, loop: R.loop, time: r2(R.time), up: pre.up || [], themes: pre.themes || [], cut: [...peers.values()].filter(q => q !== P).map(q => [q.peer, q.rx.pos, q.rx.ep]) }], P.peer);
   sendFull(P, true); for (const e of G.enemyList) if (!e.dead) rel(C.SPAWN, spawnMsg(e), P.peer); rel(C.JOIN, [1], P.peer);
 }

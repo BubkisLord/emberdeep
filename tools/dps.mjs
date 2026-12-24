@@ -10,7 +10,7 @@ try {
   const list = await p.evaluate(([pick, kits]) => { const L = []; for (const id of pick || Object.keys(G.classes)) { L.push([id, {}]); if (kits) for (const s of ['fire', 'a1', 'a2', 'ult']) for (const v in (G.classes[id].variants || {})[s] || {}) L.push([id, { [s]: v }]); } return L; }, [pick, kits]);
   console.log('hero                      primary 1/4/8 foes    whole kit 1/4/8 foes   heals/min');
   for (const [id, load] of list) { const r = await p.evaluate(async ([id, load, sec]) => {
-    G.manual = true; G.settings.talk = 'off'; G.settings.music = 0; const RG = { warden: 24, shade: 24, gravedigger: 26 }, one = (n, kit, hurt) => {
+    G.manual = true; G.settings.music = 0; const RG = { warden: 24, shade: 24, gravedigger: 26 }, one = (n, kit, hurt) => {
       G.debug.start({ cls: id, theme: 'sewers', seed: 3 }); const q = G.players[0]; q.meta = { ...(q.meta || {}), load }; const room = G.floor.rooms.find(r => r.type === 'boss'), c = G.roomCenter(room); for (const r of G.floor.rooms) r.entered = true; for (const o of G.objs.slice()) if (o.room === room) G.delObj(o);
       const px = c.x - (RG[id] || G.classes[id].botRange || 90) / 2 - 10, D = []; for (let i = 0; i < n; i++) { const e = G.spawnEnemy('foundry_boss', c.x, c.y); if (!e) continue; e.type = Object.keys(G.enemies).find(k => !G.enemies[k].boss && !G.enemies[k].onHurt && !G.enemies[k].heavy); e.r = 8; e.maxHp = e.hp = 1e7; e.room = room; D.push(e); }
       const at = i => { const k = RG[id] ? 13 : 24; return [px + (RG[id] || (G.classes[id].botRange || 90) * .75) + (i % 2) * k + (i >> 2 & 1) * k * 2 * (n > 4 ? .5 : 1), c.y + ((i >> 1 & 1) * 2 - 1) * (n > 1 ? k * .5 : 0) + (i >> 2) * k * (i & 2 ? 1 : -1) * .8]; };

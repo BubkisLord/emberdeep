@@ -43,14 +43,13 @@ G.FLOORS = 6;
 /** cfg: {seed, diff:0|1|2, players:[{id,peer,slot,name,cls,meta?}]} — cast by host; every machine builds identical state. meta: that player's permanent-upgrade object */
 G.startRun = cfg => G.cast('run', cfg);
 G.rpc.run = cfg => {
-  G.run = { seed: cfg.seed, diff: cfg.diff || 0, floorN: 0, loop: 0, keys: 1, kills: 0, time: 0, themes: [], usedPuzzles: [], embers: 0, over: false, pot: !!cfg.pot };
+  G.run = { seed: cfg.seed, diff: cfg.diff || 0, floorN: 0, loop: 0, keys: 1, kills: 0, time: 0, themes: [], usedPuzzles: [], embers: 0, over: false };
   const me = G.net ? G.net.myPeer : 'local';
   G.players = cfg.players.map(c => G.makePlayer({ ...c, local: !G.online() || c.peer === me }));
-  if (cfg.pot) for (const p of G.players) p.phoenix = 0;
   G.emit('runStart', G.run);
   if (G.isHost()) G.cast('floor', 1);
 };
-G.nextFloor = () => { if (G.isHost()) { let n = G.run.floorN + 1; if (n > G.FLOORS) { if (G.run.pot && G.finale) G.finale.begin(); else G.endRun(true); return; } G.cast('floor', n); } };
+G.nextFloor = () => { if (G.isHost()) { let n = G.run.floorN + 1; if (n > G.FLOORS) { G.endRun(true); return; } G.cast('floor', n); } };
 G.rpc.floor = n => {
   const run = G.run; run.floorN = n;
   const pool = Object.values(G.themes).filter(t => t.floor === n).sort((a, b) => a.id < b.id ? -1 : 1);

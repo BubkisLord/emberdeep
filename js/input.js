@@ -50,7 +50,6 @@ addEventListener('keydown', e => {
   if (typing(e)) { if (G.ui && G.ui.key) G.ui.key(e, true); return; } const c = e.code; if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (GAME.has(c) || /^Arrow/.test(c)) { if (!(e.target && e.target.tagName === 'BUTTON' && (c === 'Enter' || c === 'Space') && blocked())) e.preventDefault(); }
   if (!e.repeat) { K[c] = 1; if (!blocked()) L[c] = 1; } if (inp.touchOn && !e.repeat) inp.touchOn = false; if (GAME.has(c)) setScheme(KB2ACT.has(c) ? 'kb2' : KB2MOVE.has(c) && inp.scheme === 'kb2' ? 'kb2' : 'kbm');
-  if (!blocked() && !e.repeat && G.story && G.story.choosing() && /^(Digit|Numpad)[12]$/.test(c)) { G.story.pick(+c.slice(-1) - 1); L[c] = K[c] = 0; return; }
   if (G.ui && G.ui.key) G.ui.key(e, false);
 });
 addEventListener('keyup', e => { K[e.code] = 0; });
@@ -115,7 +114,7 @@ inp.frame = dt => {
     const free9 = !Object.values(B.pad).some(l => l.includes('B9')); if (blocked() || E1() ? hit(9) || hitA('pause') && !hit(0) && !hit(1) : hitA('pause') || free9 && hit(9)) G.ui && G.ui.padKey && G.ui.padKey(id, 'start'); else if ((blocked() || G.ui && G.ui.seq && G.ui.seq()) && G.ui.padKey) {
       const dir = nw[12] || y < -.5 ? 'up' : nw[13] || y > .5 ? 'down' : nw[14] || x < -.5 ? 'left' : nw[15] || x > .5 ? 'right' : null, r = rep[id] || (rep[id] = { d: null, t: 0 }); if (dir !== r.d) { r.d = dir; r.t = .38; if (dir) G.ui.padKey(id, dir); } else if (dir && (r.t -= dt) <= 0) { r.t = .12; G.ui.padKey(id, dir); }
       if (hit(0)) G.ui.padKey(id, 'ok'); if (hit(1)) G.ui.padKey(id, 'back'); if (hit(4)) G.ui.padKey(id, 'l'); if (hit(5)) G.ui.padKey(id, 'r'); if (hit(3)) G.ui.padKey(id, 'y'); if (hit(2)) G.ui.padKey(id, 'x'); if (hit(8) || hitA('map') && !hit(0) && !hit(1)) G.ui.padKey(id, 'map');
-    } else if (G.story && G.story.choosing()) { const q = G.story.choosing(); if (hit(14) || hit(12)) q.sel = 0; if (hit(15) || hit(13)) q.sel = 1; if (hit(0)) { G.story.pick(q.sel, G.locals().find(p => inp.deviceOf(p) === id)); padMute[id] = 1; } } else if (G.net && G.net.spectating && G.ui.spectate) { if (hit(14) || hit(4)) G.ui.spectate(-1); if (hit(15) || hit(5)) G.ui.spectate(1); if (hitA('map')) G.ui.toggleMap(); } else { if (hitA('map') && G.ui) G.ui.toggleMap && G.ui.toggleMap(); for (const n of KEYACT) if (hitA(n)) L[id + n] = 1; }
+    } else if (G.net && G.net.spectating && G.ui.spectate) { if (hit(14) || hit(4)) G.ui.spectate(-1); if (hit(15) || hit(5)) G.ui.spectate(1); if (hitA('map')) G.ui.toggleMap(); } else { if (hitA('map') && G.ui) G.ui.toggleMap && G.ui.toggleMap(); for (const n of KEYACT) if (hitA(n)) L[id + n] = 1; }
     prevPad[id] = nw;
   }
 };
@@ -141,7 +140,7 @@ inp.poll = (p, dt) => {
   }
   if (auto || dev === 'kb2') { const kb = B.kb2; I.mx += held(kb.rt) - held(kb.lf); I.my += held(kb.dn) - held(kb.up); if (down(kb.fire)) { I.fire = I.trig = true; wantFire = true; } for (const k of ['a1', 'a2', 'ult', 'dash', 'use']) if (down(kb[k])) I[k] = true; if (dev === 'kb2' || (inp.scheme === 'kb2' && !held(B.kbm.fire))) { aimAuto(p, I, st); aimed = true; } }
   if (auto || dev.startsWith('pad')) for (const g of readPads()) {
-    const id = 'pad' + g.index; if (!auto && id !== dev) continue; const talking = G.story && G.story.choosing(); if (padMute[id] && !talking && !(g.buttons[0] && g.buttons[0].pressed)) padMute[id] = 0; const bt = i => !((talking || padMute[id]) && (i === 0 || i > 11)) && g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .35), [x, y] = dz(g.axes[0] || 0, g.axes[1] || 0), [ax, ay, am] = dz(g.axes[2] || 0, g.axes[3] || 0, .28);
+    const id = 'pad' + g.index; if (!auto && id !== dev) continue; if (padMute[id] && !(g.buttons[0] && g.buttons[0].pressed)) padMute[id] = 0; const bt = i => !(padMute[id] && (i === 0 || i > 11)) && g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > .35), [x, y] = dz(g.axes[0] || 0, g.axes[1] || 0), [ax, ay, am] = dz(g.axes[2] || 0, g.axes[3] || 0, .28);
     const on = a => B.pad[a].some(c => bt(PI(c))); I.mx += x + (on('rt') ? 1 : 0) - (on('lf') ? 1 : 0); I.my += y + (on('dn') ? 1 : 0) - (on('up') ? 1 : 0); for (const k of KEYACT) { if (on(k) || L[id + k]) { I[k] = true; if (k === 'fire') I.trig = true; } L[id + k] = 0; }
     if (am > 0) { st.a = Math.atan2(ay, ax); I.tilt = am; aimed = true; if (am > .45) I.fire = true; } if (p.tgt && bt(1) && !B.pad[p.tgt.slot].includes('B1') && !B.pad.fire.includes('B1')) I.cancel = true; if (!aimed && (id === dev || inp.scheme === 'pad')) { aimAuto(p, I, st); aimed = true; }
   }
@@ -150,7 +149,7 @@ inp.poll = (p, dt) => {
     const a = T.aim; if (a) { I.fire = true; const dx = a.x - a.ox, dy = a.y - a.oy; if (a.drag && Math.hypot(dx, dy) > 9 / Y.q) { st.a = Math.atan2(dy, dx); I.tilt = Math.min(1, Math.hypot(dx, dy) / (Y.fire.r * 1.3)); aimed = true; } } if (p.tgt && p.hadAim && !a) I.touchUp = true; p.hadAim = !!(p.tgt && a);
     // pull an ability button like a little stick: it aims, letting go places it, letting go over the button calls it off
     const dg = T.drag; if (dg && dg.on) { const q = dragOff(dg); if (q) { st.a = q[0]; I.tilt = q[1]; p.lastPull = q; } else I.tilt = .02; I.fire = false; aimed = true; } else if (T.drop) { if (p.tgt) { if (T.drop === 1) { I.touchUp = true; if (p.lastPull) { st.a = p.lastPull[0]; I.tilt = p.lastPull[1]; aimed = true; } } else I.cancel = true; } T.drop = 0; }
-    if (!aimed) { const t = aimAuto(p, I, st); if (t && !a && G.settings.autofire && !(G.story && G.story.holding())) { const e = inp.target(p); I.fire = !!e && G.los(p.x, p.y - 3, e.x, e.y); } aimed = true; }
+    if (!aimed) { const t = aimAuto(p, I, st); if (t && !a && G.settings.autofire) { const e = inp.target(p); I.fire = !!e && G.los(p.x, p.y - 3, e.x, e.y); } aimed = true; }
   }
   const m = Math.hypot(I.mx, I.my); if (m > 1) { I.mx /= m; I.my /= m; } I.aim = st.a;
 };
