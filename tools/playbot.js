@@ -2,6 +2,7 @@
 'use strict';
 {
 const SK = { // react: s before a new bullet/strike is noticed; miss: share of bullets never noticed; aim: rad error; think: s between decisions; slip: chance a decision is wasted; dash: chance to dash out of trouble
+  walk: { react: .22, miss: .03, aim: .05, think: .1, slip: .06, dash: 0, hor: .7, att: 7, err: .08 }, stroll: { react: 9, miss: 1, aim: .05, think: .1, slip: 0, dash: 0, hor: .3, att: 0, err: 0 }, // never dash; stroll ignores attacks altogether
   sloppy: { react: .42, miss: .22, aim: .14, think: .27, slip: .38, dash: .3, hor: .45, att: 3, err: .26 }, decent: { react: .26, miss: .06, aim: .08, think: .15, slip: .15, dash: .6, hor: .6, att: 5, err: .13 }, expert: { react: .13, miss: 0, aim: .03, think: .06, slip: 0, dash: 0, hor: .85, att: 40, err: 0 }, good: { react: .19, miss: .02, aim: .05, think: .1, slip: .06, dash: .8, hor: .75, att: 9, err: .07 } };
 let C, L, F, R, ST = {}, prog, B = {}, T, cur, hist = [], goalT = 0, plan = null, bossT = null, roomT = {}, prevHp = {};
 const has = (s, p) => (s || '').includes(',' + p.id + ',');
@@ -30,11 +31,11 @@ const reach = (p, D) => { const f = G.floor, x = Math.floor(p.x / 16), y = Math.
 const unseen = (b, s) => { if (b._u == null) b._u = R.f(); return b._u < s.miss; };
 const enemyVel = new Map();
 function danger(p, dir, s, look) { // cost of walking in dir for ~hor seconds
-  const sp = p.stats.speed * (p.slowMul || 1); let c = 0; const vx = dir == null ? 0 : Math.cos(dir) * sp, vy = dir == null ? 0 : Math.sin(dir) * sp;
+  const K = G.tempo ? G.tempo() : 1, sp = p.stats.speed * (p.slowMul || 1); let c = 0; const vx = dir == null ? 0 : Math.cos(dir) * sp, vy = dir == null ? 0 : Math.sin(dir) * sp;
   for (let t = .1; t <= s.hor; t += .1) { const x = p.x + vx * Math.min(t, .45), y = p.y + vy * Math.min(t, .45), w = 1.2 - t;
     if (t < .32 && dir != null) { const tl = G.tileAt(x, y); if (G.blocked(x, y, 4, false)) { c += 4 * w; } else if (tl === 5 || tl === 10 && HOT[G.floor.theme.id]) c += 6 * w; }
-    for (const b of look.b) { const bx = b.x + b.vx * t, by = b.y + b.vy * t, d = Math.hypot(bx - x, by - y + 3), r = b.r + p.hitR + 2.5; if (d < r) c += 12 * w; else if (d < r + 7) c += 1.6 * w; }
-    for (const q of look.s) { const t1 = q.delay - q.t; if (t >= t1 - .15 && t <= t1 + q.active + .1 && G.inStrike(q, x, y, 5)) c += (q.dmg ? 11 : 2) * w; else if (t1 > 0 && t1 < 1.2 && t > s.hor - .1 && G.inStrike(q, x, y, 5)) c += 4; }
+    for (const b of look.b) { const bx = b.x + b.vx * t * K, by = b.y + b.vy * t * K, d = Math.hypot(bx - x, by - y + 3), r = b.r + p.hitR + 2.5; if (d < r) c += 12 * w; else if (d < r + 7) c += 1.6 * w; }
+    for (const q of look.s) { const t1 = (q.delay - q.t) / (q.dmg > 1 || q.delay >= 1 ? 1 : K); if (t >= t1 - .15 && t <= t1 + q.active + .1 && G.inStrike(q, x, y, 5)) c += (q.dmg ? 11 : 2) * w; else if (t1 > 0 && t1 < 1.2 && t > s.hor - .1 && G.inStrike(q, x, y, 5)) c += 4; }
     if (G.threats && (t < .35 || t > .45)) for (const T of G.threats) if (T({ x, y, id: p.id, hitR: p.hitR, iframes: 0, dashT: 0, local: true, r: 5, _dsh: 1, safeX: x, safeY: y }, t, s.react)) { c += 13 * w; break; }
     for (const e of look.e) { const d = Math.hypot(e.x + e.vx * t - x, e.y + e.vy * t - y); if (d < e.tr + (look.m ? 3 : 6)) c += 8 * w; else if (!look.m && d < e.tr + 16) c += 1.2 * w; } }
   return c; }

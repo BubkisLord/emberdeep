@@ -254,16 +254,31 @@ G.rpc.edie = (id, type, x, y, pid, flags, silent) => {
   const p = G.player(pid); if (p) { p.kills++; if (p.local) G.hook(p, 'onKill', { id, type, x, y, flags, boss: !!d.boss }); }
   G.emit('kill', { id, type, x, y, pid, flags, boss: !!d.boss, e });       // dungeon.js drops loot & counts waves here (host)
 };
-function stepEnemy(e, dt) {
-  e.at += dt; e.t += dt; if (e.flash > 0) e.flash -= dt; if (!G.isHost()) return;
+// ---------- boss tempo ----------
+/** During a boss fight everything on the enemy side (brains, telegraphs, set pieces, bullets) runs on one faster clock, so nothing drifts apart. Steepest on the early floors; the late ones are deadly already.
+ *  The clock drops back to 1 while a really big blow (2 damage, or a second or more of warning) is on its way, and while a boss is staggered. Worked out alike on every machine. */
+const TEMPO = [1.2, 1.45, 1.4, 1.28, 1.2]; let heldT = -9;
+const FIERCE = { bonecrypt_ottoline: 1.7, sewers_toadking: 1.55, rootruin_oakenhart: 1.15, sewers_sluice: 1.1, foundry_nine: 1.35, fungal_boss: 1.3, frost_halloran: 1.3, forge_hound: 1.7, sands_ibbet: 1.2 };   // a share of the speed-up: more for bosses that are gentler by nature
+G.bossUp = () => G.enemyList.find(e => !e.dead && (G.enemies[e.type] || {}).boss);
+G.tempo = () => { const e = G.run && G.bossUp(); return e ? 1 + (TEMPO[Math.min(4, G.run.floorN)] - 1) * [.5, 1, 1.4][G.run.diff == null ? 1 : G.run.diff] * (FIERCE[e.type] || 1) : 1; };
+const bigBlow = s => s.team === 'e' && s.dmg > 0 && s.t < s.delay && (s.dmg > 1 || s.delay >= 1), clock = k => k === 1 || G.time < heldT && heldT < G.time + 9 || G.strikes.some(bigBlow) ? 1 : k;
+/** Bosses lead their target: while a boss thinks, players stand where they will be in a moment. How far ahead changes every second and a half (sometimes not at all), so neither strolling on nor stopping always works. */
+const LEAD = [.42, 0, .28, .5, .12, .36, 0, .46];
+function drift(dt) { for (const p of G.players) { const vx = (p.x - (p.ox == null ? p.x : p.ox)) / dt, vy = (p.y - (p.oy == null ? p.y : p.oy)) / dt, v = Math.hypot(vx, vy), k = v > 400 ? 0 : Math.min(1, 105 / (v || 1)); p.ox = p.x; p.oy = p.y; p.lx = (p.lx || 0) * .85 + vx * k * .15; p.ly = (p.ly || 0) * .85 + vy * k * .15; } }
+function leading(e, fn) {
+  const T = LEAD[(Math.floor(e.t / 1.5) + e.id) % LEAD.length] * [.5, 1, 1.15][G.run.diff == null ? 1 : G.run.diff], was = []; if (T) for (const p of G.players) { if (p.dead || p.downed || p.rooted || p.dashT > 0 || Math.hypot(p.lx || 0, p.ly || 0) < 25) continue; let q = 0; for (let i = 1; i <= 4; i++) { if (G.blocked(p.x + p.lx * T * i / 4, p.y + p.ly * T * i / 4, 4, false)) break; q = i / 4; } const x = p.x, y = p.y; p.x += p.lx * T * q; p.y += p.ly * T * q; was.push([p, x, y, p.x, p.y]); }
+  try { fn(); } finally { for (const [p, x, y, X, Y] of was) { if (p.x === X) p.x = x; if (p.y === Y) p.y = y; } }   // anything that really moved a player stands
+}
+function stepEnemy(e, rdt, k = 1) {
+  const dt = rdt; e.at += dt * k; e.t += dt * k; if (e.flash > 0) e.flash -= dt; if (!G.isHost()) return;
   const d = G.enemies[e.type], st = e.status; if (e.spawnT > 0) { e.spawnT -= dt; return; }
   let fl = e.flags & ~(2 | 4 | 8 | 64);
   if (st.burn > 0) { fl |= 2; dot(e, dt, 6, 'burn'); } if (st.poison > 0) { fl |= 128; dot(e, dt, 4, 'poison'); } if (st.slow > 0) fl |= 4; if (st.stun > 0) fl |= 8; if (st.mark > 0) fl |= 64;
   for (const k in st) { st[k] -= dt; if (st[k] <= 0) delete st[k]; } if (!(st.poison > 0)) fl &= ~128; e.flags = fl; if (e.dead) return;
   e.sm = st.slow > 0 ? .5 : 1;
   if (e.kbx || e.kby) { G.move(e, e.kbx * dt, e.kby * dt, Math.min(e.r, 7), d.fly); e.kbx *= .86; e.kby *= .86; if (Math.abs(e.kbx) + Math.abs(e.kby) < 3) e.kbx = e.kby = 0; }
-  if (st.stun > 0) return; const sdt = dt * e.sm;
-  try { if (d.think) d.think(e, sdt); if (e.elite) for (const a of e.elite) { const A = G.affixes[a]; if (A && A.think) A.think(e, sdt); } stepCo(e, sdt); } catch (x) { G.err('think.' + e.type, x); }
+  if (st.stun > 0) return; const sdt = dt * e.sm * k, mind = () => { if (d.think) d.think(e, sdt); if (e.elite) for (const a of e.elite) { const A = G.affixes[a]; if (A && A.think) A.think(e, sdt); } stepCo(e, sdt); };
+  try { if (d.boss) leading(e, mind); else mind(); } catch (x) { G.err('think.' + e.type, x); }
   // soft separation
   if (!d.boss && !d.anchored) for (const o of G.enemyList) if (o !== e && !G.enemies[o.type].boss) { const dx = e.x - o.x, dy = e.y - o.y, D = Math.hypot(dx, dy), m = (e.r + o.r) * .8; if (D < m && D > .01) G.move(e, dx / D * 20 * dt, dy / D * 20 * dt, Math.min(e.r, 7), d.fly); }
 }
@@ -274,7 +289,7 @@ function stepCo(e, dt) { if (!e.co) return; e.wait = (e.wait > 0 ? e.wait : 0) -
 /** free-standing host coroutine (room events, puzzles). returns handle with .stop() */
 G.coros = []; G.start = gen => { const c = { co: gen, wait: 0, stop() { c.dead = true; } }; G.coros.push(c); return c; };
 /** boss counter exploited (host): story.js unlocks that Stoker's last page */
-G.stagger = e => G.cast('stagger', e.type); G.rpc.stagger = t => G.emit('stagger', t);
+G.stagger = e => G.cast('stagger', e.type); G.rpc.stagger = t => { heldT = G.time + 3.2; G.emit('stagger', t); };
 /** swap a boss's brain (e.g. phase change) */
 G.setBrain = (e, gen) => { e.co = gen; e.wait = 0; };
 
@@ -344,10 +359,10 @@ G.rpc.clr = (x, y, r) => { for (const b of G.bullets) if (b.team === 'e' && G.di
 /** turn enemy bullets in a cone/circle into this player's bullets (owner call). returns count */
 G.reflect = (p, x, y, r, ang, arc, dmg = 6) => { let n = 0; for (const b of G.bullets) if (b.team === 'e' && b.life > 0 && G.dist(b.x, b.y, x, y) < r && Math.abs(G.angDiff(ang, G.ang(x, y, b.x, b.y))) < arc / 2) { n++; const kx = b.x, ky = b.y, k = b.k; if (n <= 14) G.fire({ p, k, x: kx, y: ky, a: b.a + Math.PI + G.R.range(-.15, .15), s: Math.max(150, b.s * 1.4), life: 1.2, dmg }); b.life = 0; b.end = null; } if (n) G.cast('clrc', Math.round(x), Math.round(y), Math.round(r), G.r2(ang), G.r2(arc)); return n; };
 G.rpc.clrc = (x, y, r, ang, arc) => { for (const b of G.bullets) if (b.team === 'e' && G.dist(b.x, b.y, x, y) < r && Math.abs(G.angDiff(ang, G.ang(x, y, b.x, b.y))) < arc / 2) { b.life = 0; b.end = null; } };
-function stepBullets(dt) {
+function stepBullets(rdt, k = 1) {
   const L = G.bullets, foes = G.enemyList, locals = G.locals(), solids = G.objs.filter(o => { const d = G.objTypes[o.type]; return d && (typeof d.blockShot === 'function' ? d.blockShot(o) : d.blockShot); });
   for (let i = 0; i < L.length; i++) {
-    const b = L[i]; if (b.life <= 0) continue; if (b.delay > 0) { b.delay -= dt; continue; } b.t += dt; b.life -= dt;
+    const b = L[i], dt = b.team === 'e' ? rdt * k : rdt; if (b.life <= 0) continue; if (b.delay > 0) { b.delay -= dt; continue; } b.t += dt; b.life -= dt;
     if (b.acc) b.s = G.clamp(b.s + b.acc * dt, b.min, b.max); if (b.w) b.a += b.w * dt;
     if (b.home) { let t = null; if (b.team === 'e') { let bd = 1e9; for (const p of G.players) if (!p.downed && !p.dead) { const d = G.dist(p.x, p.y, b.x, b.y); if (d < bd) { bd = d; t = p; } } } else t = G.nearEnemy(b.x, b.y, 140, b.hit); if (t) b.a = G.turn(b.a, G.ang(b.x, b.y, t.x, t.y), b.home * dt); }
     let vx = Math.cos(b.a) * b.s, vy = Math.sin(b.a) * b.s; if (b.sine) { const o = Math.cos(b.t * b.sine[1]) * b.sine[0] * b.sine[1]; vx -= Math.sin(b.a) * o; vy += Math.cos(b.a) * o; }
@@ -381,8 +396,8 @@ G.inStrike = (s, x, y, r) => {
   if (s.shape === 'line' || s.shape === 'rect') { const c = Math.cos(s.ang), n = Math.sin(s.ang), u = dx * c + dy * n, v = -dx * n + dy * c; return s.shape === 'line' ? u > -r && u < s.len + r && Math.abs(v) < s.w / 2 + r : Math.abs(u) < s.len / 2 + r && Math.abs(v) < s.w / 2 + r; }
   return d < s.r + r;
 };
-function stepStrikes(dt) {
-  for (const s of G.strikes) {
+function stepStrikes(rdt, k = 1) {
+  for (const s of G.strikes) { const dt = s.team === 'e' ? rdt * k : rdt;
     s.t += dt; if (s.spin) s.ang += s.spin * dt; if (s.follow) { const f = typeof s.follow === 'string' ? G.player(isNaN(+s.follow.slice(1)) ? s.follow.slice(1) : +s.follow.slice(1)) || G.player(s.follow.slice(1)) : G.enemy(s.follow); if (f) { s.x = f.x; s.y = f.y; if (s.followAim) s.ang = f.aim || 0; } else { s.t = 1e9; } }
     if (s.t < s.delay) continue; if (!s.fired) { s.fired = true; if (s.sfx) G.sfx(s.sfx, s.x, s.y); if (s.style === 'blast' && !s.quiet) { G.fx('blast', s.x, s.y, { r: s.r || 16, color: s.color }); G.shake(2); } }
     if (s.t > s.delay + s.active) { s.dead = true; continue; }
@@ -428,8 +443,9 @@ G.step = dt => {
   G.time += dt; G.frame++; if (!G.floor) return;
   if (G.state === 'play') G.run.time += dt;
   for (const p of G.players) stepPlayer(p, dt);
-  for (const e of G.enemyList.slice()) stepEnemy(e, dt);
-  if (G.isHost()) { for (const c of G.coros) { if (c.dead) continue; c.wait -= dt; if (c.wait <= 0) try { const r = c.co.next(dt); if (r.done) c.dead = true; else c.wait = r.value || 0; } catch (e) { c.dead = true; G.err('coro', e); } } G.coros = G.coros.filter(c => !c.dead); if (G.updateRooms) try { G.updateRooms(dt); } catch (e) { G.err('rooms', e); } }
-  if (G.floor.theme.update) try { G.floor.theme.update(dt); } catch (e) { G.err('theme', e); }   // every machine (visual ambience; gate gameplay with G.isHost())
-  stepBullets(dt); stepStrikes(dt); stepObjs(dt); stepMinions(dt); stepTouch(); G.stepFx(dt);
+  const K = G.tempo(), k = clock(K), edt = dt * k; if (G.isHost()) drift(dt);
+  for (const e of G.enemyList.slice()) stepEnemy(e, dt, k);
+  if (G.isHost()) { for (const c of G.coros) { if (c.dead) continue; c.wait -= edt; if (c.wait <= 0) try { const r = c.co.next(edt); if (r.done) c.dead = true; else c.wait = r.value || 0; } catch (e) { c.dead = true; G.err('coro', e); } } G.coros = G.coros.filter(c => !c.dead); if (G.updateRooms) try { G.updateRooms(dt); } catch (e) { G.err('rooms', e); } }
+  if (G.floor.theme.update) try { G.floor.theme.update(edt); } catch (e) { G.err('theme', e); }   // every machine (visual ambience; gate gameplay with G.isHost())
+  stepBullets(dt, K); stepStrikes(dt, k); stepObjs(edt); stepMinions(dt); stepTouch(); G.stepFx(dt);
 };

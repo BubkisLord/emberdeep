@@ -192,7 +192,7 @@ G.on('runEnd', w => G.music(w ? 'victory' : null));
 // ---------- listening in: which messages mean something is about to land
 const wrap = (k, f) => { const o = G.rpc[k]; if (!o) return; const w = (...a) => { const r = o(...a); try { if (cur) f(...a); } catch (e) { G.err('music.' + k, e); } return r; }; for (const q in o) w[q] = o[q]; G.rpc[k] = w; };
 G.on('boot', () => {
-  wrap('strike', s => { if (s.team === 'e' && s.dmg !== 0 && s.delay > .15 && s.delay <= 6 && (s.dmg > 1 || s.r >= 34 || s.w >= 26 || s.len > 240 && s.shape === 'line')) { hit(s.delay); const h = hits[hits.length - 1]; if (h && !h.id && Math.abs(h.g - G.time - s.delay) < .001) h.id = s.sid; } });
+  wrap('strike', s => { if (s.team === 'e' && s.dmg !== 0 && s.delay > .15 && s.delay <= 6 && (s.dmg > 1 || s.r >= 34 || s.w >= 26 || s.len > 240 && s.shape === 'line')) { const w = s.dmg > 1 || s.delay >= 1 ? s.delay : s.delay / G.tempo(); hit(w); const h = hits[hits.length - 1]; if (h && !h.id && Math.abs(h.g - G.time - w) < .001) h.id = s.sid; } });
   wrap('unstrike', id => { hits = hits.filter(h => h.all || h.id !== id); });
   const clear = () => { hits = hits.filter(h => h.all); }; for (const k of ['f1_unact', 'f3_end', 'f4calm']) wrap(k, clear); wrap('f2end', id => { if (!id) { clear(); anch = anch.filter(a => a.force); } });
   // attacks that keep their own time. The clock's hands tick once every two beats, so nudging the first onto a step puts them all there
