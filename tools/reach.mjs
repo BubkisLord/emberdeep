@@ -6,7 +6,7 @@ const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split(
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu'] }); let bad = 0, n = 0, ms = 0;
 try {
   const p = await b.newPage(); p.on('pageerror', e => { bad++; console.log('PAGEERROR', e.message); }); await p.goto(`http://localhost:${srv.address().port}/`, { waitUntil: 'load' }); await p.waitForTimeout(300);
-  const themes = await p.evaluate(() => Object.values(G.themes).filter(t => t.floor >= 1 && t.floor <= 4).map(t => [t.id, t.floor]));
+  const themes = await p.evaluate(() => Object.values(G.themes).filter(t => t.floor >= 1 && t.floor <= 6).map(t => [t.id, t.floor]));
   for (let s = a; s <= z; s++) for (const [t, fl] of themes) { if (only && t !== only) continue; n++; const r = await p.evaluate(([s, t, fl]) => {
     G.manual = true; G.rpc.run({ seed: s, diff: 1, players: [{ id: 1, peer: 'local', slot: 0, name: 'P1', cls: 'warden' }] }); G.run.forceTheme = t; G.rpc.floor(fl);
     { const p = G.players[0], sx = p.x, sy = p.y; let ms = 0; for (const r of G.floor.rooms) { if (!/combat|elite|puzzle|miniboss/.test(r.type)) continue; for (let i = 0; i < 40; i++) { const q = G.freeSpot(r, 0, 5); p.x = q.x; p.y = q.y; if (!G.blocked(q.x, q.y, 5, false)) break; } const t = performance.now(); G.spawnReward(r, p.x + 20, p.y, 1); ms = Math.max(ms, performance.now() - t); } p.x = sx; p.y = sy; window.MS = Math.max(window.MS || 0, ms); }   // a reward in every fight room, wherever the last player happened to stand

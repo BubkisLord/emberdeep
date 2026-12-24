@@ -2,7 +2,7 @@
 'use strict';
 {
 const T = G.T, R = G.R;
-const N = () => G.run.floorN + G.run.loop * 4, NP = () => Math.max(1, G.players.length);
+const N = () => G.run.floorN + G.run.loop * G.FLOORS, NP = () => Math.max(1, G.players.length);
 
 // ============================================================ ART
 const P = (n, w, h, fr, fn, o) => G.paint('d_' + n, w, h, fr, fn, o);
@@ -254,8 +254,8 @@ G.objTypes.d_braz = { r: 8, solid: true, light: o => 20 + o.s.f * .7, draw(c, o)
 G.objTypes.d_dark = { top: true, r: 1, light: 0, tick(o, dt) { const k = Math.min(1, dt * 6); o.vx = o.vx == null ? o.s.lx : o.vx + (o.s.lx - o.vx) * k; o.vy = o.vy == null ? o.s.ly : o.vy + (o.s.ly - o.vy) * k; o.dx = G.cam.x; o.dy = G.cam.y; }, draw(c, o) { if (o.vx == null) return; const r = o.room, a = Math.min(1, o.t); c.fillStyle = '#07030f'; c.globalAlpha = .66 * a; c.beginPath(); c.rect(r.x * 16, r.y * 16, r.w * 16, r.h * 16); c.arc(o.vx, o.vy, o.s.r + Math.sin(o.t * 5), 0, 6.283); c.fill('evenodd'); c.globalAlpha = a; c.strokeStyle = '#ffb45a'; c.setLineDash([6, 4]); c.lineDashOffset = -o.t * 14; c.beginPath(); c.arc(o.vx, o.vy, o.s.r, 0, 6.283); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; G.draw(c, 'd_wisp', o.t * 6, o.vx, o.vy - 20 + Math.sin(o.t * 4) * 3); } };
 
 /** an elite's health does not depend on what it was: 'part' of the pool for this floor, about a third of what the guardian has */
-const POOL = [0, 680, 900, 1250, 1600];
-function elite(r, nAff, part = 1, id = null) { const L = pool().filter(i => !G.enemies[i].noElite), big = L.filter(i => cost(i) >= 2 && cost(i) <= 3); id = id || R.pick(big.length ? big : L); const s = spot(r, 90), e = G.spawnEnemy(id, s.x, s.y, { room: r, elite: rollAffixes(nAff).concat('champion'), hpMul: POOL[Math.min(4, N())] * part / G.enemies[id].hp }); if (e) e.speed *= 1.25; return e; }
+const POOL = [0, 680, 900, 1250, 1600, 1600, 1650];
+function elite(r, nAff, part = 1, id = null) { const L = pool().filter(i => !G.enemies[i].noElite), big = L.filter(i => cost(i) >= 2 && cost(i) <= 3); id = id || R.pick(big.length ? big : L); const s = spot(r, 90), e = G.spawnEnemy(id, s.x, s.y, { room: r, elite: rollAffixes(nAff).concat('champion'), hpMul: POOL[Math.min(6, N())] * part / G.enemies[id].hp }); if (e) e.speed *= 1.25; return e; }
 /** relics stay special (about 4 a floor): treasure room, boss, and the first champion (elite or miniboss) of each floor pay one; later champions pay supplies.
  *  The first puzzle of each floor grows everyone's heart instead: +1 max health for the run. */
 G.rpc.d_vital = () => { for (const p of G.players) { p.meta = { ...p.meta, stats: { ...(p.meta.stats || {}), maxHp: ((p.meta.stats || {}).maxHp || 0) + 1 } }; G.recalc(p); if (p.local && !p.downed && !p.dead) { G.float(p.x, p.y - 18, '+1 MAX HEALTH', '#ff9ab0'); G.fx('heal', p.x, p.y); } } };

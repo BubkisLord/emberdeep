@@ -80,12 +80,25 @@ G.sprite = (name, { pal, frames, ...o }) => reg(name, frames.map(fr => {
 }), o);
 /** Pixel art from code: fn(px, f, ctx) per frame. px(x,y,w,h,col) fills crisp rects; px.disc(cx,cy,r,col); px.ell(cx,cy,rx,ry,col); px.line(x0,y0,x1,y1,col,thick) */
 G.paint = (name, w, h, nFrames, fn, o = {}) => { const fr = []; for (let f = 0; f < nFrames; f++) { const c = mk(w, h), x = c.getContext('2d'); fn(G.pen(x), f, x); fr.push(c); } return reg(name, fr, o); };
+/** a solid lit from the top left, in flat steps of a dark-to-light ramp */
+G.orb = (x, cx, cy, rx, ry, r) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let q = Math.floor(cx - rx); q <= cx + rx; q++) { const u = (q + .5 - cx) / rx, v = (y + .5 - cy) / ry, d = u * u + v * v; if (d > 1) continue; const l = (-u * .5 - v * .75 + Math.sqrt(1 - d) * .6 + .4) / 1.5; x.fillStyle = r[G.clamp(Math.floor(l * r.length), 0, r.length - 1)]; x.fillRect(q, y, 1, 1); } };
+/** crisp polygon fill, no soft edges */
+G.poly = (x, pts, col) => { x.fillStyle = col; const ys = pts.map(p => p[1]); for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) { const X = []; for (let i = 0; i < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length]; if ((ay <= y + .5) !== (by <= y + .5)) X.push(ax + (y + .5 - ay) / (by - ay) * (bx - ax)); } X.sort((a, b) => a - b); for (let i = 0; i + 1 < X.length; i += 2) { const a = Math.round(X[i]), b = Math.round(X[i + 1]); if (b > a) x.fillRect(a, y, b - a, 1); } } };
+/** a skull seen from the front, any size: bone, slanted sockets with a cold light in them, bared teeth. `open` drops the jaw */
+G.skull = (px, x, y, r, o = {}) => {
+  const [dk, bn, hi] = o.bone || ['#5a5048', '#b8ac94', '#e8e0c8'], eye = o.eye || '#ff3a2a', hole = o.hole || '#0a0608', op = o.open || 0, R = Math.round, jw = R(r * .62), jy = R(y + r * .55), th = Math.max(1, R(r * .22));
+  px.disc(x, y, r, dk); px.disc(x - .3, y - .5, r - .9, bn); if (r > 4) px.ell(x - r * .3, y - r * .5, r * .42, r * .24, hi);
+  if (op) px(R(x - jw), jy, jw * 2, op + th * 2, hole); px(R(x - jw), jy + th + op, jw * 2, R(r * .42) + 1, dk); px(R(x - jw), jy + th + op, jw * 2 - 1, R(r * .42), bn);
+  for (let i = 0; i < jw * 2; i += 2) { px(R(x - jw) + i, jy, 1, th + 1, hi); px(R(x - jw) + i + (op ? 1 : 0), jy + th + op - (op ? th : 0), 1, th, hi); if (!op) px(R(x - jw) + i + 1, jy, 1, th * 2, hole); }
+  for (const s of [-1, 1]) { const ex = x + s * r * .42, ey = y + r * .12, a = Math.max(1, r * .32); px.ell(ex, ey, a, a, hole); for (let i = 0; i <= a; i++) px(R(ex + (s < 0 ? a - i : i - a) - .5), R(ey - a + i * .7) - 1, 1, 1 + R(i * .2), dk); if (!o.blind) { const k = r > 9 ? 3 : r > 5 ? 2 : 1; px(R(ex - k / 2), R(ey - k / 2 + .5), k, k, eye); if (k > 1) px(R(ex - k / 2), R(ey - k / 2 + .5), 1, 1, '#fff'); } }
+  px(R(x - r * .08), R(y + r * .4), Math.max(1, R(r * .18)), Math.max(1, R(r * .2)), hole);
+};
 G.pen = x => {
   const px = (X, Y, W, H, c) => { x.fillStyle = c; x.fillRect(Math.round(X), Math.round(Y), Math.round(W), Math.round(H)); };
   px.ell = (cx, cy, rx, ry, c) => { x.fillStyle = c; for (let y = Math.ceil(-ry); y <= ry; y++) { const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry || 1)))); if (hw > 0) x.fillRect(Math.round(cx) - hw, Math.round(cy + y), hw * 2, 1); } };
   px.disc = (cx, cy, r, c) => px.ell(cx, cy, r, r, c);
   px.line = (x0, y0, x1, y1, c, t = 1) => { x.fillStyle = c; const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) x.fillRect(Math.round(x0 + (x1 - x0) * i / n - (t - 1) / 2), Math.round(y0 + (y1 - y0) * i / n - (t - 1) / 2), t, t); };
-  return px;
+  px.x = x; return px;
 };
 /** Draw sprite at world/ctx coords. o: flip, flash(bool), alpha, rot, sx, sy (scale). f may be fractional. */
 G.draw = (ctx, name, f, x, y, o) => {

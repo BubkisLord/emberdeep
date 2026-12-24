@@ -14,9 +14,7 @@ const isW = t => t === T.WALL || t === T.CRACK || t === T.ILLUS || t === T.VOID;
 const oval = (px, cx, cy, rx, ry, col, rot = 0, th = 1, a0 = 0, a1 = TAU) => { const n = Math.ceil(max(rx, ry) * 7), c = cos(rot), s = sin(rot); for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, u = cos(a) * rx, v = sin(a) * ry; px(cx + u * c - v * s - (th - 1) / 2, cy + u * s + v * c - (th - 1) / 2, th, th, col); } };
 /** shaded ball, light from top-left. cols dark→light */
 const ball = (px, x, y, r, cols) => cols.forEach((c, i) => px.disc(x - r * .16 * i, y - r * .18 * i, r * (1 - i * .24), c));
-const poly = (x, pts, col) => { // crisp scanline polygon fill
-  x.fillStyle = col; const ys = pts.map(p => p[1]); for (let y = floor(min(...ys)); y <= max(...ys); y++) { const X = []; for (let i = 0; i < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length]; if ((ay <= y + .5) !== (by <= y + .5)) X.push(ax + (y + .5 - ay) / (by - ay) * (bx - ax)); } X.sort((a, b) => a - b); for (let i = 0; i + 1 < X.length; i += 2) { const a = round(X[i]), b = round(X[i + 1]); if (b > a) x.fillRect(a, y, b - a, 1); } }
-};
+const poly = G.poly;
 const kind = (id, w, h, n, fn, o) => { paint('bk_' + id, w, h, n, fn, { outline: '#1a0a1e' }); G.bulletKinds[id] = { sprite: 'bk_' + id, ...o }; };
 const deco4 = (id, list) => list.map((fn, i) => { paint(id + i, 16, 16, 1, fn, TILE); return id + i; });
 /** room rectangle in px (falls back to a box round the enemy when spawned in a corridor) */
@@ -80,7 +78,8 @@ const beamLine = (c, x0, y0, x1, y1, w, col) => { for (const [k, q, a] of [[w * 
 const ringLine = (c, x, y, r, col, a = 1, w = 1) => { if (r < 1) return; c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.globalAlpha = 1; c.lineWidth = 1; };
 const upright = p => p.local && !p.downed && !p.dead;
 const setStep = dt => {
-  for (const q of sets) { q.t += dt; const S = SET[q.k]; if (S.step) try { S.step(q, dt); } catch (x) { G.err('set.' + q.k, x); q.t = q.life; } }  // its boss may be gone sets = sets.filter(q => q.t < q.life);
+  for (const q of sets) { q.t += dt; const S = SET[q.k]; if (S.step) try { S.step(q, dt); } catch (x) { G.err('set.' + q.k, x); q.t = q.life; } }  // its boss may be gone
+  sets = sets.filter(q => q.t < q.life);
   for (const p of G.players) { if (!upright(p)) continue; const go = p.dashT > 0, fresh = go && !p._dsh; p._dsh = go;
     if (fresh) for (const q of sets) { const S = SET[q.k]; if (S.hit && [[0, 0], [11, 0], [-11, 0], [0, 11], [0, -11]].some(([a, b]) => S.hit(q, { x: p.x + a, y: p.y + b, id: p.id }))) { p.dashCdT = Math.max(p.dashCdT * .45, p.iframes + .3); p.ult = min(100, p.ult + 5); p.perfects = (p.perfects || 0) + 1; G.castFx('perfect', p.x, p.y); G.sfx('perfect', p.x, p.y); G.hook(p, 'onPerfect'); G.emit('perfect', p); break; } }   // set pieces count for perfect dodges too
     if (p.iframes <= 0) for (const q of sets) { const S = SET[q.k], d = S.hit && S.hit(q, p); if (d) { G.damagePlayer(p, G.dmgOf(d), q.src || 'something enormous'); break; } } }
@@ -813,8 +812,11 @@ boss('crystal_adagio', { name: 'Little Adagio', title: 'Wound Too Often', hp: 11
     [function* (e) { yield* aLeap(e); yield* aSpin(e); }, aTilt, aRoll, aPartner, aKey]] });
 }
 // ---------- set pieces hook into every theme: under actors, over the dark, and the lights they carry
-for (const id of ['void', 'crimson', 'crystal']) { const th = G.themes[id], { update, drawUnder, drawOver, lights } = th;
+const hook = id => { const th = G.themes[id], { update, drawUnder, drawOver, lights } = th;
   th.update = dt => { update.call(th, dt); setStep(dt); if (id === 'crystal') netHurtRef(); }; th.drawUnder = c => { drawUnder.call(th, c); setDraw(c, false); };
   th.drawOver = (c, ox, oy) => { setDraw(c, true); if (id === 'crystal') drawNetRef(c); drawOver.call(th, c, ox, oy); };
-  th.lights = () => { const L = lights ? lights.call(th) : []; for (const q of sets) { const f = SET[q.k].light; if (f) { const [x, y, r] = f(q); L.push({ x, y, r }); } } return L; }; }
+  th.lights = () => { const L = lights ? lights.call(th) : []; for (const q of sets) { const f = SET[q.k].light; if (f) { const [x, y, r] = f(q); L.push({ x, y, r }); } } return L; }; };
+['void', 'crimson', 'crystal'].forEach(hook);
+// ---------- the toolbox, shared with the floors below (floor5.js, floor6.js). hook(themeId) must be called once per theme.
+G.kit4 = { paint, TILE, hsh, isW, oval, ball, poly, kind, deco4, area, live, someone, find, during, glide, say, drawTalk, camStep, P, pat, phase, SET, put, unput, getSet, anySet, segD, refl, dots, beamLine, ringLine, upright, grab, nearest, inA, lane, rush, stomp, stagger, dizzy, partyHp, boss, blitPit, emblem, wrapCanvas, prop, enemy, rf, ambient, hook, camOff: () => { camT = 0; G.camLock = null; }, all: () => sets };
 }

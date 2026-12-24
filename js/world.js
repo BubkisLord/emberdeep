@@ -39,7 +39,7 @@ function move(e, dx, dy, r, fly) {
 G.los = (ax, ay, bx, by) => { const n = Math.ceil(G.dist(ax, ay, bx, by) / 6); for (let i = 1; i < n; i++) if (!SHOT[G.tileAt(ax + (bx - ax) * i / n, ay + (by - ay) * i / n)]) return false; return true; };
 
 // ---------- run flow ----------
-G.FLOORS = 4;
+G.FLOORS = 6;
 /** cfg: {seed, diff:0|1|2, players:[{id,peer,slot,name,cls,meta?}]} — cast by host; every machine builds identical state. meta: that player's permanent-upgrade object */
 G.startRun = cfg => G.cast('run', cfg);
 G.rpc.run = cfg => {
@@ -70,7 +70,7 @@ G.rpc.end = win => { G.run.over = true; G.run.win = win; G.state = win ? 'victor
 /** after a win: keep build, restart at floor 1 harder (host) */
 G.rpc.loop = () => { G.run.loop++; G.run.over = false; G.run.win = false; if (G.isHost()) G.cast('floor', 1); };
 /** difficulty multipliers applied by core. Author all enemy numbers as if on floor 1, 1 player. */
-G.scale = () => { const n = G.run.floorN + G.run.loop * 4, d = G.run.diff; return { hp: [1, 1.1, 1.65, 2.3, 3.5][Math.min(4, n)] * (1 + .8 * (G.players.length - 1)) * [.8, 1, 1.3][d] * (1 + Math.max(0, n - 4) * .5), dmg: (n >= 4 || d === 2) ? 2 : 1, shotSpeed: [.92, 1.15, 1.28][d] * (1 + (n - 1) * .05) }; };
+G.scale = () => { const n = G.run.floorN + G.run.loop * G.FLOORS, d = G.run.diff; return { hp: [1, 1.1, 1.65, 2.3, 3.5, 4.3, 5.1][Math.min(6, n)] * (1 + .8 * (G.players.length - 1)) * [.8, 1, 1.3][d] * (1 + Math.max(0, n - 6) * .4), dmg: (n >= 4 || d === 2) ? 2 : 1, shotSpeed: [.92, 1.15, 1.28][d] * (1 + (n - 1) * .05) }; };
 
 /** damage a player actually takes from an attack authored as n: deeper floors raise 1 to 2, but nothing (grabs, bites, slams) is ever scaled past 2 */
 G.dmgOf = n => n > 0 ? Math.max(n, Math.min(2, n * G.scale().dmg)) : n;
@@ -230,7 +230,7 @@ G.F = { ELITE: 1, BURN: 2, SLOW: 4, STUN: 8, INVULN: 16, HIDDEN: 32, MARK: 64, P
 G.spawnEnemy = (type, x, y, o = {}) => {
   const d = G.enemies[type]; if (!d) { G.err('spawn', new Error('unknown enemy ' + type)); return null; }
   const sc = G.scale(); const e = { id: G.newId(), type, x, y, vx: 0, vy: 0, r: d.r || 7, face: 1, anim: 0, at: 0, t: 0, aux: 0, aux2: 0, flags: 0, flash: 0, status: {}, room: o.room || G.roomAt(x, y), kbx: 0, kby: 0, spawnT: d.boss ? 0 : .7, data: o.data || {}, elite: o.elite || null, parent: o.owner || 0 };
-  const boss = d.boss ? 1 / (1 + .8 * (G.players.length - 1)) * (1 + 1.05 * (G.players.length - 1)) * [1, 2.3, 3.3, 3.9, 3.7][Math.min(4, G.run.floorN)] : 1;
+  const boss = d.boss ? 1 / (1 + .8 * (G.players.length - 1)) * (1 + 1.05 * (G.players.length - 1)) * [1, 2.3, 3.3, 3.9, 3.7, 3.7, 3.8][Math.min(6, G.run.floorN)] : 1;
   e.maxHp = e.hp = Math.round(d.hp * sc.hp * boss * (o.hpMul || 1)); e.speed = d.speed || 40;
   if (e.elite) { e.flags |= 1; for (const a of e.elite) { const A = G.affixes[a]; if (A && A.init) A.init(e); } }
   if (d.init) d.init(e); if (d.brain) e.co = d.brain(e); e.wait = e.spawnT; G.enemyList.push(e); G.emit('spawn', e); return e;
