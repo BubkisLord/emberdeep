@@ -1,306 +1,333 @@
-// scores.js — the written music: 12 biomes, 24 bosses, and the quiet rooms in between. Played by music.js.
+// scores.js — the written music: 16 biomes, 28 bosses, and the quiet rooms in between. Played by music.js.
 //
-// A score: n title · bpm (one, or one per boss phase) · m sixteenths per bar (16 = 4/4, 12 = 3/4 or 6/8, 14 = 7/8, 20 = 5/4) · root midi · sc scale · rv room · g level
-//   ch {A,B,X}: chords as scale degrees, spread evenly over the section.   A, B: tunes. X: the climax, saved for the boss's last phase.
-//   notes: degree, optional # or b, then w h q e s (whole…sixteenth), '.' = dotted, r = rest.   0 is the key note, 7 the octave (scales have seven notes)
-//   ld/ld2/lx lead, second singer, climax singer [instrument, octave, volume, length?] · ct inner voice · can: canon, n bars behind
-//   bs/bx bass [instrument, octave, pattern, volume, longest note]: x root, o octave, 5 fifth, 3 third, 7 seventh, - fourth below
-//   ar/ax arpeggio [instrument, octave, pattern, volume, plays-while-calm, length]: digits climb the chord · pd pad [instrument, volume, chord tones]
-//   d0 calm drums, d1 fight, d2 + d3 pile on, dx climax: x hit, o soft, X hard · fl fill drums · hs stab instrument, hd drum for attack hits · form sections for phase 1 and 2 (the last phase is always X B X lullaby)
+// No two tracks share a band. Each is built on its own idea: its own metre, scale, players, room, and most have a sound heard nowhere else (named in the comment beside it). node tools/scorecheck.mjs --own lists them.
+//
+// A score: n title · bpm (one, or one per boss phase) · m sixteenths per bar (16 = 4/4, 12 = 3/4 or 6/8, 14 = 7/8, 20 = 5/4 or 10/8) · bt sixteenths per beat (4) · root midi · sc scale
+//   rv room · ec echo [sixteenths, feedback, tone] · sw swing · wob [how much, bars] the tempo sways · lp muffling, a corner in Hz per level · up semitones the key rises, per phase
+//   ch {A,B,C,X}: chords as scale degrees, spread evenly over the section; a section is as long as its longest tune, or a bar to a chord · form sections, one string per phase
+//   fl drums for the roll that ends a section (fb beats long) · cr crash on a new section · bosses: hs stab, ho its octave, hd drum for attack hits, th low note for hits, end who plays the last word
+//   ps the players. Each: b role (ld tune, ct second voice, ar figure, pd held, bs bass, dr drums: sets level and place), i instrument, o octave, v volume, at level it joins, or [joins, leaves]
+//     biomes: 0 calm 1 fight 2 elite. bosses: 0-5, two to a phase
+//     what it plays, one of:  A B C X  written tunes: degree, optional # or b, + for more notes at once, then w h q e s (whole…sixteenth), '.' = dotted, r = rest. 0 is the key note
+//       l  a loop with its own length, running free of the bar (sh: slips a step every n bars)
+//       p  a pattern on the chord, a character per sixteenth: x root f fifth t third s seventh o octave q fourth below n second b leading note u sixth, 0-7 climb the chord, - hold, . rest, capital = accent. {A:…} for one per section
+//       kit  drums: x hit, o soft, X hard, or one kit per section
+//     k more notes on each pattern hit (degrees) · up seconds between them, strummed · like: same tune as another player · dl: that many sixteenths behind · tp degrees higher · rel tune follows the chord · ped pattern ignores the chord
+//     in sections · rp 1 odd, 0 even times round · len articulation · gl slides between notes · bd bends in from · pk re-picks held notes every n sixteenths · gr grace note · ac accents 1-9 · hu loose timing · fd [from, to] swells over the section
+//     f filter [type, Hz, Q, sway Hz, sway depth] · tr tremolo [Hz, depth, wave] · pan, wet (room), ec (echo)
 'use strict';
+{ const R = (s, n) => s.repeat(n), H = n => 'x' + '-'.repeat(n - 1), Z = n => '.'.repeat(n);
 G.scores = {
 // ------------------------------------------------------------ BIOMES
-bonecrypt: { n: 'Everyone Who Is Left', bpm: 104, root: 45, sc: 'harmonic', rv: 'nave', g: .95, sw: .14, form: ['AABA'],   // a danse macabre played on the residents
-  ch: { A: '0 3 4 0 0 5 4 0', B: '5 5 0 0 3 3 4 4' },
-  A: '0q. 2e 4q 2q | 3q. 5e 7q 5q | 6e 7e 6e 4e 1q 4q | 0h. rq | 0q. 2e 4q 7q | 9q. 8e 7q 5q | 6e 8e 7e 6e 4q 1q | 0h. rq',
-  B: '5e 7e 9e 7e 5e 7e 9q | 9q 8e 7e 5h | 4e 7e 9e 7e 4e 7e 9q | 9q 8e 7e 4h | 3e 5e 7e 5e 10q 9q | 8q 7q 5q 3q | 4e 6e 8e 6e 11q 10q | 8h 6h',
-  ld: ['bones', 2, .8], ld2: ['viol', 1, .5], ct: ['low', 1, .4], bs: ['ubass', -1, 'x.....5.x...5...', .9, 4], b0: 1, ar: ['harpsi', 1, '..0.2.1...0.3.2.', .42, 1], pd: ['mchoir', .3],
-  d0: { ratl: '......x.......o.', rim: '....o.......o...' }, d1: { kick: 'x.......x.x.....', rim: '....x.......x..x', cast: 'x.xxx.x.x.xxx.x.', ratl: '......x.......x.' }, d2: { toml: '..x..x....x..x.x', tamb: '....x.......x...' }, fl: ['ratl', 'tom', 'toml'] },
-sewers: { n: 'Under the Bridge', bpm: 104, root: 43, sc: 'dorian', rv: 'cave', ec: .6, form: ['AABA'],   // dub, because of the echo
-  ch: { A: '0 0 3 3 0 0 6 0', B: '2 3 0 0 2 3 4 4' },
-  A: 'rq 4e 6e 7q. 6e | 4h. rq | 5e 7e 8e 7e 5q 3q | 5h. rq | rq 4e 6e 7q. 8e | 9q 8e 7e 4h | 6e 5e 3e 1e 6q 5q | 4h. rq',
-  B: '9q. 8e 6q 4q | 7h 5h | 4q. 6e 7q 4q | 2h. rq | 9q. 8e 6q 9q | 10h 9e 8e 7q | 8e 6e 4e 6e 8q 10q | 8h. rq',
-  ld: ['reed', 1, .62], ld2: ['acc', 1, .5], ct: ['clar', 1, .4], bs: ['sub', -1, '..x.x..x..5.7...', 1, 3], b0: 1, ar: ['organ', 1, '....0.......0...', .4, 0, .9], pd: ['ther', .16, [0, 4]],
-  d0: { drip: 'x..........o....', rim: '........x.......' }, d1: { kick: '........x.......', snare: '........x......o', hat: 'x.x.x.xxx.x.x.x.', drip: '...x.........x..', bub: '.....o....x....o' }, d2: { rim: '..x..x....x..x..', kick: 'x.....x.........', shak: 'xxxxxxxxxxxxxxxx' }, fl: ['rim', 'tom', 'toml'] },
-rootruin: { n: 'The Same Afternoon', bpm: 120, m: 12, root: 50, sc: 'lydian', rv: 'room', form: ['AABB'],   // a jig from a village fête nobody has gone home from
-  ch: { A: '0 0 1 1 0 4 1 0', B: '5 5 2 2 1 1 4 4' },
-  A: '4q 2e 4e 5e 6e | 7q. 4q. | 5q 3e 5e 7e 8e | 8q. 5q. | 9e 8e 7e 6e 5e 4e | 6q 4e 1q. | 3e 4e 5e 8q 5e | 7h.',
-  B: '9q. 7q 5e | 7q. 5q. | 6q. 4q 2e | 4h. | 5e 7e 8e 10q 8e | 8q 7e 5q. | 6e 8e 11e 11q 10e | 8h.',
-  ld: ['whist', 1, .75], ld2: ['viol', 1, .55], ct: ['horn', 0, .4], bs: ['ubass', -1, 'x...5.x...5.', .85, 4], b0: 1, ar: ['harp', 0, '0.1.2.3.2.1.', .6, 1], pd: ['str', .2],
-  d0: { bodh: 'x.....o.....' }, d1: { bodh: 'X.o.xoX.o.xo', tamb: '....x.....x.', wood: 'x.....x.x...' }, d2: { stomp: 'x.....x.....', clap: '......x.....', shak: 'x.x.x.x.x.x.' }, fl: ['bodh', 'tom', 'toml'] },
-foundry: { n: 'Meridian Mean Time', bpm: 120, root: 45, sc: 'minor', rv: 'room', form: ['AABA'],   // everything in the building is a drum
-  ch: { A: '0 0 0 5 0 0 6 4', B: '5 6 0 0 5 6 4 4' },
-  A: '0q 0e 2e 4q 3e 2e | 0q. -1e 0h | 0q 0e 2e 4q 6e 7e | 5h 4h | 0q 0e 2e 4q 3e 2e | 4q. 3e 2q 0q | 1e 3e 6e 3e 1e 3e 6q | 4h. rq',
-  B: '9q. 7e 5h | 8q. 6e 10h | 9e 8e 7e 4e 2h | 4h. rq | 9q. 7e 5q 9q | 10q. 8e 6q 10q | 11q 8q 6q 8q | 11h. rq',
-  ld: ['brass', 0, .6], ld2: ['pls', 1, .5], ct: ['saw', 1, .3], bs: ['ebass', -1, 'x.xxo.x.x.xx5.7x', .7, 2], ar: ['syn', 1, '0010200100102030', .42, 1], pd: ['low', .28],
-  d0: { clank: 'x.......x.....o.', gear: '....x.......x...', tick: 'x...x...x...x...' }, d1: { kick: 'x...x...x...x...', snare: '....x.......x...', anvil: '..x...x...x..x..', gear: 'x.xx..x.x.xx..x.', hat: 'xxxxxxxxxxxxxxxx' }, d2: { clank: '...x..x....x..x.', steam: 'x...............', toml: 'x.....x...x.....' }, fl: ['snare', 'clank', 'toml'] },
-fungal: { n: 'Soft Underfoot', bpm: 86, root: 50, sc: 'lydian', rv: 'cave', ec: .45, sw: .3, form: ['AAB'],   // something very large, humming
-  ch: { A: '0 1 0 1 5 1 0 0', B: '2 5 1 4 2 5 1 0' },
-  A: '2q. 4e 6h | 5q. 3e 1h | 2q. 4e 7q 6e 4e | 5h. rq | 7q. 9e 7q 5q | 8q. 7e 5h | 4e 6e 4e 2e 3e 4e 6q | 4h. rq',
-  B: '6h 4q 8q | 9h. 7q | 8q. 7e 5q 3q | 6h. rq | 6h 8q 11q | 9q. 8e 7h | 5e 7e 8e 10e 8q 7q | 7h. rq',
-  ld: ['ther', 1, .7], ld2: ['clar', 1, .6], ct: ['choir', 0, .35], bs: ['sub', -1, 'x..x....5.x..7..', 1, 4], b0: 1, ar: ['kalim', 1, '0..12..3..21..0.', .55, 1], pd: ['choir', .24],
-  d0: { bub: '......x.....o...' }, d1: { kick: 'x.....x..x......', snare: '....x.......x...', shak: 'x.xxx.xxx.xxx.xx', bub: '..x..x..x..x..x.' }, d2: { bodh: '..x..x.x..x..x.x', clap: '....x.......x...' }, fl: ['bub', 'tom', 'toml'] },
-library: { n: 'Shelf Life', bpm: 126, m: 12, root: 47, sc: 'harmonic', rv: 'hall', g: 1.35, form: ['AABA'],   // a waltz, on tiptoe
-  ch: { A: '0 0 3 3 4 4 0 4', B: '5 5 0 0 3 3 4 4' },
-  A: '4h 2q | 0h 2q | 5h 3q | 0h. | 6h 4q | 3q 1q -1q | 0h 2q | 4h.', B: '9q 7q 5q | 9h 8q | 7q 4q 2q | 7h. | 10q 7q 5q | 10h 9q | 8q 6q 4q | 11h 8q',
-  ld: ['celes', 2, .75], ld2: ['viol', 1, .5], ct: ['clar', 1, .4], bs: ['pizz', -1, 'x...........', 1, 4], b0: 1, ar: ['pizz', 1, '....1.....2.', .55, 1], pd: ['str', .2],
-  d0: { tick: 'x...o...o...', type: '..........o.' }, d1: { kick: 'x...........', rim: '....x...x...', type: 'x.xx..x.x.xx', shak: '....x...x...' }, d2: { thud: 'x.......x...', tamb: '....x...x...', tock: '..x...x...x.' }, fl: ['type', 'wood', 'woodl'] },
-frost: { n: 'Late for Supper', bpm: 96, root: 45, sc: 'lydian', rv: 'vast', ec: .5, form: ['AAB'],   // breath on a window
-  ch: { A: '0 4 5 1 0 4 1 0', B: '5 4 1 0 5 4 1 1' },
-  A: '4h 2h | 6h. 4q | 7h 5h | 3h. rq | 4h 7h | 8q 7q 6q 4q | 5h 3h | 4h. rq', B: '9h. 7q | 8h 6h | 5q 7q 8q 10q | 9h. rq | 9h. 12q | 11h 8h | 10q 8q 7q 5q | 8h. rq',
-  ld: ['glass', 1, .8], ld2: ['flute', 1, .65], ct: ['str', 0, .4], bs: ['sub', -1, 'x...............', .8, 14], b0: 1, ar: ['celes', 1, '3.2.1.0.3.2.1.4.', .5, 1], pd: ['glass', .2],
-  d0: { chime: 0, tamb: '........o.......' }, d1: { kick: 'x.....x.x.......', snare: '........x.....o.', tamb: 'x.x.x.x.x.x.x.x.', cast: '....x.....x..x..' }, d2: { taiko: 'x.....x...x.....', hat: 'xxxxxxxxxxxxxxxx' }, fl: ['tamb', 'tom', 'toml'] },
-forge: { n: 'On Credit', bpm: 132, root: 40, sc: 'phrygian', rv: 'hall', g: .66, form: ['AABA'],   // hot iron, hit in time
-  ch: { A: '0 0 1 1 0 0 6 1', B: '5 5 6 6 3 3 1 1' },
-  A: '0e 0e 3e 0e 1e 0e 4e 3e | 0e 0e 3e 0e 4h | 1e 1e 4e 1e 3e 1e 5e 4e | 3q 1q 1h | 7q. 8e 7q 4q | 3q. 4e 3h | 6e 5e 4e 3e 4e 3e 1e -1e | 1h. rq',
-  B: '9h 7q 5q | 7q. 5e 9h | 10h 8q 6q | 8h. rq | 7q. 5e 3q 5q | 10q 9q 7q 5q | 8q. 5e 3q 1q | 8h 5h',
-  ld: ['brass', 1, .62], ld2: ['dist', 1, .42], ct: ['horn', 1, .4], bs: ['ebass', 0, 'x.x.xx.xx.x.xx5.', .62, 2], b0: 0, ar: ['syn', 1, '0123012301230123', .3], pd: ['low', .32],
-  d0: { taiko: 'x.......x..x....', anvil: '....o...........' }, d1: { taiko: 'x..x..x.x..x..xx', anvil: '....x.......x...', kick: 'x...x...x...x...', shak: 'x.xxx.xxx.xxx.xx' }, d2: { toml: 'x.xx.xx.x.xx.xxx', snare: '....x..o....x..o', clank: '..x.....x.x.....' }, fl: ['tom', 'toml', 'taiko'] },
-sands: { n: 'Half Past Yesterday', bpm: 108, root: 45, sc: 'hijaz', rv: 'cave', ec: .3, sw: .06, form: ['AABA'],
-  ch: { A: '0 0 1 1 0 0 6 0', B: '3 3 0 0 1 1 6 0' },
-  A: '4q. 3e 2e 3e 2e 1e | 0q. 2e 4h | 5q. 4e 3e 4e 3e 1e | 1q. 3e 5h | 7q. 8e 7e 5e 4e 2e | 4q. 5e 4q 2q | 6e 5e 4e 3e 3e 1e 1e -1e | 0h. rq',
-  B: '7e 5e 7e 8e 10q. 9e | 8e 7e 5e 3e 5h | 7q. 9e 11q 9q | 7h. rq | 8q. 10e 8e 7e 5e 3e | 5h 8h | 6e 8e 10e 8e 6e 5e 3e 1e | 0h. rq',
-  ld: ['oud', 1, .85], ld2: ['flute', 1, .75], ct: ['viol', 0, .35], bs: ['ubass', -1, 'x.....x.5.......', .9, 4], b0: 1, ar: ['oud', 0, '0.011.022.011.02', .4, 1], pd: ['mchoir', .2, [0, 4]],
-  d0: { dum: 'x.......x.......', tek: '....o.....o.....' }, d1: { dum: 'X.....x.X.......', tek: '...x.x....x.xx.x', tamb: '..x...x...x...x.', shak: 'xxxxxxxxxxxxxxxx' }, d2: { taiko: 'x.......x.x.....', clap: '....x.......x...', cast: '..xx..x...xx..xx' }, fl: ['tek', 'dum', 'taiko'] },
-void: { n: 'Lost Count', bpm: 108, m: 20, root: 50, sc: 'lydian', rv: 'vast', ec: .6, form: ['AAB'],   // five in a bar, so you do lose it
-  ch: { A: '0 1 5 4 0 1 4 0', B: '2 5 1 4 2 5 1 1' },
-  A: '4h 6h 8q | 8h. 5h | 5h 2h 7q | 8h. rh | 9h 8h 6q | 10h. 8h | 4q 6q 8q 10q 11q | 9h. rh', B: '11h 9h 8q | 9h. 7h | 8h 5h 7q | 6h. 8h | 13h 11h 9q | 12h. 9h | 10q 8q 7q 5q 3q | 5h. rh',
-  ld: ['ther', 1, .62], ld2: ['glass', 1, .8], ct: ['choir', 0, .4], bs: ['sub', -1, 'x...........5.......', .9, 8], b0: 1, ar: ['syn', 1, '0.1.2.3.4.3.2.1.2.1.', .36, 1], pd: ['choir', .24, [0, 2, 4, 6]],
-  d0: { tick: 'x...............o...' }, d1: { kick: 'x.....x.....x.......', snare: '........x.......x...', glit: '..xx..x...xx..x...xx', hat: 'x.x.x.x.x.x.x.x.x.x.' }, d2: { tom: 'x..x..x..x..x..x..x.', ride: 'x...x...x...x...x...' }, fl: ['glit', 'tom', 'toml'] },
-crimson: { n: 'Kept Burning', bpm: 96, root: 45, sc: 'harmonic', rv: 'nave', form: ['AABA'],
-  ch: { A: '0 5 3 4 0 5 3 4', B: '5 0 3 4 5 0 4 0' },
-  A: '0h 2h | 2h. 0q | 3h 5h | 4h. rq | 7h 4h | 5h. 7q | 5q 3q 3q 5q | 4h 6h', B: '9q. 8e 7q 5q | 7h. 4q | 10q. 9e 7q 5q | 8h. rq | 9q. 10e 12q 9q | 11h. 9q | 8q 6q 4q 6q | 7h. rq',
-  ld: ['organ', 1, .62], ld2: ['choir', 1, .8], ct: ['mchoir', 0, .45], bs: ['organ', -1, 'x.......x...5...', .7, 7], b0: 1, ar: ['harpsi', 1, '0...1...2...1...', .36, 1], pd: ['mchoir', .34],
-  d0: { bell: 0, timp: 'o...............' }, d1: { kick: 'x.......x.......', msnr: 'x..xx.x.x..xx.xx', timp: 'x.......x.....x.', tamb: '....x.......x...' }, d2: { crash: 'x...............', toml: '......x.......x.', clap: '....x.......x...' }, fl: ['msnr', 'tom', 'timp'] },
-crystal: { n: 'Do Not Wake', bpm: 160, root: 45, sc: 'major', rv: 'vast', ec: .35, form: ['AAB'],   // a dream at twice the speed of the dreamer
-  ch: { A: '3 4 2 5 3 4 0 0', B: '1 4 0 5 1 4 3 3' },
-  A: '5h 7h | 8q. 7e 6q 4q | 6h 4h | 5h. rq | 7h 10h | 8q. 9e 8q 6q | 7h. 4q | 4h. rq', B: '10h. 8q | 11h 8h | 9q. 8e 7q 4q | 7h. rq | 10q 12q 10q 8q | 13h 11h | 12h. 10q | 10h. rq',
-  ld: ['pls', 1, .5], ld2: ['choir', 1, .8], ct: ['glass', 1, .45], bs: ['sub', -1, 'x.........x.5...', 1, 7], b0: 1, ar: ['box', 2, '3210321043213210', .45, 1], pd: ['choir', .24, [0, 2, 4, 6]],
-  d0: { shak: 'x.o.x.o.x.o.x.o.' }, d1: { kick: 'x.........x.....', snare: '....x..o.o..x..o', hat: 'x.x.x.x.x.x.x.x.', cast: '..o...o...o...o.' }, d2: { kick: '..x....x........', ride: 'x...x...x...x...', glit: '......x......x..' }, fl: ['snare', 'glit', 'tom'] },
+bonecrypt: { n: 'The Interred', bpm: 84, root: 45, sc: 'harmonic', rv: 'nave', sw: .14, form: 'AABA',   // a danse macabre: two skeletons trading phrases on their own ribs. Only here: bones
+  ch: { A: '0 0 0 4 0 0 3 4', B: '5 5 0 0 3 3 4 4' }, fl: ['ratl'], ps: [
+  { b: 'ld', i: 'bones', o: 2, pan: -.45, A: '0e 2e 4e 2e 5e 4e 2q | rw | 0e 2e 4e 7e 6e 4e 1q | rw | 7e 6e 7e 4e 5e 4e 2q | rw | 3e 5e 7e 5e 4e 3e 1q | rw', B: '5e 7e 9e 7e 5e 7e 9q | 9q 8e 7e 5h | 4e 7e 9e 7e 4e 7e 9q | 9q 8e 7e 4h | 3e 5e 7e 5e 10q 9q | 8q 7q 5q 3q | 4e 6e 8e 6e 11q 10q | 8h 6h' },
+  { b: 'ld', i: 'bones', o: 1, pan: .45, A: 'rw | 7e 5e 4e 2e 1e 2e 0q | rw | 4e 3e 1e -1e 0h | rw | 4e 5e 4e 2e 1e -1e 0q | rw | 6e 4e 1e -1e 0h' },
+  { b: 'ar', i: 'bones', o: 1, at: 1, p: '..0.1.0...0.1.0.', ec: 0, pan: 0 }, { b: 'bs', i: 'ubass', o: -1, at: 1, p: 'x---..x-f---..q-' }, { b: 'pd', i: 'hum', o: 0, in: 'B', p: H(16), k: [0, 4] }, { b: 'ct', i: 'bell', o: 0, p: 'x' + Z(63), ped: 1, wet: .8 },
+  { b: 'dr', kit: { ratl: '......x.......o.' } }, { b: 'dr', at: 1, kit: { gran: 'x.......x.......', cast: 'x.xxx.x.x.xxx.x.', rim: '....x.......x..x' } }, { b: 'dr', at: 2, kit: { ratl: 'x..x..x.x..x..x.', toml: '..x..x....x..x.x' } }] },
+sewers: { n: 'Undertow', bpm: 74, root: 45, sc: 'dorian', rv: 'cave', ec: [3, .62, 1500], form: 'AAB',   // dub: the bass is the tune, everything else is an echo. Only here: the organ skank and its delay
+  ch: { A: '0 0 0 6', B: '3 3 0 4' }, ps: [
+  { b: 'bs', i: 'dub', o: -1, v: 1.2, len: .8, A: '0e 0e rq 2e 3e 4e re | 3e 2e 0e re -1q rq | 0e 0e rq 2e 3e 4e 6e | 4e 3e 2e 0e -1h', B: '3e 3e rq 5e 3e 5e re | 7e 5e 3e re 2q rq | 0e 0e rq 2e 0e 2e re | 1e 1e 4e re -1e -1e rq' },
+  { b: 'ar', i: 'hamm', o: 1, k: [0, 2, 4], len: .8, p: '..x...........x.', ec: 1.1, wet: .4 }, { b: 'ar', i: 'hamm', o: 1, at: 1, k: [0, 2, 4], len: .7, p: '..x...x...x...x.', ec: .35, pan: -.4 }, { b: 'ld', i: 'reed', o: 1, at: 1, rp: 0, v: .8, gl: .1, ec: .7, A: 'rw | rh rq 4e 6e | 7q. 6e 4h | rw', B: '9q. 8e 7h | rw | rq 7e 6e 4q 2q | 4h. rq' },
+  { b: 'dr', kit: { drip: 'x..........o..............o.....', croak: Z(62) + 'o.' } }, { b: 'dr', at: 1, kit: { bk: '........X.......', rim: '........x......o', bh: 'x.xxx.x.x.xxx.x.' } }, { b: 'dr', at: 2, kit: { bk: 'x...............', shak: 'xoxoxoxoxoxoxoxo', tinl: '...x......x.....' } }] },
+rootruin: { n: 'What the Roots Keep', bpm: 150, m: 18, bt: 6, root: 43, sc: 'dorian', rv: 'room', form: 'AABB',   // nine-eight round a fire nobody lit. One drone, no chords. Only here: hurdy-gurdy
+  ch: { A: '0 0 0 4', B: '0 5 4 0' }, fl: ['bodh'], ps: [
+  { b: 'pd', i: 'hurdy', o: 0, p: H(18), ped: 1, k: [0, 4], v: 1.2, wet: .2 }, { b: 'ld', i: 'hurdy', o: 1, gl: .05, A: '0q 2e 4q 3e 2q 1e | 2q 3e 1q 0e -1q. | 0q 2e 4q 5e 7q. | 6q 4e 5q 3e 4q.', B: '7q 8e 7q 5e 4q. | 5q 6e 4q 2e 3q. | 7q 8e 9q 7e 8q 6e | 4q 2e 3q 1e 0q.' }, { b: 'ld', i: 'whist', o: 2, at: 2, like: 'ld', v: .7 },
+  { b: 'dr', kit: { bodh: 'x.....o.....o.....' } }, { b: 'dr', at: 1, kit: { bodh: 'X.o.x.X.o.x.X.xox.', stomp: 'x.....x.....x.....', woodl: '....x.....x.....x.' } }, { b: 'dr', at: 2, kit: { taiko: 'x...........x...x.', ho: 'x' + Z(35), wood: 'x.x.x.x.x.x.x.x.x.' } }] },
+foundry: { n: 'Shift Without End', bpm: 126, root: 40, sc: 'phrygian', rv: 'room', ec: [3, .5, 5000], form: 'A',   // industrial: machines, and one filthy bass. There is no tune. Only here: the press
+  ch: { A: '0 0 0 0 0 0 1 1' }, ps: [
+  { b: 'dr', v: 1, kit: { pres: 'x...............', gear: '....x.x.....x.xx', grind: Z(40) + 'o' + Z(23) } }, { b: 'dr', at: 1, kit: { kick: 'X...X...X...X...', clank: '..x..x....x..x.x', anvil: '....x.......x...', hat: '..x...x...x...x.' } }, { b: 'dr', at: 2, kit: { gear: 'xxxxxxxxxxxxxxxx', clank: 'x..x..x..x..x...', zap: Z(28) + 'x...' } },
+  { b: 'bs', i: 'saw', o: -1, f: ['lowpass', 420, 9, .21, 300], len: .9, p: 'x.....x.....x...' , at: [0, 0] }, { b: 'bs', i: 'saw', o: -1, at: 1, f: ['lowpass', 620, 9, .21, 480], len: .8, p: 'x.xxo.xx.xxox.xb' }, { b: 'ct', i: 'saw', o: 1, at: 2, gl: .35, p: 'x-------n-------', ped: 1, f: ['bandpass', 1500, 2], pan: 0 }] },
+fungal: { n: 'Something Breathing Below', bpm: 126, m: 24, bt: 6, root: 38, sc: 'insen', rv: 'cave', form: 'A',   // one throat singing two notes, and thumb pianos that never agree on the bar. Only here: throat song, kalimba
+  ch: { A: '0 0 0 0 1 1 0 0' }, free: 1, ps: [
+  { b: 'ld', i: 'throat', o: 0, p: 'x' + '-'.repeat(40) + Z(7), wet: .5, pan: 0 }, { b: 'ar', i: 'kalim', o: 2, l: '0e 3e 2e 5e 3e', pan: .5, v: .9, ec: 0 }, { b: 'ar', i: 'kalim', o: 1, at: 1, l: '5e 3e 7e re 4e 3e 2e', pan: -.5, ec: 0 }, { b: 'bs', i: 'sub', o: 0, at: 1, p: 'x---..x...x-..x-..f-....' },
+  { b: 'ct', i: 'hum', o: 1, at: 2, gl: .5, A: '5w rh | 6w rh | 8w rh | 7w rh | 6w rh | 5w rh | 3w rh | 5w rh' }, { b: 'dr', kit: { heart: 'x.......................' } }, { b: 'dr', at: 1, kit: { bodh: 'x.....x...x.x..x..x.....', ratl: Z(18) + 'x.....', drip: '....x.......x...x.......' } }, { b: 'dr', at: 2, kit: { bodh: '..x.x...x.....x...x.x.x.', gran: 'x...........x.....x.....' } }] },
+library: { n: 'The Unreturned', bpm: 92, root: 45, sc: 'harmonic', rv: 'room', ec: [4, .2, 3000], form: 'AAB',   // a strict canon: the second hand reads the page two bars after the first. Only here: harpsichord, typewriter
+  ch: { A: '0 4 0 4 0 4 0 4', B: '5 3 0 4' }, ps: [
+  { b: 'ld', i: 'harpsi', o: 1, pan: -.35, ec: 0, A: '0e 2s 1s 0e 4e 2e 4e 7e 6s 5s | 4e 3s 2s 1e 4e 6e 8e 6e 4e | 7q 4e 5e 4e 2e 0e 2e | 1q 4q 6e 5e 4e 3e | 2s 1s 2s 3s 4s 3s 4s 5s 7s 6s 7s 8s 9q | 8s 7s 8s 6s 4s 3s 4s 1s 6q 4q | 7e 9e 7e 4e 5e 4e 2e 0e | 1e 3e 1e -1e 4q rq', B: '5s 7s 9s 7s 5s 7s 9s 7s 5s 7s 9s 7s 10q | 3s 5s 7s 5s 3s 5s 7s 5s 3s 5s 7s 5s 9q | 2s 4s 7s 4s 2s 4s 7s 4s 2s 4s 7s 4s 8q | 1s 4s 6s 4s 1s 4s 6s 4s 8e 6e 4q' },
+  { b: 'ct', i: 'harpsi', o: 0, like: 'ld', dl: 32, in: 'A', pan: .45, v: 1.6 }, { b: 'bs', i: 'harpsi', o: -1, at: 1, p: 'x-------f---x---', v: .9 }, { b: 'ar', i: 'harpsi', o: 2, at: 2, like: 'ld', dl: 64, in: 'A', pan: .1 },
+  { b: 'dr', kit: { tick: '....o.......o...' } }, { b: 'dr', at: 1, kit: { type: 'x.xx..x.xx.x..x.', thud: 'x.......x.......', chain: Z(60) + 'x...' } }, { b: 'dr', at: 2, kit: { type: '.x..xx.x..x.xx.x', gran: 'x.....x...x.....' } }] },
+frost: { n: 'The Cold Room', bpm: 66, m: 12, root: 44, sc: 'minor', rv: 'vast', form: 'AAB',   // a piano left out in the snow. Mostly it is silence. Only here: felt piano
+  ch: { A: '0 5 0 5 3 0 1 4', B: '5 6 5 6 3 1 4 4' }, ps: [
+  { b: 'bs', i: 'felt', o: -1, p: H(12), wet: .3 }, { b: 'ct', i: 'felt', o: 1, k: [2, 4, 6], up: .02, p: '....x-------', pan: .1, wet: .5, v: 1.2 }, { b: 'ld', i: 'felt', o: 2, hu: .03, wet: .6, A: 'rh. | rq 4q 6q | 4h. | rq 2q 4q | 3h 1q | 2h. | rq 3q 1q | -1h.', B: '7h 5q | 6h 4q | 7h 9q | 8h. | 5q 3q 2q | 3h. | rq 1q 3q | 4h.' },
+  { b: 'pd', i: 'glass', o: 2, at: 1, p: H(12), k: [0, 1], ped: 1, tr: [3, .5] }, { b: 'dr', at: 1, kit: { crun: 'x.....x.....', cast: '.xx.x..x.xx.', tin: '..x..x..x..x' } }, { b: 'dr', at: 2, kit: { gran: 'x.x.....x...', tin: 'xxxxxxxxxxxx' } }, { b: 'ar', i: 'spic', o: 0, at: 2, p: 'xxxxxxxxxxxx', len: .8, ped: 1 }] },
+forge: { n: 'Martinete', bpm: 112, m: 24, root: 40, sc: 'phrygian', rv: 'room', ec: [2, .1, 4000], form: 'AABA',   // the flamenco of the smithies: twelve beats, leaning on the anvil. Only here: guitar, cajón, a raw voice
+  ch: { A: '3 2 1 0', B: '0 3 1 0' }, fl: ['stomp'], ps: [
+  { b: 'ld', i: 'guit', o: 1, A: '3e 4e 5e 4e 3e 2e 3q 2q 1q | 2e 3e 4e 3e 2e 1e 2q 1q 0q | 1s 2s 3s 4s 5s 4s 3s 2s 1e 3e 5q 4q 3q | 2e 1e 0e 1e 0e -1e 0h.' }, { b: 'ld', i: 'cante', o: 1, gl: .14, wet: .6, v: .9, B: '7h. 8e 7e 5e 4e 5q | 5h. 4e 5e 3e 2e 3q | 5q 4e 3e 4q 3e 2e 1h | 0w rh' },
+  { b: 'ar', i: 'guit', o: 0, at: 1, k: [0, 2, 4, 7, 9], up: .016, alt: 1, p: 'X-----x-----X---x---X-x-', ec: 0, wet: .15, pan: .25, v: 1.1 }, { b: 'bs', i: 'guit', o: -1, p: 'x-----------f-------x---' },
+  { b: 'dr', kit: { anvil: 'X.....o.....x...o...o...', palm: '..o.o...o.o...o...o...o.' } }, { b: 'dr', at: 1, kit: { cajl: 'X.....x.....x...x...x...', cajh: '..xoo...x.oo..x..ox..ox.', palm: 'x.x.x.x.x.x.x.x.x.x.x.x.' } }, { b: 'dr', at: 2, kit: { stomp: '..xxx..xx.xxx.xxx.xxx.xx', palm: '.x.x.x.x.x.x.x.x.x.x.x.x', hey: Z(44) + 'x...' } }] },
+sands: { n: 'The Ninth Hour', bpm: 100, m: 20, root: 45, sc: 'hijaz', rv: 'hall', ec: [4, .3, 2000], form: 'AABB',   // ten-eight, the old samai, over a grave. Only here: oud, reed flute, dum and tek
+  ch: { A: '0 0 4 0', B: '0 3 3 0' }, ps: [
+  { b: 'ld', i: 'oud', o: 0, v: 1.1, A: '0e 1e 2e 3e 2e 1e 2q 1q | 0e -1e 0e 1e 2e 1e 0h | 4e 3e 2e 3e 4e 5e 4q 3q | 2e 3e 2e 1e 0e 1e 0h', B: '0s 0s 0e 1e 0e 4e 0e 3e 0e 1q | 3s 3s 3e 4e 3e 5e 3e 4e 3e 1q | 3e 2e 1e 2e 3e 4e 3q 1q | 0s 0s 0e -1e 0e 2e 1e 0h' },
+  { b: 'ld', i: 'ney', o: 1, gl: .16, wet: .6, pan: .2, B: '7h 8q 7e 5e 4q | 5h. 4e 3e 4q | 3q 4q 5q 4e 3e 2q | 0h. rh' }, { b: 'ct', i: 'ney', o: 1, at: 2, like: 'ld', in: 'A' }, { b: 'pd', i: 'drone', o: 0, p: H(20), ped: 1, k: [0, 4] },
+  { b: 'dr', at: 1, kit: { dum: 'X.........x.x.......', tek: '......x.......x..o.o', tamb: '..o.o.x.o.o...x.o.o.' } }, { b: 'dr', at: 2, kit: { taiko: 'x.........x.x.......', tek: '..xo..x.xo....x.xoxo', cast: 'x..xx..xx..xx..xx..x' } }] },
+void: { n: 'Twelve Against Eleven', bpm: 96, m: 20, root: 50, sc: 'octa', rv: 'vast', ec: [5, .35, 6000], form: 'A',   // the same twelve notes twice, slipping apart one at a time: nothing resolves. Only here: marimbas
+  ch: { A: '0 0 0 0 2 2 2 2' }, free: 1, ps: [
+  { b: 'ld', i: 'marimba', o: 1, pan: -.7, ec: 0, wet: .15, l: '0s 3s 5s 7s 8s 3s 0s 7s 5s 3s 8s 7s' }, { b: 'ld', i: 'marimba', o: 1, pan: .7, ec: 0, wet: .15, sh: 2, l: '0s 3s 5s 7s 8s 3s 0s 7s 5s 3s 8s 7s' }, { b: 'ar', i: 'chime', o: 2, l: '8e rq rs 5e rq. rs', ec: .4, v: .6 }, { b: 'pd', i: 'glass', o: 0, p: H(40), k: [0, 3, 5] },
+  { b: 'bs', i: 'sub', o: -1, at: 1, l: '0e. rs 0e rs 0e. rq', ec: 0 }, { b: 'dr', at: 1, kit: { tick: 'x..x..x..x.', rim: '......x....' , toml: 'x......' }, free: 1 }, { b: 'dr', at: 2, free: 1, kit: { ride: 'x....', taiko: 'x............', cast: 'x.xx.x.' } }] },
+crimson: { n: 'Vespers for No One', bpm: 72, root: 45, sc: 'dorian', rv: 'nave', form: 'AAB',   // plainchant in bare fifths, a drum under the floor. Only here: the monks
+  ch: { A: '0', B: '0 0 3 0' }, ps: [
+  { b: 'ld', i: 'mchoir', o: 0, gl: .07, len: 1, wet: .7, A: '0h 2e 3e 2q | 4q. 3e 2q 1q | 2h 3e 2e 1q | 0w | 4h 5e 4e 3q | 4q 2e 3e 1h | 2q 1e 0e 1q -1q | 0w', B: '7h 8e 7e 6q | 7q. 5e 4h | 5q 4e 3e 4q 2q | 0w' }, { b: 'ct', i: 'mchoir', o: 0, tp: -3, like: 'ld', gl: .07, len: 1, wet: .7, v: 1.6, pan: .3 }, { b: 'ld', i: 'sop', o: 1, at: 2, wet: .9, A: '4w | 4w | 4w | 2w | 7w | 6h 4h | 4w | 4w', B: '11w | 9w | 10w | 7w', v: .7 },
+  { b: 'ar', i: 'bell', o: 1, p: 'x' + Z(47), ped: 1, wet: .8, pan: 0 }, { b: 'pd', i: 'drone', o: 0, at: 1, p: H(16), ped: 1 }, { b: 'dr', at: 1, kit: { gran: 'X.....x.........', chain: Z(24) + 'x.......' } }, { b: 'dr', at: 2, kit: { gran: 'x.....x...x...x.', rope: 'x..xx.x.x..xx.xx' } }] },
+crystal: { n: 'Sleeper', bpm: 78, root: 41, sc: 'minor', rv: 'plate', ec: [6, .5, 1800], sw: .2, form: 'AAB',   // trip-hop inside somebody else's dream: notes arrive backwards. Only here: electric piano, reversed piano
+  ch: { A: '0 0 5 3', B: '1 1 4 4' }, free: 1, ps: [
+  { b: 'ct', i: 'rhodes', o: 1, k: [0, 2, 4, 6], up: .012, p: 'x---------..x---', pan: 0, v: 1.7, wet: .3 }, { b: 'ld', i: 'refelt', o: 2, len: 1, wet: .5, ec: .4, A: '4h 6h | 7h. rq | 9h 7h | 5h 4h', B: '8h. 7q | 5w | 6h 8h | 11h rh' }, { b: 'bs', i: 'dub', o: -1, at: 1, p: 'x-----..x-x...f-' },
+  { b: 'dr', at: 1, kit: { bk: 'X......x..x.....', bn: '....X.......X..o', bh: 'x.x.x.x.xxx.x.x.' }, wet: .06 }, { b: 'dr', at: 2, kit: { bk: '...x..........x.', bn: '.......o.o......', ride: 'x...x...x...x...' } }, { b: 'ar', i: 'glass', o: 2, at: 2, p: '4.......2.......', len: 5, tr: [6, .6] }] },
+abyss: { n: 'Crush Depth', bpm: 54, root: 41, sc: 'phrygian', rv: 'tank', ec: [6, .6, 1100], lp: [900, 2600, 5000], form: 'AB',   // a hull, a pulse of sonar, and something answering it. Only here: sonar, whale
+  ch: { A: '0 0 0 0', B: '1 1 0 0' }, ps: [
+  { b: 'ar', i: 'ping', o: 2, p: 'x' + Z(31), ped: 1, ec: 1, wet: .7, pan: 0, v: 1.3 }, { b: 'ld', i: 'whale', o: 0, gl: 1.1, len: 1, wet: .9, A: 'rh 0h | 4h. 3q | 2w | rw', B: '8h. 5q | 5h 3h | 4w | 0w' }, { b: 'pd', i: 'drone', o: -1, p: H(32), ped: 1, k: [0, 4] }, { b: 'bs', i: 'dub', o: -1, at: 1, p: 'x.x.x.x.x.x.x.n.' },
+  { b: 'dr', kit: { creak: Z(20) + 'x' + Z(43), drip: '......o...............x.........' } }, { b: 'dr', at: 1, kit: { heart: 'X.......x.......', gran: '........x.x.....', tinl: '..x..x....x..x..' } }, { b: 'dr', at: 2, kit: { odaik: 'x.....x...x.....', creak: Z(10) + 'x' + Z(21), clank: '....x..x....x..x' } }] },
+storm: { n: 'Copper Weather', bpm: 168, root: 40, sc: 'harmonic', rv: 'spring', ec: [2, .3, 5000], form: 'AAB',   // tremolo guitar straight down a lightning rod, rain on a tin roof. Only here: the twang and its spring reverb
+  ch: { A: '0 0 4 0 5 3 4 4', B: '3 3 0 0 5 5 4 4' }, fl: ['tom', 'tom', 'toml', 'toml'], cr: 'thund', ps: [
+  { b: 'ld', i: 'twang', o: 1, at: 1, pk: 1, wet: .7, A: '0h 1h | 2h. 3q | 4h 3h | 2q 1q 0h | 5h 4h | 3h. 4q | 6h 5h | 4w', B: '7h 8h | 9q 8q 7h | 7h 6h | 4w | 9h 8h | 7q 6q 5h | 6h 8h | 11w' }, { b: 'ld', i: 'twang', o: 0, at: [0, 0], wet: .9, bd: -.6, A: '0h 7h | rh 2h | 4h. 3q | 2w | 5h 7h | 3w | 4h 6h | 4w', B: '3h 7h | 5w | 2h 7h | 4w | 5h 9h | 7w | 4h 8h | 6w' },
+  { b: 'bs', i: 'ebass', o: -1, at: 1, p: 'x..xx..xx..xf.f.' }, { b: 'dr', v: .8, kit: { tin: 'x.o..xo.x..o.x..o.x.o..xx..o.xo.o..x.', tinl: '..o....x.....o..x....o.', thund: 'o' + Z(127) }, free: 1, hu: .04 }, { b: 'dr', at: 1, kit: { kick: 'x...x.x...x.x...', snare: '....x.....x.x...', hat: 'x.x.x.x.x.x.x.x.' }, roll: 0 }, { b: 'dr', at: 2, kit: { toml: 'x.x...x.x.x...x.', ride: 'x...x...x...x...', zap: Z(24) + 'x.......' } }, { b: 'ar', i: 'twang', o: 1, at: 2, k: [0, 2, 4], p: '....x-......x-..', wet: 1 }] },
+carnival: { n: 'The Carousel Still Turns', bpm: 132, m: 12, root: 45, sc: 'harmonic', rv: 'hall', wob: [.13, 8], form: 'AABB',   // a steam organ slowing and lurching with nobody at the wheel. Only here: calliope
+  ch: { A: '0 4 4 0 0 4 4 0', B: '3 3 0 0 1 4 4 4' }, ps: [
+  { b: 'ld', i: 'calli', o: 2, len: .8, A: '4e 4#e 5e 4e 2q | 4e 5e 6q 8q | 8e 7e 6q 4q | 2h 0q | 7e 6e 7q 4q | 6e 7e 8q 11q | 11e 8e 6q 4q | 7h.', B: '3h 5q | 7h 5q | 2h 4q | 7h 4q | 1h 3q | 6h 4q | 4e 4#e 4e 3e 1q | 4h.' }, { b: 'ar', i: 'calli', o: 1, k: [0, 2, 4], p: '....x...x...', len: 1.6, ec: 0, pan: .3 }, { b: 'bs', i: 'calli', o: -1, p: 'x-..........', v: 1.1 }, { b: 'ct', i: 'calli', o: 1, at: 2, like: 'ld', dl: 2, pan: -.7 },
+  { b: 'dr', kit: { gear: 'x.....x.....' } }, { b: 'dr', at: 1, kit: { gran: 'X...........', rope: '....x...x.ox', tamb: '....x...x...' } }, { b: 'dr', at: 2, kit: { gran: 'x...o...o...', whip: Z(44) + 'x...', rope: 'x.xx..xx..xx' } }] },
+unmade: { n: 'Draft, Unsigned', bpm: 108, m: 20, root: 43, sc: 'dorian', rv: 'dry', form: 'AAB',   // a double bass, a pencil, somebody whistling who keeps stopping. Every fourth bar was never written. The pencil is his: the Draughtsman has it too
+  ch: { A: '0 0 0 0', B: '3 3 1 4' }, ps: [
+  { b: 'bs', i: 'ubass', o: -1, v: 1.3, wet: .1, A: '0q. 2e 3q 4q -1q | 0q. 4e 3h rq | 0q. 2e 3q 4q 6q | rw rq', B: '3q. 5e 7q 5q 3q | 3q. 5e 2h rq | 1q. 3e 5q 4q 3q | 4h rh rq' }, { b: 'ld', i: 'whist', o: 1, gl: .1, wet: .7, v: .8, A: 'rw rq | rh 4e 5e 7q 6q | 4h. rh | rw rq', B: '7q. 8e 9h rq | rw rq | rq 8e 7e 5q 3h | rw rq' },
+  { b: 'dr', kit: { scrib: 'x.......x.......o...', rubz: Z(64) + 'x...........o...' } }, { b: 'dr', at: 1, kit: { brush: 'x...x..xx...x..xx...', scrib: '..x...x..xx...x.x.x.', woodl: 'x...........x.......' } }, { b: 'dr', at: 2, kit: { kick: 'x.....x.....x.......', clik: '....x.......x..x..x.', rim: '........x.........xx' } }, { b: 'ct', i: 'pizz', o: 1, at: 2, k: [0, 1], p: '......x.........x.x.', pan: .5 }] },
 // ------------------------------------------------------------ QUIET ROOMS
-menu: { n: 'Embers', bpm: 74, m: 12, root: 50, sc: 'major', rv: 'vast', full: 1, form: ['AB'],   // the lullaby, from the top
-  ch: { A: '0 5 3 4 0 5 1 0', B: '3 0 4 5 3 1 4 4' }, A: '7h 4q | 5h 2q | 3q 4q 5q | 4h. | 7h 4q | 5h 2q | 3q 2q 1q | 0h.', B: '3h 5q | 4h 2q | 1q 2q 3q | 4q 5h | 3h 5q | 5q 3q 1q | 4q 5h | 6h.',
-  ld: ['celes', 1, .8], ld2: ['flute', 1, .5], ar: ['harp', 0, '0.1.2.3.2.1.', .6, 1], pd: ['str', .26], bs: ['sub', -1, 'x...........', .55, 11], d1: { heart: 'x...........' } },
-tavern: { n: 'Nan’s Kitchen', bpm: 132, m: 12, root: 50, sc: 'major', rv: 'room', full: 1, g: 2, form: ['AABB'],   // the same tune with its boots on
-  ch: { A: '0 5 3 4 0 5 4 0', B: '3 0 4 0 3 0 1 4' }, A: '7q. 6e 4q | 5q. 4e 2q | 3e 4e 5q 3q | 4h. | 7q. 6e 4q | 5e 6e 7q 5q | 4q 3q 1q | 0h.', B: '10q 9q 7q | 9q. 8e 7q | 8q 6q 4q | 7h. | 10q 9e 10e 12q | 11q 9q 7q | 8q 7q 5q | 6h rq',
-  ld: ['acc', 1, .52], ld2: ['viol', 1, .46], ar: ['guit', 1, '....0...1...', .4, 1], pd: null, bs: ['ubass', -1, 'x...........', .8, 5], ct: ['clar', 0, .3], d1: { stomp: 'o...........', tamb: '....o...o...', wood: '..........o.' } },
-victory: { n: 'Back by Breakfast', bpm: 112, root: 50, sc: 'major', rv: 'hall', full: 3, form: ['AB'],
-  ch: { A: '0 5 3 0 0 5 3 4', B: '3 4 5 5 3 4 0 0' }, A: '7h. 4q | 5h. 2q | 3q 4q 5h | 4h. rq | 7h. 4q | 5h. 7q | 10q 9q 8q 7q | 8h. rq', B: '10q. 9e 8q 7q | 8q. 6e 4h | 9q. 8e 7q 5q | 7h. rq | 10q. 9e 8q 10q | 11q 8q 10q 11q | 11h 9h | 7h. rq',
-  ld: ['brass', 1, .6], ld2: ['horn', 1, .7], ct: ['choir', 0, .45], ar: ['box', 1, '0.1.2.3.2.1.2.3.', .4, 1], pd: ['str', .3], bs: ['tuba', -1, 'x...5...x...5...', .7, 3], d1: { kick: 'x.......x.......', msnr: 'x..xx.x.x..xx.x.', crash: 0 }, d2: { timp: 'x.......x.......', tamb: '..x...x...x...x.' }, fl: ['msnr', 'tom', 'timp'] },
-gameover: { n: 'Kettle', bpm: 60, m: 12, root: 45, sc: 'minor', rv: 'vast', full: 1, form: ['A'], ch: { A: '0 5 3 0 0 5 3 4' }, A: '7h 4q | 5h 2q | 3q 4q 5q | 4h. | 7h 4q | 5h 2q | 3q 2q 1q | rh.', ld: ['box', 2, .7], pd: ['glass', .3], bs: ['sub', -1, 'x...........', .5, 11], d1: {} },
-cradle: { n: 'One Listener', bpm: 72, m: 12, root: 50, sc: 'dorian', rv: 'nave', form: ['AB'], ch: { A: '0 3 6 0 0 3 4 4', B: '2 3 0 0 2 3 4 4' }, A: '7h 4q | 5h 3q | 3q 4q 5q | 4h. | 7h 4q | 5h 3q | 3q 2q 1q | rh.', B: '4h 6q | 5h 3q | 4q 2q 0q | 4h. | 9h 8q | 7q 5q 3q | 4q 6q 8q | rh.',
-  ld: ['box', 1, .8], ld2: ['choir', 1, .7], ct: ['mchoir', 0, .4], ar: ['harp', 0, '0...1...2...', .5, 1], pd: ['mchoir', .3], bs: ['sub', -1, 'x...........', .9, 11], b0: 1, d1: { heart: 'x...........', taiko: 'x.......x...' }, d2: { timp: 'x.....x.x...' } },
+menu: { n: 'Embers', bpm: 66, m: 12, root: 45, sc: 'minor', rv: 'vast', full: 1, form: 'AB',   // the old lullaby, in the dark
+  ch: { A: '0 5 3 4 0 5 1 0', B: '3 0 4 5 3 1 4 4' }, ps: [{ b: 'ld', i: 'celes', o: 2, A: '7h 4q | 5h 2q | 3q 4q 5q | 4h. | 7h 4q | 5h 2q | 3q 2q 1q | 0h.', B: '3h 5q | 4h 2q | 1q 2q 3q | 5h. | 3h 5q | 5q 3q 1q | 4q 5q 6q | 6h.' }, { b: 'ar', i: 'harp', o: 0, p: '0.2.3.4.3.2.' }, { b: 'pd', i: 'hum', o: 0, p: H(12), k: [0, 4] }] },
+tavern: { n: 'The Last Lit Window', bpm: 146, m: 12, root: 50, sc: 'mixo', rv: 'room', full: 1, form: 'AABB',
+  ch: { A: '0 0 3 0 0 0 6 0', B: '3 0 6 0 3 0 4 0' }, ps: [{ b: 'ld', i: 'viol', o: 1, gl: .05, A: '7q. 6e 4q | 4q. 3e 2q | 3e 4e 5q 3q | 4h. | 7q. 6e 4q | 4e 5e 7q 4q | 3q 1q -1q | 0h.', B: '10q 9q 7q | 9q. 8e 7q | 8q 6q 3q | 7h. | 10q 9e 10e 12q | 11q 9q 7q | 8q 6q 4q | 7h.' }, { b: 'ar', i: 'guit', o: 0, k: [0, 2, 4], up: .014, p: '....x...x...' }, { b: 'bs', i: 'ubass', o: -1, p: 'x-----------' }, { b: 'pd', i: 'acc', o: 0, p: H(12), k: [0, 4] }, { b: 'dr', kit: { stomp: 'o...........', tamb: '....o...o...' } }] },
+victory: { n: 'Dawn, Regardless', bpm: 92, root: 48, sc: 'major', rv: 'nave', full: 2, form: 'AB',
+  ch: { A: '0 5 3 0 0 5 3 4', B: '3 4 5 5 3 4 0 0' }, ps: [{ b: 'ld', i: 'horn', o: 1, A: '7h. 4q | 5h. 2q | 3q 4q 5h | 4w | 7h. 4q | 5h. 7q | 10q 9q 8q 7q | 8h. rq', B: '10q. 9e 8q 7q | 8q. 6e 4h | 9q. 8e 7q 5q | 7h. rq | 10q. 9e 8q 10q | 11q 8q 10q 11q | 11h 9h | 7w' }, { b: 'pd', i: 'choir', o: 0, p: H(16), k: [0, 2, 4] }, { b: 'bs', i: 'low', o: -1, p: 'x-------f-------' }, { b: 'ct', i: 'brass', o: 0, like: 'ld', tp: -2, in: 'B' }, { b: 'dr', kit: { timp: 'x.......x...x...', rope: '....x.......x.xx' } }] },
+gameover: { n: 'What Was Left', bpm: 52, m: 12, root: 45, sc: 'minor', rv: 'vast', full: 1, form: 'A', ch: { A: '0 5 3 0 0 5 3 4' }, ps: [{ b: 'ld', i: 'box', o: 2, hu: .05, A: '7h 4q | 5h 2q | 3q 4q 5q | 4h. | 7h 4q | 5h 2q | 3q 2q 1q | rh.' }, { b: 'pd', i: 'low', o: -1, p: H(12) }] },
 // ------------------------------------------------------------ BOSSES, floor 1
-bonecrypt_maestro: { n: 'The Final Movement', bpm: 142.857, root: 50, sc: 'harmonic', rv: 'hall', form: ['AAB', 'ABAB'],   // .42 s a beat: he strides in tempo, so the floor does too
-  ch: { A: '0 0 5 4 0 3 4 0', B: '3 3 0 0 3 3 4 4', X: '0 5 3 4' },
-  A: '0q 0e 0e 2q 4q | 7h 4h | 5q 5e 5e 7q 9q | 8h 6h | 7e 8e 9e 7e 4q 7q | 5e 7e 10e 7e 5q 3q | 4e 6e 8e 6e 4e 3e 1e -1e | 0h. rq', B: '5h. 4q | 3h 5h | 4h. 2q | 0h. rq | 10h. 9q | 8q 7q 5q 3q | 6h 8h | 11h. rq', X: '7q. 7e 9q 8e 7e | 9q. 9e 12q 11e 9e | 10q. 10e 12q 10q | 11q 8q 6q 4q',
-  ld: ['str', 1, .72], ld2: ['brass', 1, .52], lx: ['brass', 1, .62], ct: ['horn', 0, .5], bs: ['low', -1, 'x.x.x.x.x.x.5.7.', .85, 2], bx: ['tuba', -1, 'x.xxx.x.x.xxx.5.', .9, 2], ar: ['spic', 1, '0.0010200.001020', .5], ax: ['spic', 1, '0123210101232101', .6], pd: ['str', .2],
-  d1: { timp: 'x.......x.....x.', msnr: '....x..o....x.oo', cast: 'x...x...x...x...' }, d2: { kick: 'x.....x.x.......', tamb: '..x...x...x...x.', ratl: '....x.......x...' }, d3: { toml: '..x..x....x..x.x', crash: 'x...............' }, dx: { timp: 'x.xxx.x.x.xxx.xx', crash: 'x.......x.......', msnr: 'xxxxx.xxxxxxx.xx' }, fl: ['msnr', 'timp', 'toml'], hd: 'timp' },
-bonecrypt_ottoline: { n: 'Measured Twice', bpm: [118, 126, 136], root: 43, sc: 'harmonic', rv: 'room', sw: .2,   // a tango for hammer, saw and six lids
-  ch: { A: '0 0 3 3 4 4 0 0', B: '5 5 0 0 1 1 4 4', X: '0 3 4 0' },
-  A: '0e 2e 4e 2e 0q rq | 4e 3e 2e 1e 0q rq | 3e 5e 7e 5e 3q rq | 7e 8e 7e 5e 3q rq | 6e 8e 6e 4e 6q rq | 11q. 10e 8q 6q | 7q 4q 2q 4q | 0h. rq', B: '9q. 8e 7q 5q | 7h. rq | 7q. 5e 4q 2q | 4h. rq | 8q. 7e 5q 3q | 5q 3q 1h | 4q 6q 8q 10q | 11h. rq', X: '7e 9e 11e 9e 7e 9e 11q | 10e 12e 14e 12e 10e 12e 14q | 13e 11e 10e 8e 6e 8e 10e 11e | 7q 11q 7q rq',
-  ld: ['banjo', 1, 1.28], ld2: ['viol', 1, .6], lx: ['viol', 1, .7], ct: ['clar', 1, .45], bs: ['ubass', -1, 'x.....x.5...7...', 1, 3], bx: ['ubass', -1, 'x...5...x.5.7.o.', 1.05, 3], ar: ['harpsi', 1, '..0...1...2...1.', .4], pd: ['low', .22],
-  d1: { wood: 'x...x.x...x.....', woodl: '............x.xx', stomp: 'x.......x.......', shak: '..x...x...x...x.' }, d2: { bonk: '....x.......x...', kick: 'x.....x...x.....', cast: 'x.xx..x.x.xx..x.' }, d3: { snare: '....x.......x..x', anvil: '..x.......x.....' }, dx: { bonk: 'x.x.x.xxx.x.x.xx', stomp: 'x...x...x...x...', clap: '....x.......x...' }, fl: ['wood', 'bonk', 'woodl'], hs: 'low', ho: 1, hd: 'bonk' },
-sewers_toadking: { n: 'Is That Supper?', bpm: [134, 146, 160], root: 41, sc: 'major', rv: 'cave',   // an oompah band, half submerged
-  ch: { A: '0 0 4 4 4 4 0 0', B: '3 3 0 0 1 1 4 4', X: '0 5 3 4' },
-  A: '4q 2e 4e 7q 4q | 2q 4e 2e 0h | 3q 1e 3e 6q 3q | 1q 3e 1e -1h | 8e 8e 6e 8e 10q 8q | 6q 8e 6e 4h | 7e 9e 7e 4e 2e 4e 2e 1e | 0q 4q 0q rq', B: '5q. 7e 10h | 10e 9e 7e 5e 3h | 4q. 7e 9h | 9e 7e 4e 2e 0h | 8q. 10e 8h | 8e 5e 3e 1e 5h | 6q 6q 8q 8q | 11h 8h', X: '7q 7e 9e 11q 9q | 9q 9e 12e 14q 12q | 10q 10e 12e 14q 12q | 13q 11q 10q 8q',
-  ld: ['clar', 1, .85], ld2: ['acc', 1, .6], lx: ['brass', 1, .6], ct: ['acc', 0, .4], bs: ['tuba', -1, 'x...5...x...5.7.', 1, 3], bx: ['tuba', -1, 'x.x.5.5.x.x.5.7.', 1.1, 2], ar: ['acc', 1, '..0...0...0...0.', .5, 0, 1], pd: null,
-  d1: { thud: 'x...x...x...x...', clap: '..x...x...x...x.', bub: '......x......x.x' }, d2: { msnr: '..x...x...x.x.x.', drip: 'x..x..x...x..x..', cow: 'x...x...x...x.x.' }, d3: { toml: 'x..x..x.x..x..x.', crash: '........x.......' }, dx: { stomp: 'x...x...x...x...', msnr: '..x...x...x...xx', crash: 'x.......x.......', cow: 'x.x.x.x.x.x.x.x.' }, fl: ['bub', 'tom', 'toml'], hs: 'tuba', ho: 0, hd: 'stomp' },
-sewers_sluice: { n: 'Floodgate', bpm: [150, 159, 171], m: 12, root: 40, sc: 'minor', rv: 'cave',   // a shanty with the sea on the wrong side of the door
-  ch: { A: '0 0 6 6 0 6 4 0', B: '5 6 0 0 5 6 4 4', X: '0 5 2 6' },
-  A: '0q 0e 2q 3e | 4q 4e 4q. | 6q 5e 3q 1e | 1q. rq. | 7q 7e 7q 6e | 6q 8e 10q. | 8q 6e 4q 1e | 0h.', B: '9q. 7q 5e | 8q. 6q. | 7q 6e 4q 2e | 4h. | 9q. 9q 7e | 10q. 8q. | 8q 9e 8q 6e | 8h.', X: '7q. 9q. | 9q 8e 7q. | 9q. 11q. | 13q 11e 10q.',
-  ld: ['mchoir', 1, .95], ld2: ['acc', 1, .6], lx: ['mchoir', 1, 1], ct: ['reed', 0, .4], bs: ['tuba', 0, 'x...x.5...x.', .8, 3], bx: ['ebass', 0, 'x.x.x.x.x.5.', .8, 2], ar: ['acc', 1, '0.0.1.0.0.2.', .3], pd: ['low', .25],
-  d1: { stomp: 'x.....x.....', chain: '......x.....', bodh: 'x.x.oox.x.oo' }, d2: { clank: '......x.....', toml: 'x...x.x...x.', steam: 'x...........' }, d3: { taiko: 'x.....x..x..', msnr: 'x.xxx.x.xxx.' }, dx: { taiko: 'x..x..x..x..', crash: 'x.....x.....', chain: '......x.....', stomp: 'x.....x.....' }, fl: ['bodh', 'toml', 'taiko'], hs: 'mchoir', ho: 1, hd: 'chain' },
-rootruin_oakenhart: { n: 'It Was Spring', bpm: [168, 174, 186], m: 12, root: 50, sc: 'dorian', rv: 'hall',   // the hunt, from the stag's side
-  ch: { A: '0 0 3 0 0 6 3 4', B: '2 6 3 0 2 6 4 4', X: '0 6 3 4' },
-  A: '0q 4e 4q 4e | 7q. 4q. | 5q 7e 5q 3e | 4h. | 7q 7e 9q 8e | 8q. 6q. | 5q 7e 10q 7e | 8h.', B: '9q. 6q 4e | 8q. 6q. | 7q 5e 3q 5e | 4h. | 9q. 11q 9e | 10q. 8q. | 8q 11e 13q 11e | 11h.', X: '7q 11e 11q 11e | 13q. 10q. | 12q 14e 12q 10e | 11q. 8q.',
-  ld: ['horn', 1, .95], ld2: ['viol', 1, .55], lx: ['brass', 1, .66], ct: ['str', 0, .5], bs: ['low', -1, 'x...x.x...x.', .8, 3], bx: ['tuba', -1, 'x.x.x.x.x.x.', .9, 2], ar: ['harp', 1, '0.1.2.3.2.1.', .4], ax: ['whist', 2, '3.2.1.0.1.2.', .4], pd: ['str', .2],
-  d1: { bodh: 'X.o.x.X.o.x.', taiko: 'x...........', wood: '....x.....x.' }, d2: { toml: 'x...x.x...x.', tamb: '......x.....' }, d3: { taiko: 'x.....x...x.', msnr: 'x.oox.x.oox.' }, dx: { taiko: 'x...x.x...x.', crash: 'x...........', bodh: 'xxxxxxxxxxxx' }, fl: ['bodh', 'toml', 'taiko'], hs: 'horn', ho: 0, hd: 'taiko' },
-rootruin_quill: { n: 'Tell the Bees', bpm: [156, 164, 174], root: 47, sc: 'minor', rv: 'room',   // the fiddles are the swarm
-  ch: { A: '0 0 3 3 0 0 4 4', B: '5 2 6 0 5 2 4 4', X: '0 5 3 4' },
-  A: '7s 6#s 6s 5#s 5s 4s 3#s 3s 2#s 3s 3#s 4s 5s 5#s 6s 6#s | 7e 4e 2e 4e 7q rq | 10s 9#s 9s 8s 7#s 7s 6#s 6s 5#s 6s 6#s 7s 7#s 8s 9s 9#s | 10e 7e 5e 7e 10q rq | 7s 6#s 7s 8s 9s 8s 7s 6#s 7s 6#s 7s 8s 9s 8s 9s 10s | 11e 9e 7e 9e 11q rq | 8s 7s 8s 9s 8s 7s 6s 5s 4s 5s 6s 7s 8s 9s 10s 10#s | 11q 8q 4q rq', B: '9h. 7q | 9h 4h | 8h. 6q | 7h. rq | 9h. 12q | 11h 9h | 8q 9q 8q 6q | 8h. rq', X: '7s 9s 11s 9s 7s 9s 11s 9s 14q 11q | 12s 9s 7s 9s 12s 9s 7s 9s 14q 12q | 10s 12s 14s 12s 10s 12s 14s 12s 17q 14q | 15s 13s 11s 13s 15s 13s 11s 13s 11q 8q',
-  ld: ['viol', 1, .62], ld2: ['clar', 1, .62], lx: ['viol', 1, .7], ct: ['low', 1, .5], bs: ['ubass', -1, 'x.......x...5...', .9, 4], bx: ['low', -1, 'xxxxxxxxxxxxxxxx', .7, 1], ar: ['spic', 1, '0101010112121212', .34], pd: ['str', .24],
-  d1: { shak: 'xoxoxoxoxoxoxoxo', kick: 'x.......x.......', rim: '....x.......x...' }, d2: { bodh: 'x.xxx.x.x.xxx.x.', tamb: '..x...x...x...x.' }, d3: { snare: '....x.......x.oo', toml: 'x..x..x...x..x..' }, dx: { snare: 'xxxxxxxxxxxxxxxx', kick: 'x...x...x...x...', crash: 'x...............' }, fl: ['shak', 'tom', 'toml'], hs: 'spic', ho: 1, hd: 'toml' },
+bonecrypt_maestro: { n: 'The Final Movement', bpm: 142.857, root: 38, sc: 'harmonic', rv: 'hall', up: [0, 0, 2],   // .42 s a beat: he strides in tempo, so the floor does too. A symphony with fate at the door: strings, brass, timpani, no kit
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 4 0 0 3 5 4 4', B: '0 4 0 4', X: '0 0 3 4 0 3 5 4' }, hs: 'str', ho: 1, hd: 'timp', end: 'horn', cr: 'crash', ps: [
+  { b: 'ld', i: 'str', o: 1, len: .7, A: 're 4e 4e 4e 2h | re 3e 3e 3e 1h | re 4e 4e 4e 5e 5e 5e 4e | re 9e 9e 9e 7h | re 5e 5e 5e 3q 3q | re 5e 5e 5e 7q 9q | 8e 8e 8e 6e 8e 8e 8e 4e | 6h 4h', B: '0q 4q 2e 1e 0q | 1q 4q 3e 2e 1q | 2q 7q 5e 4e 2q | 4q 6q 8q 4q' }, { b: 'ct', i: 'str', o: 0, like: 'ld', len: .7, v: 1.6, pan: .3 }, { b: 'bs', i: 'low', o: -1, p: 'x---x---x---f---' }, { b: 'ar', i: 'spic', o: 1, at: 1, p: 'x.t.f.t.x.t.f.t.', ec: 0 },
+  { b: 'ld', i: 'brass', o: 1, at: 2, like: 'ld', len: .6, v: .8 }, { b: 'ld', i: 'brass', o: 1, X: '7h. 6e 7e | 9h. 7q | 10q. 9e 8q 7q | 8h 6h | 7h. 9e 11e | 12h 10h | 9q 8q 7q 5q | 6h 8h' }, { b: 'ct', i: 'horn', o: 0, in: 'X', k: [0, 2, 4], p: H(16), v: 1.2 }, { b: 'ar', i: 'spic', o: 2, at: 3, p: '0000222211112222', len: .9, ec: 0, pan: -.3 }, { b: 'ar', i: 'spic', o: 1, at: 5, p: '3434343454545454', len: .9, ec: 0 },
+  { b: 'dr', kit: { timp: 'x.......x.....xx' } }, { b: 'dr', at: 2, kit: { timp: '....x.x.....x...', gran: 'x...............' } }, { b: 'dr', at: 4, kit: { rope: 'x.xxx.x.x.xxx.xx', crash: 'o' + Z(31) } }] },
+bonecrypt_ottoline: { n: 'Six Boards, One Lid', bpm: [116, 124, 134], root: 43, sc: 'harmonic', rv: 'room', ec: [4, .25, 2500], up: [0, 0, 1],   // a tango for squeezebox, hammer and saw. Only here: the bowed saw, and the other kind
+  form: ['AAB', 'AB', 'XB'], ch: { A: '0 0 4 3 0 3 4 0', B: '0 5 4 0', X: '0 3 4 0' }, hs: 'acc', ho: 1, hd: 'hamr', end: 'msaw', ps: [
+  { b: 'ld', i: 'msaw', o: 2, gl: .16, len: 1, wet: .5, A: '4q. 5e 4q 2q | 7h. rq | 6q. 7e 6q 4q | 5h. rq | 4e 5e 4e 3e 2q 0q | 3q. 2e 1h | 4e 3e 1e -1e 1q 3q | 0h. rq', X: '7q. 8e 9q 11q | 12h 10h | 11q. 10e 8q 6q | 7e 8e 9e 10e 11h' }, { b: 'ld', i: 'acc', o: 1, len: .7, B: '2s 1s 2s 3s 4q 2s 1s 2s 3s 4q | 5e 7e 9e 7e 5q rq | 4s 3s 4s 5s 6q 4s 3s 4s 5s 6q | 7q 4q 0q rq' }, { b: 'ar', i: 'acc', o: 0, k: [0, 2, 4], len: 1.5, p: 'x...x...x...x..x', ec: 0, v: 1.2 }, { b: 'bs', i: 'ubass', o: -1, p: 'x-..x...f-..x.b.', v: 1.1 },
+  { b: 'ct', i: 'viol', o: 1, at: 2, gl: .08, p: '..4-..3-..2-..3-', len: 1.8 }, { b: 'ar', i: 'grand', o: 1, at: 3, p: '0...3.2.1...3.2.', ec: 0, pan: .4 }, { b: 'ct', i: 'viol', o: 2, at: 4, tr: [14, .5], p: 'x-------f-------', pan: .3 },
+  { b: 'dr', kit: { hamr: 'x.......x...x...' } }, { b: 'dr', at: 1, kit: { sawz: '....x.......x...', woodl: '......x.......xx' } }, { b: 'dr', at: 2, kit: { stomp: 'x..x..x.x..x..x.', hamr: '....x.x.......x.' } }, { b: 'dr', at: 4, kit: { gran: 'X...x...x...x..x', hamr: 'x.xx..x.x.xx.xxx', sawz: 'x.......x.......' } }] },
+sewers_toadking: { n: 'The Glutton Rises', bpm: [80, 90, 102], root: 36, sc: 'octa', rv: 'cave', sw: .32, up: [0, 0, 1], free: 1,   // sludge: something the size of a cistern, walking. A tuba solo, with a croak on the beat
+  form: ['AB', 'AB', 'XA'], ch: { A: '0 0 0 0 2 2 0 0', B: '4 4 0 0', X: '0 0 2 0' }, hs: 'tuba', ho: 1, hd: 'stomp', end: 'tuba', th: 'tuba', ps: [
+  { b: 'ld', i: 'tuba', o: 0, gl: .09, v: 1.2, A: '0q. 0e 3q 2q | 4q. 3e 2q 0q | 0q. 0e 3q 4q | 6h 0h | 2q. 2e 5q 4q | 6q. 5e 4q 2q | 7q 6q 5q 4q | 3q 1q 0h', B: '4e 5e 4e 3e 4h | 7e 6e 5e 4e 2h | 0e 2e 3e 2e 0h | 1h -1h', X: '0e 0e 3e 0e 4e 0e 3e 2e | 0e 0e 5e 0e 6e 5e 4e 3e | 2e 2e 5e 2e 6e 2e 5e 4e | 7e 6e 5e 4e 3e 2e 1e 0e' }, { b: 'ld', i: 'trb', o: 1, at: 2, gl: .22, like: 'ld', v: .7 },
+  { b: 'ct', i: 'reed', o: 1, at: 1, k: [0, 3], len: 1.4, p: '....x..x....x...', pan: .3 }, { b: 'pd', i: 'drone', o: 0, at: 3, p: H(16), k: [0, 3] }, { b: 'ar', i: 'trb', o: 1, at: 4, k: [0, 2, 5], p: 'x.....x.....x...', len: 1.8, ec: 0, bd: -2 },
+  { b: 'dr', kit: { stomp: 'X.......x.......', croak: '....x.......x..o' } }, { b: 'dr', at: 1, kit: { drip: '..x....x..x.....', stomp: '......x.......x.' } }, { b: 'dr', at: 2, kit: { gran: 'x.......x.......', croak: '..o...o...o...o.', clank: '....x.......x...' } }, { b: 'dr', at: 4, kit: { toml: 'x..xx..xx..xx.xx', gran: '...x..x....x..x.', crash: 'o' + Z(31) } }] },
+sewers_sluice: { n: 'Hold the Gate', bpm: [118, 128, 140], m: 12, bt: 6, root: 40, sc: 'dorian', rv: 'tank', up: [0, 0, 2],   // a drowned crew hauling: one calls, the rest answer. Voices, boots and chain, nothing else.
+  form: ['A', 'AB', 'XA'], ch: { A: '0 0 6 6 0 0 4 0', B: '3 3 0 0 6 6 4 4', X: '0 0 3 4 0 3 4 0' }, hs: 'shant', ho: 1, hd: 'chain', end: 'shant', th: 'low', ps: [
+  { b: 'ld', i: 'shant', o: 1, gl: .05, pan: -.25, A: '4q 4e 4q 2e | rh. | 6q 5e 4q 3e | rh. | 7q 7e 6q 4e | rh. | 4q 3e 2q 1e | rh.', B: '7q. 5q. | 3h. | 4q. 2q. | 0h. | 6q. 5q. | 3h. | 4q 3e 2q 3e | 4h.', X: '7q 7e 9q 8e | 7q. 4q. | 10q 9e 8q 7e | 8h. | 7q 7e 9q 11e | 10q 9e 7q 5e | 6q 8e 6q 4e | 7h.' }, { b: 'ld', i: 'shant', o: 0, pan: .25, v: 1.1, A: 'rh. | 0+4+7q. 0+2+7q. | rh. | -1+3+6q. -1+1+6q. | rh. | 0+4+7q 0+4+7e 2+5+9q. | rh. | 0+4+7h.' }, { b: 'ct', i: 'shant', o: 0, in: 'BX', p: 'x-----x-----', k: [0, 4], v: 1.4 },
+  { b: 'pd', i: 'hum', o: 0, at: 1, p: H(12), k: [0, 4], v: 1.2 }, { b: 'ld', i: 'shant', o: 1, at: 4, tp: 2, like: 'ld', in: 'X', v: .7, pan: .4 },
+  { b: 'dr', kit: { stomp: 'X.....x.....', chain: '......x.....' } }, { b: 'dr', at: 1, kit: { clank: '......x...x.', stomp: '....o.....o.' } }, { b: 'dr', at: 2, kit: { ho: '............X.....x.....', toml: 'x...x.x...x.' } }, { b: 'dr', at: 3, kit: { taiko: 'X..x..x..x..' } }, { b: 'dr', at: 4, kit: { taiko: 'x.xx.xx.xx.x', hey: '......x...........x...x.', chain: 'x.....x.....' } }] },
+rootruin_oakenhart: { n: 'The Hunted Turns', bpm: [172, 180, 192], m: 12, bt: 6, root: 43, sc: 'dorian', rv: 'vast', ec: [12, .3, 1500], up: [0, 0, 2],   // hunting horns, answered from the wrong side of the wood. Only here: hooves
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 0 0 4 0 5 4 0', B: '0 3 0 4', X: '0 3 0 4' }, hs: 'horn', ho: 1, hd: 'gran', end: 'horn', ps: [
+  { b: 'ld', i: 'horn', o: 1, pan: -.4, wet: .6, A: '0q 0e 4q 4e | 7h. | 7q 4e 7q 9e | 8h. | 9q 9e 7q 4e | 5h. | 4q 2e 4q 1e | 0h.', B: '4h. | 3h. | 2h. | 1h.' }, { b: 'ct', i: 'horn', o: 1, at: 1, like: 'ld', dl: 12, in: 'A', pan: .7, wet: 1, v: 1.2 }, { b: 'ld', i: 'brass', o: 1, X: '7q 9e 11q 9e | 12q. 10q. | 11q 9e 7q 9e | 8h.' }, { b: 'ct', i: 'horn', o: 1, tp: -2, like: 'ld2', v: 1.4 },
+  { b: 'bs', i: 'spic', o: -1, p: 'x...x.x...x.', len: 1.4 }, { b: 'bs', i: 'spic', o: 0, at: 3, p: 'xxxxxxffffff', len: .9 }, { b: 'pd', i: 'str', o: 1, at: 4, p: H(12), k: [0, 4], tr: [12, .7] },
+  { b: 'dr', kit: { hoof: 'x...x.x...x.' } }, { b: 'dr', at: 2, kit: { gran: 'X...........', hoof: '..o.....o...' } }, { b: 'dr', at: 3, kit: { taiko: 'x...x.x...x.' } }, { b: 'dr', at: 4, kit: { taiko: '..x.....x..x', crash: 'o' + Z(47), gran: '......x.....' } }] },
+rootruin_quill: { n: 'Hive', bpm: [148, 158, 170], root: 45, sc: 'minor', rv: 'room', ec: [1, .5, 6000], up: [0, 1, 2],   // the swarm itself: chromatic, everywhere, never landing. Only here: wings
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 0 3 3 0 0 4 4', B: '5 3 4 0', X: '0 5 3 4' }, hs: 'bees', ho: 1, hd: 'toml', end: 'bees', th: 'bees', ps: [
+  { b: 'ld', i: 'bees', o: 1, pan: -.5, len: 1, A: '7s 6#s 6s 5#s 5s 4s 3#s 3s 2#s 3s 3#s 4s 5s 5#s 6s 6#s | 7e 4e 2e 4e 7q rq | 10s 9#s 9s 8s 7#s 7s 6#s 6s 5#s 6s 6#s 7s 7#s 8s 9s 9#s | 10e 7e 5e 7e 10q rq | 7s 6#s 7s 8s 9s 8s 7s 6#s 7s 6#s 7s 8s 9s 8s 9s 10s | 11e 9e 7e 9e 11q rq | 8s 7s 8s 9s 8s 7s 6s 5s 4s 5s 6s 7s 8s 9s 10s 10#s | 11q 8q 4q rq', X: '7s 9s 11s 9s 7s 9s 11s 9s 14q 11q | 12s 9s 7s 9s 12s 9s 7s 9s 14q 12q | 10s 12s 14s 12s 10s 12s 14s 12s 17q 14q | 15s 13s 11s 13s 15s 13s 11s 13s 11q 8q' }, { b: 'ct', i: 'bees', o: 2, at: 1, like: 'ld', dl: 6, pan: .8, len: 1, v: .9 },
+  { b: 'pd', i: 'bees', o: 0, gl: .8, p: 'x---------------n---------------', k: [0], ped: 1, v: 1.6 }, { b: 'ld', i: 'bees', o: 1, gl: .5, len: 1, B: '9h. 9#q | 10w | 8h. 7#q | 7w' }, { b: 'bs', i: 'low', o: -1, at: 2, p: 'x.x.x.x.x.x.x.x.', len: 1.2 }, { b: 'ar', i: 'bees', o: 2, at: 3, p: '01010101121212120101010123232323', pan: 0, len: 1 }, { b: 'pd', i: 'bees', o: 2, at: 4, p: H(16), k: [0, 1], tr: [9, .8] },
+  { b: 'dr', kit: { shak: 'xoxoxoxoxoxoxoxo' } }, { b: 'dr', at: 2, kit: { woodl: 'x..x..x...x..x..', gran: 'x.......x.......' } }, { b: 'dr', at: 4, kit: { rope: 'xoxxxoxxxoxxxoxx', gran: '...x......x...x.' } }] },
 // ------------------------------------------------------------ BOSSES, floor 2
-foundry_boss: { n: 'Ten to Five', bpm: [96, 107.143, 117.647], root: 45, sc: 'minor', rv: 'hall', up: [0, 0, 0],   // two beats = one tick of the hands, in every phase. X is the hour bell
-  form: ['ABAB', 'BAAB'], ch: { A: '0 4 5 6 0 4 5 4', B: '0 0 5 5 3 3 4 4', X: '0 4 2 5' },
-  A: '2q 0q 1q -3q | -3q 1q 2q 1q | 5q. 4e 2q 0q | 1h. rq | 9q 7q 8q 4q | 4q 8q 9q 8q | 7e 9e 12e 9e 7e 5e 4e 2e | 4h. rq', B: '0s 2s 4s 2s 7s 4s 2s 4s 0s 2s 4s 2s 7s 4s 9s 7s | 8e 7e 4e 2e 4q rq | 0s 2s 5s 2s 7s 5s 2s 5s 0s 2s 5s 2s 9s 7s 12s 9s | 11e 9e 7e 5e 7q rq | 3s 5s 7s 5s 10s 7s 5s 7s 3s 5s 7s 5s 12s 10s 7s 5s | 7e 5e 3e 5e 10q rq | 4s 6s 8s 6s 11s 8s 6s 8s 4s 6s 8s 6s 13s 11s 8s 6s | 8q 11q 4q rq',
-  X: '9h 7h | 8h 4h | 4h 8h | 9h 7h', ld: ['bell', 1, .8], ld2: ['brass', 0, .62], lx: ['organ', 1, .8], ct: ['horn', 0, .5], bs: ['ebass', -1, 'x.xxx.xxx.xxx.xo', .72, 2], bx: ['ebass', -1, 'x...x.x.x...x.xx', .85, 4], ar: ['harpsi', 1, '0.2.1.2.0.3.1.2.', .4], ax: ['harpsi', 1, '0123210101232101', .5], pd: ['low', .3],
-  d1: { tick: 'x...x...x...x...', tock: '..x...x...x...x.', kick: 'x.....x.x.......', snare: '....x.......x...', gear: 'xx.x..xxxx.x..xx' }, d2: { anvil: '......x.......x.', hat: 'xxxxxxxxxxxxxxxx', toml: 'x..x......x.....' }, d3: { kick: '..x.......x.x...', clank: '....x.......x..x' }, dx: { tick: 'x...x...x...x...', tock: '..x...x...x...x.', timp: 'x.......x.......', toml: '....x.xx....x.xx', gear: 'xxxxxxxxxxxxxxxx' }, fl: ['snare', 'clank', 'toml'], hs: 'brass', ho: 0, hd: 'clank' },
-foundry_nine: { n: 'All Aboard', bpm: [126, 138, 152], root: 40, sc: 'dorian', rv: 'dry',   // a railway blues that does not stop at your station
-  ch: { A: '0 0 0 0 3 3 0 4', B: '3 3 0 0 6 6 4 4', X: '0 2 3 4' },
-  A: '0e 2e 3e 4e 6q 4q | 3e 2e 0e -1e 0h | 0e 2e 3e 4e 7q 6q | 4h. rq | 5e 4e 3e 5e 7q 5q | 8e 7e 5e 3e 5h | 7e 6e 4e 3e 2e 3e 2e 0e | 1q 4q 1q rq', B: '10h. 9e 7e | 10e 9e 7e 5e 3h | 9h. 7e 6e | 7h. rq | 8h. 6e 8e | 10q 8q 6h | 8e 9e 8e 6e 4q 1q | 4h. rq', X: '7e 7e 9e 7e 11q 9q | 11e 11e 13e 11e 9q 6q | 10e 10e 12e 10e 14q 12q | 11e 13e 11e 10e 8q 4q',
-  ld: ['reed', 1, .8], ld2: ['banjo', 1, .85], lx: ['brass', 1, .66], ct: ['horn', 1, .4], bs: ['ebass', 0, 'x.x.3.5.7.5.3.x.', .7, 2], bx: ['ebass', 0, 'xxxxxxxxxxxxxxxx', .72, 1], ar: ['guit', 1, '..0...1...0...2.', .5], pd: null,
-  d1: { snare: 'ooxoooxoooxoooxo', kick: 'x...x...x...x...', steam: '............x...' }, d2: { shak: 'xxxxxxxxxxxxxxxx', anvil: 'x.......x.......', clank: '..x...x...x...x.' }, d3: { toml: 'x.xxx.xxx.xxx.xx', cow: '....x.......x...' }, dx: { kick: 'x.x.x.x.x.x.x.x.', snare: 'xoxxxoxxxoxxxoxx', crash: 'x.......x.......', steam: '....x.......x...' }, fl: ['snare', 'clank', 'toml'], hs: 'reed', ho: 1, hd: 'clank' },
-fungal_boss: { n: 'Every First Cry', bpm: [138, 147, 159], m: 12, root: 48, sc: 'harmonic', rv: 'cave', ec: .35,   // a waltz for a very large midwife
-  ch: { A: '0 0 3 4 0 5 4 4', B: '5 5 0 0 3 3 4 4', X: '0 5 3 4' },
-  A: '4h. | 5q 4q 2q | 3h. | 4q 3q 1q | 0h 2q | 5h 7q | 6h. | 4h.', B: '9h 7q | 5h 7q | 9q 8q 7q | 4h. | 10h 7q | 5h 10q | 11q 10q 8q | 6h.', X: '7q 11q 9q | 12h 9q | 10q 14q 12q | 13h 11q',
-  ld: ['choir', 1, 1], ld2: ['ther', 1, .7], lx: ['choir', 1, 1.1], ct: ['low', 1, .5], bs: ['sub', -1, 'x...........', 1, 9], bx: ['low', -1, 'x.x.x.x.x.x.', .9, 2], ar: ['harp', 1, '0.1.2.3.4.3.', .5], ax: ['harp', 1, '012343210123', .6], pd: ['mchoir', .3],
-  d1: { taiko: 'x...........', bub: '....x...x...', shak: '....x...x...', heart: 'x...........' }, d2: { bodh: 'x.xx..x.xx..', clap: '....x...x...' }, d3: { toml: 'x..x..x..x..', tamb: '..x...x...x.' }, dx: { taiko: 'x...x...x...', crash: 'x...........', bodh: 'xxxxxxxxxxxx' }, fl: ['bub', 'tom', 'toml'], hs: 'mchoir', ho: 0, hd: 'taiko' },
-fungal_morel: { n: 'Where Does It Hurt?', bpm: [104, 112, 122], root: 44, sc: 'harmonic', rv: 'room', sw: .3,   // house-call swing, with something wrong in the left hand
-  ch: { A: '0 0 1 4 0 0 1 4', B: '3 3 0 0 5 5 4 4', X: '0 3 1 4' },
-  A: '0e re 2e re 4e 3#e 4q | 7e 6e 4e 2e 0q rq | 1e re 3e re 5e 4#e 5q | 6e 4e 3e 1e -1q rq | 0e re 2e re 4e 3#e 4q | 9e 8e 7e 4e 7q rq | 8e 7e 5e 3e 1e 3e 5q | 4q 6q 8q rq', B: '10q. 9e 7q 5q | 7q. 5e 3h | 9q. 7e 4q 2q | 4h. rq | 9q. 8e 7q 5q | 7q 5q 2h | 6q 6e 8e 11q 8q | 10q 8q 6q rq', X: '7q 7e 9e 11q 10#e 11e | 12q 10e 7e 10h | 8q 8e 10e 12q 11#e 12e | 13q 11e 8e 6h',
-  ld: ['clar', 1, .9], ld2: ['glass', 1, .9], lx: ['brass', 1, .6], ct: ['reed', 0, .4], bs: ['ubass', -1, 'x...3...5...7...', 1.05, 4], bx: ['ubass', -1, 'x.x.3.3.5.5.7.7.', 1.05, 2], ar: ['harpsi', 1, '......1.......2.', .5], pd: ['low', .18, [0, 3]],
-  d1: { ride: 'x...x.x.x...x.x.', kick: 'x.........x.....', rim: '....x.......x...', clik: '..............x.' }, d2: { snare: '......o.....o..o', bonk: '..x.......x.....', heart: 'x.......x.......' }, d3: { toml: 'x..x..x...x..x..', clap: '....x.......x...' }, dx: { kick: 'x...x...x...x...', snare: '..x...x...x...x.', crash: 'x.......x.......', ride: 'x.x.x.x.x.x.x.x.' }, fl: ['snare', 'bonk', 'toml'], hs: 'clar', ho: 1, hd: 'gong' },
-library_boss: { n: 'Shhh', bpm: [132, 142, 154], root: 43, sc: 'harmonic', rv: 'hall',   // everybody creeps. She does not
-  ch: { A: '0 0 4 4 0 3 4 0', B: '5 5 0 0 1 1 4 4', X: '0 5 3 4' },
-  A: '0e re 2e re 4e re 2e re | 7e 6e 4e 3e 2q rq | 1e re 3e re 4e re 6e re | 8e 6e 4e 3e 1q rq | 0e 2e 4e 7e 9q 7q | 10e 9e 7e 5e 3q 5q | 6e 8e 6e 4e 3e 1e -1e 1e | 0q rq 0q rq', B: '9q. 8e 9q 7q | 5h. rq | 7q. 6#e 7q 4q | 2h. rq | 8q. 7e 8q 5q | 3h 1h | 4e 6e 8e 11e 10q 8q | 6h. rq', X: '7e 9e 11e 14e 13e 11e 9e 7e | 9e 12e 14e 16e 14e 12e 9e 7e | 10e 12e 14e 17e 14e 12e 10e 9e | 8e 11e 13e 15e 13q 11q',
-  ld: ['pizz', 2, 1.6], ld2: ['celes', 2, .8], lx: ['str', 1, .85], ct: ['clar', 1, .4], bs: ['pizz', -1, 'x.......5.......', 1.2, 4], bx: ['low', -1, 'x.xxx.xxx.xxx.xx', .85, 1], ar: ['harpsi', 1, '..0...1...2...1.', .38], ax: ['harpsi', 2, '0123210101232101', .5], pd: ['str', .14],
-  d1: { tick: 'x...x...x...x...', type: '..xx..x...xx.xx.', kick: 'x.......x.......', rim: '....x.......x...' }, d2: { cast: 'x.x.x.x.x.x.x.x.', thud: 'x.....x...x.....', tamb: '....x.......x...' }, d3: { snare: '....x..o....x.oo', toml: 'x..x..x..x..x...' }, dx: { timp: 'x...x...x...x...', msnr: 'x.xxx.xxx.xxx.xx', crash: 'x.......x.......' }, fl: ['type', 'wood', 'thud'], hs: 'str', ho: 0, hd: 'thud' },
-library_errata: { n: 'Stet', bpm: [150, 160, 172], m: 14, root: 45, sc: 'minor', rv: 'dry', ec: .3,   // seven-eight. Every phrase plays a wrong note, then goes back and corrects it
-  ch: { A: '0 0 5 5 3 3 4 4', B: '5 6 0 0 5 6 4 4', X: '0 5 2 6' },
-  A: '0e 2e 4e 3#e 4q. | 0e 2e 4e 4e 7q. | 5e 7e 9e 8be 9q. | 5e 7e 9e 9e 12q. | 3e 5e 7e 6#e 7q. | 3e 5e 7e 7e 10q. | 4e 6e 8e 7#e 8q. | 11e 8e 6e 4e 1q.', B: '9q 7q 5q. | 10q 8q 6q. | 9e 8e 7e 4e 2q. | 4h rq. | 9q 12q 9q. | 10q 13q 10q. | 11e 10e 8e 6e 4q. | 8h rq.', X: '7e 7e 9e 7e 11q. | 12e 12e 9e 7e 12q. | 11e 11e 13e 11e 9q. | 13e 13e 10e 8e 6q.',
-  ld: ['pls', 1, .6], ld2: ['sq', 1, .5], lx: ['saw', 1, .55], ct: ['glass', 1, .5], bs: ['ebass', -1, 'x...x...x.x.5.', .78, 3], bx: ['ebass', -1, 'xxxxxxxxxxxxxx', .7, 1], ar: ['syn', 1, '0120120120123.', .36], ax: ['syn', 1, '01230123012343', .5], pd: ['choir', .22],
-  d1: { type: 'xx.xx.xx.x.xxx', kick: 'x...x...x.....', snare: '..........x...', glit: '......x......x' }, d2: { hat: 'x.x.x.x.x.x.x.', clik: '...x...x....x.', toml: 'x.......x.....' }, d3: { snare: '..o...o...x..x', glit: 'xx......xx....' }, dx: { kick: 'x.x.x.x.x.x.x.', snare: '....x.....x.xx', crash: 'x.............', glit: 'x..x..x..x..x.' }, fl: ['type', 'glit', 'snare'], hs: 'sq', ho: 1, hd: 'whip' },
+foundry_boss: { n: 'Five to Midnight', bpm: [96, 107.143, 117.647], root: 45, sc: 'minor', rv: 'vast', ec: [8, .3, 2500],   // two beats = one tick of the hands, in every phase. Tower bells over a hammered piano, and the tick never stops.
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 4 5 6 0 4 5 4', B: '0 5 3 4', X: '0 4 2 5' }, hs: 'grand', ho: 0, hd: 'clank', end: 'bell', th: 'grand', ps: [
+  { b: 'ld', i: 'bell', o: 1, wet: .5, A: '2q 0q 1q -3q | -3q 1q 2q 1q | 5h 2h | 1w | 4q 2q 1q -3q | -3q 1q 2q 4q | 5h 7h | 4w', B: '7w | 5w | 3w | 4w', X: '9q 7q 8q 4q | 4q 8q 9q 8q | 9q 11q 8q 6q | 5h 9h' }, { b: 'bs', i: 'grand', o: -1, p: 'x-------x-------', k: [0, 7], v: 1.1 }, { b: 'ar', i: 'grand', o: 0, at: 1, p: '..0.2.1...0.2.1.', ec: 0 }, { b: 'ar', i: 'grand', o: 1, at: 2, p: '0212021202120212', ec: 0, pan: -.3, len: .9 }, { b: 'ct', i: 'bell', o: 0, at: 3, p: 'x-------........', v: 1.2 }, { b: 'ar', i: 'grand', o: 1, at: 4, p: '5432543254325432', ec: 0, pan: .5, len: .9 }, { b: 'pd', i: 'low', o: 0, at: 5, p: H(16), k: [0, 2, 4], tr: [8, .7] },
+  { b: 'dr', v: 1.2, kit: { tick: 'X.......x.......', tock: '....x.......x...' } }, { b: 'dr', at: 1, kit: { gear: '..x...x...x...xx' } }, { b: 'dr', at: 2, kit: { boom: 'x...............', tick: '..x...x...x...x.' } }, { b: 'dr', at: 4, kit: { gran: 'X...x...x...x...', gear: 'xxxxxxxxxxxxxxxx', anvil: '....x.......x...' } }] },
+foundry_nine: { n: 'No Station', bpm: [132, 144, 158], root: 40, sc: 'blues', rv: 'dry', ec: [3, .35, 2500], up: [0, 0, 2], free: 1,   // a blues at full steam, brakes gone. Only here: harmonica, the whistle chord
+  form: ['A', 'AB', 'XA'], ch: { A: '0 0 0 0 2 2 0 0', B: '4 2 0 0', X: '0 0 2 0' }, hs: 'loco', ho: 1, hd: 'clank', end: 'harmo', ps: [
+  { b: 'ld', i: 'harmo', o: 1, bd: -1, gl: .1, A: '6e 5e 4e 3e 2e 1e 0q | rh 0e 1e 2e 1e | 0h. rq | rw | 6e 7e 6e 5e 4q 5q | 4e 3e 2e 1e 0q rq | 1e 2e 3e 2e 1e 0e -1q | 0h. rq', B: '10h. 9e 8e | 8h. 7e 6e | 6e 5e 4e 3e 2e 3e 1e 0e | 0h. rq', X: '12e 11e 12e 10e 12q 9q | 12e 11e 10e 9e 8e 7e 6q | 8e 9e 10e 9e 8h | 6e 5e 4e 3e 2e 1e 0q' }, { b: 'ar', i: 'harmo', o: 0, k: [0, 1, 4], p: 'x.xxx.xxx.xxx.xx', len: .8, ec: 0, pan: -.3 }, { b: 'bs', i: 'ubass', o: 0, p: 'x...f...x...f.s.', len: 3 }, { b: 'bs', i: 'ebass', o: 0, at: 3, p: 'x.xxx.xxf.ffs.ss' }, { b: 'ct', i: 'loco', o: 2, gl: .3, wet: .8, p: Z(48) + 'x-------..x---..', ped: 1, v: 1.8, pan: 0 },
+  { b: 'dr', kit: { brush: 'x.x.x.x.x.x.x.x.', msnr: 'ooxoooxoooxoooxo' } }, { b: 'dr', at: 1, kit: { kick: 'x...x...x...x...' } }, { b: 'dr', at: 2, kit: { steam: '..x...x...x...x.', clank: 'x.......x.......' } }, { b: 'dr', at: 4, kit: { msnr: 'xoXoxoXoxoXoxoXx', kick: '..x...x...x...x.', crash: 'o' + Z(31), clank: 'x...x...x...x...' } }] },
+fungal_boss: { n: 'She Hears You Step', bpm: [88, 98, 110], m: 28, root: 42, sc: 'whole', rv: 'cave', free: 1, up: [0, 0, 1],   // seven slow beats of a heart, and women's voices sliding where there are no notes. A choir with no fixed pitch
+  form: ['A', 'AB', 'XA'], ch: { A: '0 0 1 1', B: '3 3 0 0', X: '0 1 2 1' }, hs: 'choir', ho: 1, hd: 'heart', end: 'choir', th: 'sub', ps: [
+  { b: 'ld', i: 'choir', o: 1, gl: 1, len: 1.02, wet: .7, pan: -.3, A: '0w 2h. | 1w 4h. | 3w 5h. | 2w 0h.', B: '6h. 5w | 4h. 3w | 2h. 5w | 4w 1h.', X: '6h 9h 7h. | 8h 5h 10h. | 9h 6h 11h. | 8h 5h 2h.' }, { b: 'ct', i: 'choir', o: 1, tp: 1, gl: 1.4, len: 1.02, like: 'ld', dl: 4, pan: .6, wet: .7, v: 1.6 }, { b: 'bs', i: 'sub', o: -1, p: 'x-------........x---x---....' }, { b: 'pd', i: 'str', o: 2, at: 2, p: H(28), k: [0, 1], ped: 1, tr: [7, .8] },
+  { b: 'ar', i: 'pizz', o: 1, at: 1, p: 'x.....x.........x.....x.....', ec: .5 }, { b: 'ld', i: 'sop', o: 2, at: 4, gl: .9, like: 'ld', tp: 2, dl: 8, v: .6 }, { b: 'bs', i: 'low', o: -1, at: 3, p: 'xxxxx.x.xxxxx.x.xxxxx.x.xxxx', len: .9 },
+  { b: 'dr', v: 1.1, kit: { heart: 'X...............x...........' } }, { b: 'dr', at: 1, kit: { bub: '..........x..x......x..x..x.', crun: '....o...........o...........' } }, { b: 'dr', at: 2, kit: { bodh: 'x.xx....x.xx....x.xx....x.x.', heart: '........x...............x...' } }, { b: 'dr', at: 3, kit: { gran: 'X...............x...x.......' } }, { b: 'dr', at: 4, kit: { bodh: '.x..xxxx.x..xxxx.x..xxxx.x.x', taiko: 'x.....x...x.....x.....x...x.' } }] },
+fungal_morel: { n: 'Bedside Manner', bpm: [192, 207, 225], m: 24, bt: 6, root: 41, sc: 'harmonic', rv: 'room', ec: [4, .2, 2500], up: [0, 0, 1],   // a big band after midnight, and the doctor is in no hurry. True triplet swing. Only here: muted trumpet
+  form: ['A', 'AB', 'XA'], ch: { A: '0 0 3 3 4 0 4 0', B: '3 0 1 4', X: '0 5 3 4' }, hs: 'brass', ho: 1, hd: 'gran', end: 'mute', th: 'ubass', ps: [
+  { b: 'ld', i: 'mute', o: 1, bd: -.7, gl: .06, f: ['peaking', 1500, 2, .9, 700], A: 'rq. 4q 3#e 4q 5e 4q. | 2h. rh. | rq. 5q 4#e 5q 7e 5q. | 3h. rh. | rq. 6q 5e 4q 3e 1q. | 0q. 2q. 4h. | 4q 3#e 4q 5e 4q 3e 1q. | 0h. rh.', B: '7q 5e 7q 9e 10h. | 9q 7e 4q 2e 4h. | 5q 3e 5q 7e 8h. | 6q 4e 1q 3e 4h.' }, { b: 'bs', i: 'ubass', o: -1, p: 'x-----t-----f-----u-----o-----f-----t-----b-----', v: 1.1 },
+  { b: 'ar', i: 'brass', o: 1, at: 2, k: [0, 2, 4, 6], p: Z(24) + '....x.......x...x-----..', len: 1.4, ec: 0, wet: .3, v: .9 }, { b: 'ct', i: 'trb', o: 0, at: 1, k: [0, 4], p: '..........x-..........x-', gl: .1, pan: .4 }, { b: 'ld', i: 'brass', o: 1, bd: -1, X: '7q. 7q 9e 11q. 9q. | 12q 11e 9q 7e 8h. | 10q. 10q 12e 14q. 12q. | 11q 8e 6q 4e 8h.' }, { b: 'ct', i: 'brass', o: 1, tp: -2, like: 'ld2', v: 1.6 }, { b: 'ct', i: 'brass', o: 0, at: 4, like: 'ld', in: 'AB', v: 1.3 },
+  { b: 'dr', kit: { ride: 'X.....x...x.x.....x...x.', rim: '......o...........o.....' } }, { b: 'dr', at: 1, kit: { kick: 'x...........x.........o.', clik: '......x...........x.....' } }, { b: 'dr', at: 2, kit: { snare: '..........o.......x...o.' } }, { b: 'dr', at: 3, kit: { toml: 'x...x.x...x.x...x.x...x.' } }, { b: 'dr', at: 4, kit: { snare: '......x..o........x.x.xo', kick: 'x.....x.....x.....x.....', crash: 'o' + Z(47) } }] },
+library_boss: { n: 'Not a Word', bpm: [112, 122, 134], root: 43, sc: 'harmonic', rv: 'nave', ec: [6, .3, 3000], up: [0, 0, 1],   // tiptoe and held breath. The rests are hers. Only here: whispers, and the hush
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 4 0 4', B: '5 5 1 4', X: '0 5 3 4' }, hs: 'pizz', ho: 1, hd: 'shh', end: 'pizz', th: 'pizz', ps: [
+  { b: 'ld', i: 'pizz', o: 1, v: 1.3, ec: .25, wet: .6, A: '0e re 3e re 2e re rq | 4e re 2e re 1e re rq | 0e re 3e re 2e re 5e re | 4q 3e 1e -1q rq', B: '5e re 7e re 9q rq | 8e re 7e re 5q rq | 3e re 5e re 8q rq | 6e 4e 1e -1e 4q rq', X: '7e 9e 11e 14e 13e 11e 9e 7e | 9e 12e 14e 16e 14e 12e 9e 7e | 10e 12e 14e 17e 14e 12e 10e 9e | 8e 11e 13e 15e 13q 11q' }, { b: 'pd', i: 'str', o: 2, p: H(32), ped: 1, k: [0], v: .8, tr: [11, .6] }, { b: 'bs', i: 'pizz', o: -1, p: 'x.......f.......', v: 1.2 }, { b: 'ar', i: 'pizz', o: 1, at: 2, p: '..0.1.2...3.2.1.', pan: .6, ec: .2 }, { b: 'ct', i: 'glass', o: 2, at: 1, gl: .4, p: '........x-------', k: [0, 1], pan: -.6 }, { b: 'ar', i: 'pizz', o: 2, at: 4, p: '0123210101232101', pan: -.5, ec: 0 }, { b: 'pd', i: 'low', o: 0, at: 5, p: H(16), k: [0, 4], tr: [13, .8] },
+  { b: 'dr', v: .6, kit: { whisp: 'x.....x...x...x.', shh: Z(56) + 'X.......' } }, { b: 'dr', at: 1, kit: { tick: 'x...x...x...x...', whisp: '...x....x..x....' }, v: .7 }, { b: 'dr', at: 2, kit: { heart: 'x.......x.......', shh: Z(24) + 'x.......' } }, { b: 'dr', at: 4, kit: { gran: 'X.....x...x.....', whisp: 'xxxxxxxxxxxxxxxx' } }] },
+library_errata: { n: 'Corrupted', bpm: [150, 160, 172], m: 14, bt: 2, root: 45, sc: 'minor', rv: 'dry', ec: [3, .4, 8000], up: [0, 0, 3],   // seven-eight on a broken machine: it plays a wrong note, stops, and corrects it. Only here: square waves and chip noise
+  form: ['AB', 'AB', 'XA'], ch: { A: '0 0 5 5 3 3 4 4', B: '5 6 0 0 5 6 4 4', X: '0 5 2 6' }, hs: 'sq', ho: 1, hd: 'nk', end: 'sq', th: 'tri', ps: [
+  { b: 'ld', i: 'pls', o: 1, wet: .05, len: .7, A: '0e 2e 4e 3#e 4q. | 0e 2e 4e 4e 7q. | 5e 7e 9e 8be 9q. | 5e 7e 9e 9e 12q. | 3e 5e 7e 6#e 7q. | 3e 5e 7e 7e 10q. | 4e 6e 8e 7#e 8q. | 11e 8e 6e 4e 1q.', B: '9q 7q 5q. | 10q 8q 6q. | 9e 8e 7e 4e 2q. | 4h rq. | 9q 12q 9q. | 10q 13q 10q. | 11e 10e 8e 6e 4q. | 8h rq.', X: '7e 7e 9e 7e 11q. | 12e 12e 9e 7e 12q. | 11e 11e 13e 11e 9q. | 13e 13e 10e 8e 6q.' }, { b: 'bs', i: 'tri', o: -1, p: 'x.x.x.x.xxo.f.', len: 1.2, v: 1.1 }, { b: 'ar', i: 'sq', o: 1, at: 1, p: '01201201201232', len: .7, wet: 0, ec: 0 }, { b: 'ar', i: 'pls', o: 2, at: 3, p: '35343534353435', len: .6, wet: 0, ec: 0, pan: -.5 }, { b: 'ct', i: 'sq', o: 1, at: 4, tp: 2, like: 'ld', len: .7, wet: 0, v: 1.5 },
+  { b: 'dr', wet: 0, kit: { nk: 'x...x...x.....', ns: '..........x...' } }, { b: 'dr', at: 1, wet: 0, kit: { glit: '......x......x', bh: 'x.x.x.x.x.x.x.' } }, { b: 'dr', at: 2, wet: 0, kit: { ns: '..x...x...x.xx', nk: '......x.....x.' } }, { b: 'dr', at: 4, wet: 0, kit: { ns: 'x.xxx.xxx.xxxx', glit: 'xx....xx......', nk: 'x.x.x.x.x.x.x.' } }] },
 // ------------------------------------------------------------ BOSSES, floor 3
-frost_sisters: { n: 'No, She Goes First', bpm: [150, 160, 172], m: 12, root: 45, sc: 'minor', rv: 'vast',   // a strict canon: one sister sings, the other follows four bars behind
-  ch: { A: '0 5 3 4 0 5 3 4', B: '2 6 5 4 2 6 5 4', X: '0 5 2 6' }, can: 4,
-  A: '7q 4e 2q 4e | 5q. 7q. | 7q 5e 3q 5e | 4q. 8q. | 9q 7e 4q 7e | 9q 7e 5q. | 10q 7e 5q 3e | 6q 4e 1q.', B: '6q. 9q 8e | 8q 6e 3q. | 7q 9e 12q 9e | 8q. 4q. | 11q. 9q 6e | 10q 8e 6q. | 5q 7e 9q 7e | 8h.', X: '7e 9e 11e 14q 11e | 12e 9e 12e 14q 12e | 11e 13e 16e 13q 11e | 13e 10e 8e 10q 8e',
-  ld: ['viol', 1, .66], ld2: ['flute', 1, .8], lx: ['choir', 1, 1], ct: ['flute', 1, .6], pan: { ld: -.45, ct: .45 }, bs: ['sub', -1, 'x.....5.....', .9, 5], bx: ['low', -1, 'x.x.x.x.x.x.', .85, 2], ar: ['celes', 1, '0.1.2.3.2.1.', .5], ax: ['celes', 2, '012321012321', .6], pd: ['glass', .22],
-  d1: { tamb: 'x..x..x..x..', kick: 'x.....x.....', cast: '....x.....x.' }, d2: { snare: '......x.....', shak: 'xxxxxxxxxxxx' }, d3: { taiko: 'x.....x..x..', ride: 'x..x..x..x..' }, dx: { taiko: 'x..x..x..x..', crash: 'x...........', tamb: 'xxxxxxxxxxxx' }, fl: ['tamb', 'tom', 'toml'], hs: 'choir', ho: 0, hd: 'tamb' },
-frost_halloran: { n: 'Leave That One Lit', bpm: [92, 99, 108], root: 38, sc: 'minor', rv: 'vast', ec: .4,   // boots in snow, one small light
-  ch: { A: '0 0 5 5 3 3 4 4', B: '2 6 0 5 2 6 4 4', X: '0 5 2 6' },
-  A: '0q. 2e 4h | 3q 2q 1q 0q | 5q. 7e 9h | 8q 7q 5h | 7q. 5e 3h | 5q 7q 10h | 8q. 9e 8q 6q | 4h. rq', B: '9q. 11e 9h | 8q 6q 8h | 7q. 9e 11h | 9q 7q 5h | 9q. 11e 13h | 13q 10q 8h | 8q 6q 4q 6q | 8h. rq', X: '7q. 9e 11h | 12q. 11e 9q 7q | 11q. 13e 16h | 15q 13q 10q 8q',
-  ld: ['horn', 1, .95], ld2: ['mchoir', 2, .7], lx: ['brass', 2, .6], ct: ['low', 1, .5], bs: ['low', 0, 'x.......x.....7.', .85, 7], bx: ['ebass', 0, 'x..x..x.x..x..x.', .8, 3], ar: ['box', 2, '....0...2...1...', .55], ax: ['box', 3, '0.2.1.3.2.1.2.3.', .5], pd: ['mchoir', .26],
-  d1: { stomp: 'x.......x.......', taiko: '......o.x.......', chain: '....x.......x...', snare: '........x.......' }, d2: { toml: 'x..x..x...x..x..', msnr: '........x..xx.xx' }, d3: { taiko: 'x..x..x.x..x..x.', timp: 'x.......x.......' }, dx: { taiko: 'x..xx..xx..xx.xx', crash: 'x.......x.......', stomp: 'x...x...x...x...' }, fl: ['msnr', 'toml', 'taiko'], hs: 'brass', ho: 1, hd: 'taiko' },
-forge_smith: { n: 'Somebody Owes Me', bpm: [140, 148, 160], root: 40, sc: 'phrygian', rv: 'hall', g: .7,   // heavy metal, literally
-  ch: { A: '0 0 0 1 0 0 6 1', B: '5 5 3 3 1 1 0 0', X: '0 5 6 1' },
-  A: '0e 0s 0s 1e 0e 3e 0e 1q | 0e 0s 0s 4e 0e 3e 1e 0q | 0e 0s 0s 1e 0e 3e 0e 5q | 5e 4e 3e 1e 3q 1q | 7q. 8e 7q 4q | 7q 10q 8q 7q | 6e 8e 10e 8e 6e 5e 3e 1e | 1q 3q 5q rq', B: '9h. 7q | 5q 7q 9h | 10h. 9q | 7h. rq | 8h. 7q | 5q 3q 1h | 4q 7q 9q 8q | 7h. rq', X: '7q. 8e 11h | 12q. 11e 9h | 13q. 12e 10h | 12q 10q 8q 5q',
-  ld: ['dist', 1, .5], ld2: ['brass', 1, .6], lx: ['brass', 1, .72], ct: ['dist', 0, .3], bs: ['ebass', 0, 'x.xxx.x.x.xxx.x.', .75, 2], bx: ['dist', 0, 'x.xxx.xxx.xxx.xx', .5, 2], ar: ['dist', 0, '0.000.0.0.000.0.', .22, 0, .9], pd: ['low', .25],
-  d1: { anvil: 'x...x...x...x...', kick: 'x.xx..x.x.xx..x.', snare: '....x.......x...' }, d2: { taiko: 'x.....x.x.....x.', hat: 'x.x.x.x.x.x.x.x.', clank: '..............x.' }, d3: { kick: 'xxxxxxxxxxxxxxxx', crash: 'x.......x.......' }, dx: { taiko: 'x..x..x.x..x..x.', anvil: 'x...x...x...x...', kick: 'xxxxxxxxxxxxxxxx', crash: 'x.......x.......', snare: '....x.......x..x' }, fl: ['snare', 'toml', 'anvil'], hs: 'dist', ho: 0, hd: 'anvil' },
-forge_hound: { n: 'Good Boy', bpm: [168, 178, 190], root: 43, sc: 'mixo', rv: 'room',   // he hears a whistle. He has always heard a whistle
-  ch: { A: '0 0 3 0 0 0 4 4', B: '6 3 0 0 6 3 4 4', X: '0 6 3 4' },
-  A: '4e 5e 7q 7e 5e 4e 2e | 4q 7q 4h | 5e 7e 10q 10e 8e 7e 5e | 7q. 4e 2h | 4e 5e 7q 7e 9e 7e 5e | 4e 2e 1e 2e 0h | 6e 8e 11e 8e 6e 4e 3e 1e | 4q 8q 4q rq', B: '8q 10q 13q 10q | 12h 10h | 9e 8e 7e 8e 9q 11q | 9h. rq | 8q 10q 13q 15q | 14h 12h | 11e 10e 8e 6e 8q 10q | 11h. rq', X: '14q 11e 9e 11q 9q | 13q 10e 8e 10q 8q | 12q 10e 7e 10q 12q | 13e 11e 8e 11e 13q 15q',
-  ld: ['whist', 1, .9], ld2: ['viol', 1, .62], lx: ['whist', 1, 1], ct: ['banjo', 1, .5], bs: ['ubass', -1, 'x...5...x...5.7.', 1.1, 3], bx: ['ebass', -1, 'x.x.5.5.x.x.7.7.', .8, 2], ar: ['banjo', 1, '0.1.2.1.0.2.1.2.', .5], pd: null,
-  d1: { kick: 'x...x...x...x...', snare: '..x...x...x...xo', clap: '....x.......x...' }, d2: { tamb: 'x.x.x.x.x.x.x.x.', cow: 'x..x..x...x.....', stomp: 'x.......x.......' }, d3: { snare: '..xo..xo..xo..xx', toml: 'x.....x.x.....x.' }, dx: { kick: 'x...x...x...x...', snare: '..x...x...x...xx', crash: 'x.......x.......', stomp: 'x...x...x...x...' }, fl: ['snare', 'tom', 'toml'], hs: 'brass', ho: 0, hd: 'taiko' },
-sands_sphinx: { n: 'One Question Left', bpm: [118, 126, 136], root: 47, sc: 'hijaz', rv: 'cave', ec: .25,   // the tune asks, and stops, and nobody knows
-  ch: { A: '0 0 1 1 6 6 1 0', B: '3 3 0 0 1 1 6 6', X: '0 1 3 1' },
-  A: '0e 1e 2e 4e 5e 4e 2q | 4e 5e 7e 5e 4q rq | 5e 3e 1e 3e 5e 7e 8q | 7e 5e 3e 1e 3q rq | 6e 8e 10e 8e 6q 3q | 1e 3e 6e 8e 10q rq | 8e 7e 5e 4e 3e 1e 3q | 2q 4q 7q rq', B: '7q. 5e 7q 10q | 10q. 8e 7h | 9q. 7e 9q 11q | 11h. rq | 12q. 10e 8q 5q | 8h 10h | 10e 8e 6e 8e 10e 11e 13q | 13h. rq', X: '7e 8e 9e 11e 14q 11q | 12e 10e 8e 10e 12q 15q | 14e 12e 10e 12e 14q 17q | 15e 14e 12e 10e 8q 5q',
-  ld: ['oud', 1, .95], ld2: ['reed', 1, .7], lx: ['choir', 1, 1], ct: ['mchoir', 0, .5], bs: ['ubass', -1, 'x..x..x.5...x...', 1, 3], bx: ['low', -1, 'x..x..x.x..x..x.', .9, 3], ar: ['oud', 0, '0.0010020.001002', .42], ax: ['oud', 1, '0121012101210121', .5], pd: ['mchoir', .24, [0, 4]],
-  d1: { dum: 'X..x..x.X.......', tek: '..x..x.x..x.xx.x', tamb: '....x.......x...' }, d2: { taiko: 'x.....x.x.......', clap: '....x.......x...', shak: 'xxxxxxxxxxxxxxxx' }, d3: { toml: 'x..x..x.x..x..x.', cast: '..xx..xx..xx..xx' }, dx: { taiko: 'x..x..x.x..x..xx', crash: 'x.......x.......', dum: 'x.x.x.x.x.x.x.x.' }, fl: ['tek', 'dum', 'taiko'], hs: 'mchoir', ho: 0, hd: 'gong' },
-sands_ibbet: { n: 'Hold It', bpm: [122, 131, 142], root: 45, sc: 'harmonic', rv: 'dry', ec: .3, sw: .1,   // reads the same backwards. Sooner or later it does
-  ch: { A: '0 3 4 0 0 4 3 0', B: '5 0 3 4 4 3 0 5', X: '0 3 3 0' },
-  A: '0e 2e 4e 2e 7q 4q | 3e 5e 7e 5e 10q 7q | 6e 8e 11e 8e 6q 4q | 7q 4q 2q rq | rq 2q 4q 7q | 4q 6q 8e 11e 8e 6e | 7q 10q 5e 7e 5e 3e | 4q 7q 2e 4e 2e 0e', B: '9q. 7e 5h | 7q. 4e 2h | 5q. 7e 10h | 8h. rq | rq 8h. | 10h 7e 5q. | 2h 4e 7q. | 5h 7e 9q.', X: '7e 9e 11e 9e 14q 11q | 10e 12e 14e 12e 17q 14q | 14q 17q 12e 14e 12e 10e | 11q 14q 9e 11e 9e 7e',
-  ld: ['harpsi', 1, .9], ld2: ['clar', 1, .75], lx: ['harpsi', 2, 1], ct: ['ther', 1, .4], bs: ['ubass', -1, 'x...5...x...5...', 1, 3], bx: ['low', -1, 'x.x.5.5.5.5.x.x.', .85, 2], ar: ['pizz', 1, '..0...1...2...1.', .5], ax: ['marimba', 1, '0123210001232100', .6], pd: ['glass', .2],
-  d1: { clik: 'x.......x.......', dum: 'x.....x.........', tek: '....x.......x.x.', tock: '..x...x...x...x.' }, d2: { kick: 'x...x...x...x...', shak: 'x.xxx.xxx.xxx.xx', cast: '....x.......x...' }, d3: { snare: '....x.......x..o', toml: 'x..x..x...x..x..' }, dx: { swell: '........x.......', kick: 'x...x...x...x...', clik: 'x.x.x.x.x.x.x.x.', snare: '....x.......x...', crash: 'x...............' }, fl: ['clik', 'tek', 'dum'], hs: 'harpsi', ho: 1, hd: 'clik' },
+frost_sisters: { n: 'Neither Lets Go', bpm: [116, 126, 138], m: 12, root: 45, sc: 'minor', rv: 'vast', up: [0, 0, 2],   // two sopranos, left and right, one always four bars behind the other. Nobody else gets a duet
+  form: ['A', 'A', 'XA'], ch: { A: '0 5 3 4 0 5 3 4', X: '0 5 3 4 0 5 3 4' }, hs: 'sop', ho: 1, hd: 'cast', end: 'sop', th: 'low', ps: [
+  { b: 'ld', i: 'sop', o: 1, pan: -.75, len: 1, gl: .05, wet: .6, A: '7h 4q | 5h 7q | 5q 4q 3q | 4h 1q | 9h 7q | 9q 10q 9q | 7h 5q | 6q 4q 1q', X: '11q. 9e 7q | 12h 9q | 10q 12q 14q | 11h 8q | 14q. 11e 9q | 12q 9q 5q | 7q 10q 12q | 13h.' }, { b: 'ld', i: 'sop', o: 1, pan: .75, len: 1, gl: .05, wet: .6, like: 'ld', dl: 48 }, { b: 'pd', i: 'glass', o: 1, p: H(12), k: [0, 4] }, { b: 'ar', i: 'celes', o: 2, at: 1, p: '0.1.2.3.2.1.' }, { b: 'ar', i: 'spic', o: 1, at: 2, p: '000011112222', len: .8, ec: 0, pan: -.5 }, { b: 'ar', i: 'spic', o: 1, at: 3, p: '222233334444', len: .8, ec: 0, pan: .5 }, { b: 'bs', i: 'low', o: -1, at: 2, p: 'x.....x...x.', len: 2.5 }, { b: 'bs', i: 'low', o: -1, at: [0, 1], p: H(12), v: .7 },
+  { b: 'dr', kit: { cast: 'x...x...x...', tin: '..o...o..o..' } }, { b: 'dr', at: 2, kit: { gran: 'x...........', tin: 'xoxoxoxoxoxo' } }, { b: 'dr', at: 4, kit: { timp: 'x.....x.x...', gran: '......x...x.', cast: 'xxxxxxxxxxxx' } }] },
+frost_halloran: { n: 'The Lamplighter’s Cortège', bpm: [72, 78, 86], root: 45, sc: 'mixo', rv: 'vast', up: [0, 0, 0], free: 1,   // a lament on the great pipes, following a coffin through snow. Only here: the pipes
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0', B: '0', X: '0' }, hs: 'pipes', ho: 1, hd: 'rope', end: 'pipes', th: 'low', ps: [
+  { b: 'ld', i: 'pipes', o: 1, len: 1, gr: 3, wet: .5, A: '0q. 1e 2q 4q | 3q. 2e 1h | 0q. 1e 2q 4q | 6h 4h | 7q. 6e 4q 2q | 3q 4q 6h | 4q. 2e 1q 0q | 0w', B: '7q. 8e 7q 6q | 4h 6h | 7q 4q 2q 1q | 0w', X: '7e 8e 7e 6e 4q 7q | 6e 7e 6e 4e 2h | 4e 6e 7e 8e 7q 4q | 6e 4e 2e 1e 0h' }, { b: 'pd', i: 'pipes', o: -1, p: H(16), ped: 1, k: [0, 7], v: 1.5, wet: .2 }, { b: 'ct', i: 'pipes', o: 1, at: 2, tp: -2, like: 'ld', len: 1, v: 1.5, pan: .5 }, { b: 'bs', i: 'low', o: -1, at: 1, p: 'x-------x-----f-' }, { b: 'pd', i: 'str', o: 1, at: 4, p: H(16), k: [0, 4], tr: [9, .7], ped: 1 },
+  { b: 'dr', kit: { crun: 'x...x...x...x...', gran: 'X.......x.......' } }, { b: 'dr', at: 1, kit: { rope: 'x.ooo.x.x.oooox.' } }, { b: 'dr', at: 2, kit: { rope: '...o...o.oo...oo', gran: '......x.......x.' } }, { b: 'dr', at: 3, kit: { odaik: 'X...........x...' } }, { b: 'dr', at: 4, kit: { rope: 'xoxxxoxxxoxxxxxx', odaik: 'x.....x.x.....x.' } }] },
+forge_smith: { n: 'Debt in Iron', bpm: [144, 152, 166], root: 40, sc: 'phrygian', rv: 'room', ec: [3, .2, 3000], up: [0, 0, 0],   // thrash metal at an anvil. A riff, not a tune. Only here: distorted guitars, double kick
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 0 0 5', B: '0 0 0 3', X: '0 5 6 1' }, hs: 'power', ho: 0, hd: 'anvil', end: 'dist', th: 'power', fl: ['toml', 'toml'], ps: [
+  { b: 'ld', i: 'chug', o: 0, pan: -.6, wet: .05, ec: 0, A: '0e 0s 0s 0e 1e 0e 0s 0s 3e 1e | 0e 0s 0s 0e 1e 4q 3e 1e | 0e 0s 0s 0e 1e 0e 0s 0s 3e 1e | 5e 5e 4e 4e 3e 3e 1q' }, { b: 'ld', i: 'chug', o: 0, at: 1, pan: .6, wet: .05, ec: 0, like: 'ld' }, { b: 'ld', i: 'power', o: 0, wet: .1, ec: 0, B: '0h 1h | 0h 3q 1q | 0h 4h | 3h 1h' }, { b: 'ct', i: 'power', o: 0, in: 'AX', p: 'x-------........', pan: 0, wet: .1, v: 1.4, at: 2 }, { b: 'bs', i: 'ebass', o: -1, p: 'x.xxx.x.x.xxx.x.' },
+  { b: 'ld', i: 'dist', o: 1, gl: .05, X: '7s 8s 7s 5s 7s 8s 7s 5s 9q 8q | 9s 7s 5s 7s 9s 7s 5s 7s 12q 9q | 10s 8s 6s 8s 10s 8s 6s 8s 13q 10q | 12e 10e 8e 7e 5h' }, { b: 'ar', i: 'chug', o: 0, in: 'X', p: 'xxxxxxxxxxxxxxxx', len: .8, ec: 0, wet: .05, pan: 0, v: 1.2 },
+  { b: 'dr', kit: { kick: 'X.xx..x.X.xx..x.', snare: '....X.......X...', ride: 'x...x...x...x...' }, wet: .06 }, { b: 'dr', at: 1, kit: { anvil: 'x.......x.......' } }, { b: 'dr', at: 2, kit: { kick: '.x..xx.x.x..xx.x', hat: 'x.x.x.x.x.x.x.x.' } }, { b: 'dr', at: 4, kit: { kick: 'xxxxxxxxxxxxxxxx', snare: '..x...x...x...x.', crash: 'o.......o.......' } }] },
+forge_hound: { n: 'Crossroads Dog', bpm: [172, 182, 194], root: 43, sc: 'dorian', rv: 'room', ec: [2, .15, 3500], up: [0, 0, 2],   // minor-key hoedown, no drum kit: boots, a banjo, and it is gaining on you. Only here: banjo, and the howl
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 0 0 6 0 3 3 0', B: '3 3 0 0 6 6 0 0', X: '0 6 3 4' }, hs: 'viol', ho: 1, hd: 'stomp', end: 'banjo', th: 'ubass', ps: [
+  { b: 'ar', i: 'banjo', o: 1, p: '0231023102310213', v: 1.3, ec: 0, wet: .1, pan: .35 }, { b: 'ld', i: 'viol', o: 1, bd: -1, wet: .15, A: '0e 2e 3e 4e 3e 2e 0q | 0e 2e 3e 4e 6q 4q | 7e 6e 4e 3e 4e 3e 2e 0e | -1q 1q 0h | 7e 7e 6e 4e 6q 4q | 3e 4e 3e 2e 0q 2q | 3e 2e 0e -1e 0e 2e 3e 4e | 0h. rq', B: '10h 9e 7e 5q | 7h. rq | 9h 7e 6e 4q | 4h. rq | 8h 6e 4e 3q | 6h. 4q | 7e 6e 4e 3e 2e 3e 4e 2e | 0h. rq', X: '7e 9e 11e 9e 7e 9e 11q | 10e 8e 6e 8e 13q 10q | 12e 10e 7e 10e 14q 12q | 11e 8e 6e 4e 8e 6e 4e 1e' },
+  { b: 'bs', i: 'ubass', o: -1, p: 'x---f---x---f-b-' }, { b: 'ct', i: 'ther', o: 1, at: 1, gl: .7, len: 1, wet: .9, v: 1.4, A: 'rw | rw | rw | rw | rw | rw | rq 4q 7h | 6h 4h' }, { b: 'ct', i: 'viol', o: 0, at: 3, k: [0, 4], p: 'x.x.x.x.x.x.x.x.', len: .9, pan: -.5 }, { b: 'ar', i: 'banjo', o: 2, at: 4, p: '0123012301230123', ec: 0, pan: -.4 },
+  { b: 'dr', kit: { stomp: 'x...x...x...x...', palm: '..o...o...o...o.' } }, { b: 'dr', at: 2, kit: { clap: '....x.......x...', palm: '...x...x...x...x' } }, { b: 'dr', at: 3, kit: { shak: 'xoxxxoxxxoxxxoxx' } }, { b: 'dr', at: 4, kit: { stomp: '..x..xx...x..xx.', gran: 'x.......x.......', hey: Z(56) + 'x...x...' } }] },
+sands_sphinx: { n: 'What Walks at Evening', bpm: [92, 100, 110], m: 14, bt: 2, root: 45, sc: 'todi', rv: 'cave', ec: [7, .35, 2500], up: [0, 0, 0], free: 1,   // a raga in seven that ends every line on a question. Only here: sitar, tabla
+  form: ['A', 'AB', 'XA'], ch: { A: '0', B: '0', X: '0' }, hs: 'sitar', ho: 1, hd: 'ge', end: 'sitar', th: 'sitar', ps: [
+  { b: 'ld', i: 'sitar', o: 1, gl: .09, bd: 0, A: '0e 1e 2e 3e 4q. | 5e 4e 3e 2e 3q. | 2e 3e 2e 1e 2e 1e 0e | 1h. re | 4e 5e 6e 7e 8q. | 7e 6e 5e 4e 5q. | 4e 5e 4e 3e 2e 3e 1e | 1h. re', B: '7q 8q 7q. | 5e 6e 7e 5e 4q. | 3q 4q 5q. | 1h. re', X: '7s 8s 7s 6s 5e 4e 7q. | 8s 9s 8s 7s 6e 5e 8q. | 9s 8s 7s 8s 9s 8s 7s 6s 5q. | 4s 5s 4s 3s 2s 3s 2s 1s 1q.' }, { b: 'ar', i: 'sitar', o: 0, p: 'f.....o...o.x.', ped: 1, ec: 0, wet: .4, v: .9 }, { b: 'pd', i: 'drone', o: 0, p: H(14), k: [0, 4], ped: 1, v: 2.4 }, { b: 'ct', i: 'sitar', o: 0, at: 2, like: 'ld', v: 1.6, pan: -.6 }, { b: 'ar', i: 'sitar', o: 2, at: 4, l: '0s 1s 0s 4s 0s 3s 0s 1s', ec: 0, pan: .6 },
+  { b: 'dr', kit: { tun: 'x.....x.......', na: '..x.....x.x.x.', ge: 'o.............' } }, { b: 'dr', at: 1, kit: { ge: 'x.....x...x...', na: '...o.o...o.o.o' } }, { b: 'dr', at: 2, kit: { na: 'x.xx.xx.xx.xxx', tun: '...x...x..x...' } }, { b: 'dr', at: 4, kit: { na: 'xxxxxxxxxxxxxx', ge: 'x..x..x.x.x.x.', gran: 'x.....x...x...' } }] },
+sands_ibbet: { n: 'Embalmed Backwards', bpm: [116, 126, 138], root: 45, sc: 'pelog', rv: 'hall', ec: [2, .2, 4000], up: [0, 0, 0], free: 1,   // burial jars and bronze, interlocked; the tune reads the same in reverse, and is played in reverse. Only here: bronze bars, jars, notes that end before they start
+  form: ['A', 'AB', 'XA'], ch: { A: '0 0 0 0', B: '3 1 1 3', X: '0 2 2 0' }, hs: 'gam', ho: 1, hd: 'jar', end: 'gam', th: 'gam', ps: [
+  { b: 'ld', i: 'regam', o: 1, len: 1, wet: .5, v: 1.2, A: '0h 2h | 4h 3h | 3h 4h | 2h 0h', B: '5q 7q 6h | 4h 3h | 3h 4h | 6h 7q 5q', X: '5q 7q 9q 8q | 7h 5h | 5h 7h | 8q 9q 7q 5q' }, { b: 'ar', i: 'gam', o: 2, at: 0, p: '0.2.1.0.2.1.0.2.', pan: -.6, ec: 0, v: .8 }, { b: 'ar', i: 'gam', o: 2, at: 1, p: '.1.3.2.1.3.2.1.3', pan: .6, ec: 0, v: .8 }, { b: 'bs', i: 'gam', o: -1, p: 'x-------f-------', wet: .2 }, { b: 'ct', i: 'gam', o: 1, at: 2, len: 1, like: 'ld', v: 1.7, pan: .2 }, { b: 'ar', i: 'gam', o: 3, at: 4, p: '0213021302130213', pan: 0, ec: 0 },
+  { b: 'dr', kit: { jar: 'x..x..x.....x...', gong: 'x' + Z(63) } }, { b: 'dr', at: 1, kit: { jarh: '....x...x.x...x.' } }, { b: 'dr', at: 2, kit: { jar: '....x.....x...x.', jarh: 'x.x...x....x...x', swell: Z(36) + 'o' + Z(27) } }, { b: 'dr', at: 4, kit: { gran: 'X.....x.x.....x.', jarh: '.x.x.x.x.x.x.x.x', gong: Z(32) + 'x' + Z(31) } }] },
 // ------------------------------------------------------------ BOSSES, floor 4
-void_astronomer: { n: 'One Thousand and Eleven', bpm: [144, 152, 164], root: 50, sc: 'lydian', rv: 'vast', ec: .4,   // counting, faster
-  ch: { A: '0 0 1 1 5 5 1 4', B: '2 5 1 4 2 5 1 1', X: '0 1 5 1' },
-  A: '4q. 7e 8q 7q | 6h 4h | 5q. 8e 10q 8q | 7h 5h | 9q. 7e 5q 7q | 12h 9h | 10q 8q 7q 5q | 6q 8q 11q rq', B: '11q. 9e 6h | 9q. 7e 5h | 8q. 10e 12h | 11h. rq | 13q. 11e 9h | 12q. 9e 7h | 8e 10e 12e 14e 15q 12q | 15h. rq', X: '14h. 11q | 15h. 12q | 16h 14q 12q | 15h 12h',
-  ld: ['syn', 1, .85], ld2: ['ther', 1, .7], lx: ['choir', 1, 1.15], ct: ['choir', 0, .5], bs: ['syn', -1, 'x..x..x.x..x..5.', .95, 3], bx: ['organ', -1, 'x.......x.......', .9, 8], ar: ['box', 2, '0123012301240123', .42], ax: ['syn', 1, '0123432101234321', .5], pd: ['choir', .28, [0, 2, 4, 6]],
-  d1: { kick: 'x..x..x.x..x..x.', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', tick: 'x...x...x...x...' }, d2: { ride: 'x...x...x...x...', tom: '..x..x....x..x..' }, d3: { glit: '.x..x.x..x..x.x.', taiko: 'x.......x..x....' }, dx: { taiko: 'x.....x.x.....x.', crash: 'x.......x.......', timp: 'x.......x.......', ride: 'x.x.x.x.x.x.x.x.' }, fl: ['snare', 'tom', 'toml'], hs: 'choir', ho: 0, hd: 'gong' },
-void_parallax: { n: 'Good Night, Good Night', bpm: [140, 148, 160], root: 47, sc: 'dorian', rv: 'vast', ec: .5,   // two towers, left and right. The high notes are B-A-C-K B-Y in Morse
-  ch: { A: '0 6 3 3 0 6 4 4', B: '2 6 0 3 2 6 4 4', X: '0 2 6 3' }, can: 1, pan: { ld: -.75, ct: .75, ar: 0 },
-  A: '7q. 8e 7q 4q | 6h. rq | 5q. 7e 10q 7q | 5h. rq | 9q. 8e 7q 4q | 8h. rq | 8q. 6e 4q 6q | 8h. rq', B: '9h 11q 9q | 8h 6h | 7h 9q 7q | 5h. rq | 9h 11q 13q | 13h 10h | 11q 8q 6q 8q | 8h. rq', X: '7q 9q 11q 14q | 13q 11q 9q 11q | 13q 10q 8q 13q | 12q 14q 10q 12q',
-  ld: ['syn', 1, .9], ld2: ['glass', 1, 1], lx: ['saw', 1, .6], ct: ['syn', 1, .6], bs: ['syn', -1, 'x.x.x.x.x.x.x.5.', .85, 2], bx: ['ebass', -1, 'x.xxx.xxx.xxx.xx', .75, 2], ar: ['pls', 3, '4...4.4.4.....4.4.......4...4.4...............4...4.4...4.......4...4.4.4.....4...4.4...4.......', .4, 1, 1.2], pd: ['choir', .24],
-  d1: { kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', glit: '.......x......x.' }, d2: { clap: '....x.......x...', tom: 'x..x..x..x..x...', ride: 'x.x.x.x.x.x.x.x.' }, d3: { kick: '..x....x..x....x', taiko: 'x.......x.......' }, dx: { kick: 'x...x...x...x...', snare: '....x..x....x.xx', crash: 'x.......x.......', tom: 'x..x..x..x..x.x.' }, fl: ['snare', 'glit', 'tom'], hs: 'saw', ho: 0, hd: 'taiko' },
-crimson_saint: { n: 'Let It Go Out, Child', bpm: [117.073, 126.316, 137.143], root: 45, sc: 'harmonic', rv: 'nave', up: [0, 0, 0],   // one bar = one turn of the rose window
-  ch: { A: '0 0 4 4 0 3 4 0', B: '5 5 0 0 3 3 4 4', X: '0 5 3 4' },
-  A: '7s 6s 7s re. 4s 2s 0s 2s 4s 7s 4s 2s 4s 0s | 7q 9q 7h | 8s 7s 8s re. 6s 4s 3s 4s 6s 8s 6s 4s 6s 1s | 8q 6q 4h | 7s 9s 7s 4s 9s 7s 4s 2s 7s 4s 2s 0s 4s 2s 0s 2s | 3s 5s 7s 5s 10s 7s 5s 7s 12s 10s 7s 5s 10s 7s 5s 3s | 4s 6s 8s 6s 11s 8s 6s 8s 13s 11s 8s 6s 11s 8s 6s 4s | 7h. rq', B: '9h. 7q | 9q 8q 7q 5q | 7h. 4q | 7h. rq | 10h. 12q | 10q 9q 7q 5q | 8h 11h | 10q 8q 6h', X: '7h 11h | 12h 9h | 10h 14h | 13h 11q 8q',
-  ld: ['organ', 1, 1.15], ld2: ['choir', 1, .95], lx: ['choir', 1, 1.2], ct: ['mchoir', 0, .5], bs: ['organ', -1, 'x...x...x...5...', .8, 4], bx: ['organ', -1, 'x.......5.......', 1, 8], ar: ['harpsi', 1, '0.1.2.1.0.1.2.3.', .34], ax: ['organ', 1, '0121012101210123', .42], pd: ['mchoir', .3],
-  d1: { timp: 'x.......x.....x.', kick: 'x.......x.......', msnr: '....x.......x...' }, d2: { taiko: 'x.....x...x.....', tamb: '....x.......x...', bell: 0 }, d3: { msnr: 'x.xxx.x.x.xxx.xx', toml: 'x..x..x...x..x..' }, dx: { taiko: 'x.......x...x.xx', timp: 'x...............', crash: 'x...............', msnr: '....x..xx...x.xx' }, fl: ['msnr', 'timp', 'taiko'], hs: 'organ', ho: 0, hd: 'gong' },
-crimson_confessor: { n: 'Through One Small Window', bpm: [160, 170, 182], m: 12, root: 42, sc: 'minor', rv: 'nave',   // the Dies Irae, at a gallop, on furniture
-  ch: { A: '0 4 0 0 5 6 4 0', B: '5 5 2 2 3 3 4 4', X: '0 5 6 4' },
-  A: '9q. 8q. | 9q. 7q. | 8q. 6q. | 7q. 7q. | 9q. 9q 11e | 10q 9e 8q. | 6q. 8q. | 7h.', B: '12q 11e 9q. | 7q 9e 12q. | 11q 10e 9q. | 6h. | 10q 9e 7q. | 5q 7e 10q. | 8q 9e 8q 6e | 4h.', X: '14q. 13q. | 14q. 12q. | 13q. 10q. | 11q 13e 15q.',
-  ld: ['mchoir', 1, 1], ld2: ['bell', 1, .7], lx: ['mchoir', 1, 1.1], ct: ['low', 1, .5], bs: ['low', 0, 'x..xx.x..xx.', .85, 2], bx: ['ebass', 0, 'x.xx.xx.xx.x', .8, 2], ar: ['harpsi', 1, '0..12.0..21.', .42], pd: ['mchoir', .24],
-  d1: { stomp: 'x..xx.x..xx.', timp: 'x...........', chain: '......x.....' }, d2: { msnr: '......x..ooo', wood: 'x..xx.x..xx.' }, d3: { taiko: 'x.....x.....', toml: '...xx....xx.' }, dx: { taiko: 'x..xx.x..xx.', crash: 'x...........', msnr: 'xxxxxxxxxxxx' }, fl: ['wood', 'toml', 'taiko'], hs: 'mchoir', ho: 1, hd: 'stomp' },
-crystal_oneira: { n: 'You Are In It Too', bpm: [164, 172, 182], root: 45, sc: 'minor', rv: 'vast', ec: .35,   // drum and bass for a sleeping girl
-  ch: { A: '5 6 4 0 5 6 0 0', B: '3 6 2 5 3 4 0 0', X: '5 6 0 2' },
-  A: '9h 7h | 8q. 10e 8q 6q | 8h 6h | 7h. rq | 9h 12h | 13q. 12e 10q 8q | 11h. 9q | 7h. rq', B: '10q. 9e 7q 5q | 8h 10h | 9q. 8e 6q 4q | 7h. rq | 10q. 12e 14q 12q | 11h 13h | 14h. 11q | 9h. rq', X: '14q. 12e 9q 12q | 15q. 13e 10q 13q | 16q. 14e 11q 14q | 13q 11q 9q 6q',
-  ld: ['choir', 1, 1], ld2: ['pls', 1, .55], lx: ['choir', 1, 1.15], ct: ['glass', 1, .5], bs: ['sub', -1, 'x.....x...x.5...', 1.05, 4], bx: ['ebass', -1, 'x..x..x...x.5.7.', .85, 3], ar: ['box', 2, '3210321043213210', .42], ax: ['box', 2, '0123432101234321', .55], pd: ['choir', .22, [0, 2, 4, 6]],
-  d1: { kick: 'x.........x.....', snare: '....x..o.o..x..o', hat: 'x.x.x.x.x.x.x.x.' }, d2: { glit: '..x...x..x.....x', ride: 'x...x...x...x...', kick: '..x.............' }, d3: { snare: '..o...o.....o.x.', tom: 'x..x..x.........' }, dx: { kick: 'x.x.......x..x..', snare: '....x..o.x..x.xx', crash: 'x.......x.......', glit: 'x..x..x..x..x..x' }, fl: ['snare', 'glit', 'tom'], hs: 'glass', ho: 1, hd: 'cast' },
-crystal_adagio: { n: 'Would Somebody', bpm: [212, 226, 242], m: 12, root: 50, sc: 'major', rv: 'hall', wind: e => .95 + .1 * Math.max(0, Math.min(1, e.aux || 0)),   // it has the breakfast song in it. It runs down as she does
-  form: ['AAB', 'ABA'], ch: { A: '0 5 3 4 0 5 1 4', B: '3 0 4 5 3 1 4 4', X: '0 5 3 4' },
-  A: '7h 4q | 5h 2q | 3q 4q 5q | 4h. | 7h 4q | 5h 2q | 3q 2q 1q | rh.', B: '3h 5q | 4h 2q | 1q 2q 3q | 5h. | 10h 12q | 10q 8q 5q | 11q 8q 6q | 4h.', X: '7q 9q 11q | 12h 9q | 10q 12q 14q | 13h 11q',
-  ld: ['box', 1, .9], ld2: ['celes', 1, .85], lx: ['str', 1, .85], ct: ['flute', 0, .5], bs: ['pizz', -1, 'x...........', 1.1, 4], bx: ['tuba', -1, 'x...5...5...', .85, 3], ar: ['box', 1, '....1...2...', .5], ax: ['celes', 2, '0.1.2.3.2.1.', .5], pd: ['str', .16],
-  d1: { gear: 'x.x.x.x.x.x.', kick: 'x...........', tamb: '....o...o...' }, d2: { cast: '....x...x...', timp: 'x...........' }, d3: { snare: '....x...x...', msnr: 'x...o.o.o.o.' }, dx: { timp: 'x...........', crash: 'x...........', msnr: '....x...x.x.', tamb: '....x...x...' }, fl: ['tick', 'wood', 'woodl'], hs: 'celes', ho: 1, hd: 'timp' },
+void_astronomer: { n: 'The Last Star Counted', bpm: [124, 132, 142], root: 38, sc: 'minor', rv: 'vast', ec: [3, .5, 5000], up: [0, 3, 5],   // a sequencer that counts: one note, then two, then three.
+  form: ['A', 'AB', 'XA'], ch: { A: '0 0 0 0 5 5 3 3', B: '5 6 0 0', X: '0 5 3 6' }, hs: 'saw', ho: 1, hd: 'gong', end: 'celes', th: 'syn', ps: [
+  { b: 'ld', i: 'syn', o: 2, len: .8, ec: .35, A: '0e re rq rh | 0e 4e rq rh | 0e 4e 7e re rh | 0e 4e 7e 9e rh | 5e 7e 9e 12e 11e re rq | 5e 7e 9e 12e 11e 9e rq | 3e 5e 7e 10e 12e 10e 9e re | 3e 5e 7e 10e 12e 14e 13e 12e', B: '12e 9e 7e 5e 12e 9e 7e 5e | 13e 10e 8e 6e 13e 10e 8e 6e | 14e 11e 9e 7e 14e 11e 9e 7e | 14e 11e 9e 7e 4e 7e 9e 11e' }, { b: 'bs', i: 'syn', o: 0, p: 'xxxxxxxxxxxxxxxx', ac: '9464', len: .9, f: ['lowpass', 1500, 5, .07, 1100], v: .8 }, { b: 'pd', i: 'saw', o: 1, p: H(16), k: [0, 2, 4], f: ['lowpass', 700, 1, .05, 350], v: 1.1 },
+  { b: 'ld', i: 'saw', o: 1, wet: .5, X: '7h. 6q | 9h. 7q | 10h 9h | 8q 6q 4h' }, { b: 'ar', i: 'syn', o: 2, at: 2, p: '0123401234012340', len: .8, pan: -.5 }, { b: 'ar', i: 'syn', o: 2, at: 4, p: '4321043210432104', len: .8, pan: .5 }, { b: 'ct', i: 'celes', o: 3, at: 1, l: '0q rq. rs 4q rh. rs', wet: 1 },
+  { b: 'dr', kit: { tick: 'x...x...x...x...' } }, { b: 'dr', at: 1, kit: { kick: 'x...x...x...x...', hat: '..x...x...x...x.' } }, { b: 'dr', at: 2, kit: { clap: '....x.......x...', shak: 'xoxoxoxoxoxoxoxo' } }, { b: 'dr', at: 3, kit: { ohat: '..x...x...x...x.' } }, { b: 'dr', at: 4, kit: { kick: '..........x..x..', tom: '...x..x....x..x.', crash: 'o' + Z(63) } }] },
+void_parallax: { n: 'Two Halves of a Distance', bpm: [110, 118, 128], root: 42, sc: 'minor', rv: 'plate', ec: [6, .45, 3500], up: [0, 0, 2],   // night-drive synths, each half of the tune on its own side of your head. Morse in the high wires. Only here: gated drums
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 0 5 5 3 3 6 6', B: '5 6 0 0', X: '0 2 5 6' }, hs: 'saw', ho: 1, hd: 'gate', end: 'saw', th: 'syn', ps: [
+  { b: 'ld', i: 'saw', o: 1, pan: -.75, wet: .5, A: '7q. 6e 7q 4q | rw | 9q. 8e 7q 5q | rw | 7q. 5e 3q 5q | rw | 8q. 6e 8q 10q | rw', B: '12w | rw | 9w | rw', X: '7q 9q 11h | rw | 12q 9q 14h | rw' }, { b: 'ld', i: 'saw', o: 1, pan: .75, wet: .5, A: 'rw | 4q. 2e 0h | rw | 9q. 7e 5h | rw | 10q. 9e 7h | rw | 6q 8q 6h', B: 'rw | 13w | rw | 11h 9h', X: 'rw | 11q 9q 13h | rw | 10q 13q 15h' }, { b: 'bs', i: 'syn', o: 0, p: 'x.x.o.x.x.x.o.x.', len: 1.2, v: 1.1 }, { b: 'pd', i: 'saw', o: 0, p: H(16), k: [0, 4], f: ['lowpass', 600, .7] },
+  { b: 'ar', i: 'pls', o: 3, at: 1, l: '0s 0e 0s 0s re 0s re 0s 0e rh', len: .8, ec: .1, pan: 0, v: .8 }, { b: 'ar', i: 'pls', o: 1, at: 2, p: '0.2.3.2.', len: .9, pan: -.7 }, { b: 'ar', i: 'pls', o: 1, at: 3, p: '.2.3.4.3', len: .9, pan: .7 }, { b: 'ct', i: 'choir', o: 1, at: 4, p: H(16), k: [0, 2, 4], v: 1.4, pan: 0 },
+  { b: 'dr', kit: { kick: 'X.......x.x.....', gate: '....X.......X...' }, wet: .05 }, { b: 'dr', at: 1, kit: { hat: 'x.x.x.x.x.x.x.x.' } }, { b: 'dr', at: 2, kit: { tom: '..........x..x..', kick: '...x..x.........' } }, { b: 'dr', at: 4, kit: { gate: '.......x..x...xx', kick: '......x.......x.', toml: Z(26) + 'x.xx.x', hat: '.x.x.x.x.x.x.x.x' } }] },
+crimson_saint: { n: 'Let It Burn Down', bpm: [117.073, 126.316, 137.143], root: 38, sc: 'harmonic', rv: 'nave', ec: [4, .1, 2000],   // one bar = one turn of the rose window. A toccata: one organ, both hands, both feet. Only here: the great organ
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 0 4 4 0 3 4 0', B: '5 5 0 0 3 3 4 4', X: '0 5 3 4' }, hs: 'organ', ho: 1, hd: 'gong', end: 'organ', th: 'organ', ps: [
+  { b: 'ld', i: 'organ', o: 2, wet: .5, A: '7s 6s 7s re. 4s 2s 0s 2s 4s 7s 4s 2s 4s 0s | 7q 9q 7h | 8s 7s 8s re. 6s 4s 3s 4s 6s 8s 6s 4s 6s 1s | 8q 6q 4h | 7s 9s 7s 4s 9s 7s 4s 2s 7s 4s 2s 0s 4s 2s 0s 2s | 3s 5s 7s 5s 10s 7s 5s 7s 12s 10s 7s 5s 10s 7s 5s 3s | 4s 6s 8s 6s 11s 8s 6s 8s 13s 11s 8s 6s 11s 8s 6s 4s | 7h. rq', B: '9h. 7q | 9q 8q 7q 5q | 7h. 4q | 7h. rq | 10h. 12q | 10q 9q 7q 5q | 8h 11h | 10q 8q 6h', X: '7+9+11h 7+9+11h | 7+9+12h 9+12q 7+9q | 7+10+12h 10+12+14h | 8+11+13h 6+8+11h' }, { b: 'bs', i: 'organ', o: 0, p: H(16), v: .9, wet: .4 }, { b: 'ct', i: 'organ', o: 1, at: 1, k: [0, 2, 4], p: 'x-......x-......', v: 1.2, wet: .5 }, { b: 'ar', i: 'organ', o: 1, at: 2, p: '0121012101210121', len: .9, ec: 0, wet: .4, pan: .2 }, { b: 'bs', i: 'organ', o: -1, at: 3, p: 'x---f---o---f---', wet: .4 }, { b: 'ar', i: 'organ', o: 2, at: 4, p: '3432343234323432', len: .9, ec: 0, wet: .4, pan: -.2 },
+  { b: 'dr', at: 2, kit: { gran: 'X.......x.......' } }, { b: 'dr', at: 3, kit: { timp: 'x.....x.x...x.xx' } }, { b: 'dr', at: 5, kit: { gran: '....x.......x...', gong: 'o' + Z(63) } }] },
+crimson_confessor: { n: 'Dies Irae', bpm: [132, 142, 154], m: 20, root: 43, sc: 'minor', rv: 'nave', ec: [5, .15, 1500], up: [0, 0, 1],   // the old hymn of judgement on trombones, over five beats that march straight at you.
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 0 4 0 0 3 4 0', B: '5 5 2 2', X: '0 5 3 4' }, hs: 'trb', ho: 1, hd: 'gran', end: 'trb', th: 'trb', ps: [
+  { b: 'ld', i: 'trb', o: 1, v: 1.1, A: '2h 1h rq | 2h 0h rq | 1h -1h rq | 0w rq | 2h 2q 4h | 3h 2q 1h | -1h 1h rq | 0w rq', B: '5h 4h 5q | 7w rq | 6h 4h 2q | 4w rq', X: '9h 8h 9q | 9h 7h rq | 10h 9q 7h | 8h 6h 4q' }, { b: 'ct', i: 'trb', o: 0, at: 1, like: 'ld', v: 1.7, pan: .3 }, { b: 'ar', i: 'spic', o: 0, v: 1.2, p: 'xxx.x...x...x.x.x...', len: .7, ped: 1, ec: 0, pan: -.2 }, { b: 'ar', i: 'spic', o: 1, at: 2, p: 'xxx.f...x...f.f.x...', len: .7, ped: 1, ec: 0, pan: .3 }, { b: 'bs', i: 'low', o: -1, at: 1, p: 'x-------x---x-x-x---', ped: 1 }, { b: 'pd', i: 'brass', o: 0, at: 4, p: H(20), k: [0, 2, 4], v: 1.3 }, { b: 'ld', i: 'trb', o: 1, at: 5, tp: 2, like: 'ld', v: .7, pan: -.4 },
+  { b: 'dr', kit: { wood: 'xxx.x...x...x.x.x...', gran: 'x' + Z(39) } }, { b: 'dr', at: 2, kit: { rope: 'xxx.x...x...x.x.x...', gran: Z(20) + 'x...........x.......' } }, { b: 'dr', at: 3, kit: { toml: 'x.......x.......x...' } }, { b: 'dr', at: 4, kit: { gran: 'X...x...x...x.x.x...', rope: '...xx.xxx.xxxxxxx.xx', gong: 'o' + Z(39) } }] },
+crystal_oneira: { n: 'Lucid', bpm: [168, 174, 182], root: 41, sc: 'minor', rv: 'plate', ec: [3, .55, 4000], up: [0, 0, 3],   // drum and bass at the speed of an eye moving under its lid. Only here: the growling bass
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 0 0 0 5 5 3 3', B: '5 6 0 0', X: '0 0 5 6' }, hs: 'reese', ho: 1, hd: 'bn', end: 'sop', th: 'reese', ps: [
+  { b: 'ld', i: 'sop', o: 2, len: .5, ec: .6, wet: .6, A: 're. 4e. re rh | rh re. 6e. re | re. 4e. re rh | rh 7e 6e 4q | re. 5e. re rh | rh re. 7e. re | re. 5e. re rh | rh 3e 5e 7q', B: '9e re 7e re 5q rq | 8e re 6e re 4q rq | 7e re 4e re 2q rq | rh 4e 6e 7q', X: '11e re. 9e rs 7e re 9q | rh re. 11e. re | 12e re. 9e rs 7e re 12q | 13e re. 10e rs 8e re 6q' }, { b: 'bs', i: 'reese', o: -1, gl: .12, v: 1.2, f: ['lowpass', 700, 3, .35, 450], p: 'x---------x---f---x---------s---' }, { b: 'pd', i: 'glass', o: 1, p: H(16), k: [0, 2, 4, 6] }, { b: 'ar', i: 'syn', o: 1, at: 2, p: '0..3..2..4..3.2.', len: .7, ec: .5, f: ['bandpass', 1400, 1.5, .11, 900] }, { b: 'bs', i: 'reese', o: 0, at: 4, p: '......x...x..x..', len: 1.4, f: ['bandpass', 900, 2, 2.9, 500] },
+  { b: 'dr', wet: .04, kit: { bk: 'X.x.......x.....X.x.......xx....', bn: '....X..o.o..X..o....X..o.o....X.', bh: 'x.x.x.x.x.x.x.x.' } }, { b: 'dr', at: 1, wet: .04, kit: { bh: '.x.x.x.x.x.x.x.x' } }, { b: 'dr', at: 2, wet: .04, kit: { bn: '..o...o.....o.o.', ride: 'x...x...x...x...' } }, { b: 'dr', at: 4, wet: .04, kit: { bn: '......xo..x...xx', bk: '.....x..x......x', crash: 'o' + Z(63) } }] },
+crystal_adagio: { n: 'Wound Too Often', bpm: [176, 190, 206], m: 12, root: 50, sc: 'harmonic', rv: 'hall', wind: e => .8 + .26 * Math.max(0, Math.min(1, e.aux || 0)), up: [0, 0, 1],   // a music box lullaby in the wrong key. It runs down as she does. Only here: toy piano
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 5 3 4 0 5 1 4', B: '3 0 4 5 3 1 4 4', X: '0 5 3 4' }, hs: 'toy', ho: 1, hd: 'gear', end: 'box', th: 'grand', ps: [
+  { b: 'ld', i: 'box', o: 2, ec: 0, A: '7h 4q | 5h 2q | 3e 4e 5e 4e 3q | 4h. | 7h 4q | 5e 4e 5q 2q | 3q 2q 1q | rq 4e 5e 1q', B: '3h 5q | 4h 2q | 1q 2q 3q | 5h. | 10h 12q | 10q 8q 5q | 11q 8q 6q | 4h.', X: '7q 9q 11q | 12h 9q | 10q 12q 14q | 13h 11q' }, { b: 'ar', i: 'toy', o: 1, p: '0...1...2...', ec: 0, wet: .15, v: 1.5 }, { b: 'ld', i: 'toy', o: 2, at: 1, like: 'ld', dl: 1, wet: .1, ec: 0, v: .8, pan: .5 }, { b: 'bs', i: 'grand', o: -1, at: 1, p: 'x-----------', v: .9 }, { b: 'ar', i: 'toy', o: 2, at: 2, p: '0.1.2.3.2.1.', ec: 0, pan: -.5, wet: .1 }, { b: 'ct', i: 'grand', o: 0, at: 3, k: [0, 1], p: '....x...x...', v: 1.5, pan: 0 }, { b: 'pd', i: 'str', o: 2, at: 4, p: H(12), k: [0, 1], tr: [10, .8] }, { b: 'ar', i: 'box', o: 2, at: 4, p: '345676543454', ec: 0, pan: .3 },
+  { b: 'dr', kit: { gear: 'x.x.x.x.x.x.' } }, { b: 'dr', at: 2, kit: { gran: 'X...........', tock: '....x...x...' } }, { b: 'dr', at: 3, kit: { creak: 'x' + Z(47), clank: '....o...o...' } }, { b: 'dr', at: 4, kit: { gran: 'x...x...x...', gear: '.x.x.x.x.x.x' } }] },
+// ------------------------------------------------------------ BOSSES, floor 5
+abyss_leviathan: { n: 'Mother of the Drowned Mile', bpm: [84, 92, 102], m: 24, root: 36, sc: 'phrygian', rv: 'vast', ec: [8, .3, 1200], up: [0, 0, 1],   // two bars: a breath in, and the sea falling back down. Only here: the breath
+  form: ['A', 'AB', 'XA'], ch: { A: '0 0 1 1 0 0 3 1', B: '5 3 1 1', X: '0 1 3 1' }, hs: 'braam', ho: 0, hd: 'odaik', end: 'horn', th: 'braam', ps: [
+  { b: 'bs', i: 'braam', o: 0, p: 'x' + '-'.repeat(19) + Z(28), wet: .4, v: 1.2 }, { b: 'pd', i: 'drone', o: 0, p: H(24), ped: 1, k: [0, 4], f: ['lowpass', 900, 1, .11, 400], v: 1.8 }, { b: 'ld', i: 'hum', o: 1, gl: .5, len: 1, wet: .8, v: 1.1, A: 'rw rh | 4h. 3q 2h | 3w 1h | 5h. 3q 1h | 4w 2h | 7h. 6q 4h | 5w 3h | 1w rh', B: '7w 9h | 7h. 5q 3h | 5w 8h | 5h 3h 1h', X: '7h. 9q 11h | 12h. 10q 8h | 10h. 12q 14h | 12h 10h 8h' }, { b: 'ar', i: 'spic', o: 0, at: 1, p: 'x.f.o.f.o.f.x.f.o.f.o.f.', len: 1.6, ec: 0, ac: '3456789876543456' }, { b: 'ld', i: 'horn', o: 0, at: 2, like: 'ld', len: 1, v: .9 }, { b: 'ar', i: 'spic', o: 1, at: 3, p: '012321012321012321012321', len: .9, ec: 0, pan: -.3 }, { b: 'ct', i: 'trb', o: 0, at: 4, k: [0, 4], p: 'x-----x-----x---x-x-x-x-', v: 1.4 },
+  { b: 'dr', kit: { odaik: 'X' + Z(47), creak: Z(20) + 'o' + Z(27) } }, { b: 'dr', kit: { inhale: Z(36) + 'X' + Z(11) }, v: 1.3 }, { b: 'dr', at: 1, kit: { gran: '........x.......x.......' } }, { b: 'dr', at: 2, kit: { odaik: '............x...x.x.....', toml: '....x..x....x..x....x..x' } }, { b: 'dr', at: 4, kit: { taiko: 'x.xxx.x.xxx.x.xxx.x.xxxx', odaik: 'x.......x.......x.......', gong: 'o' + Z(95) } }] },
+storm_giant: { n: 'The Sky That Fell', bpm: [100, 110, 122], root: 40, sc: 'hira', rv: 'hall', ec: [2, .2, 2500], up: [0, 0, 0], free: 1,   // war drums, struck by something with hands the size of doors. For the first phase there is no melody at all. Only here: shamisen
+  form: ['A', 'AB', 'XA'], ch: { A: '0 0 0 0', B: '3 3 0 0', X: '0 1 3 0' }, hs: 'braam', ho: 0, hd: 'odaik', end: 'sham', th: 'braam', cr: 'thund', ps: [
+  { b: 'dr', v: 1.2, A: { odaik: 'X.....x.X.......X.....x.X..x..x.X.....x.X.......X.x.x.x.X.......', rim: '..x.x......xx.x...x.x...........' }, B: { odaik: 'X...X...X.X.X...', rim: '..x...x....x..x.' }, X: { odaik: 'X..X..X.X..X..X.X..X..X.XXXXX...', rim: 'x.x.x.x.x.x.x.x.' } }, { b: 'dr', at: 0, kit: { ho: Z(60) + 'X...', hey: Z(30) + 'x.' + Z(32) } }, { b: 'dr', at: 1, kit: { taiko: '....x.xx....xxx.' } }, { b: 'dr', at: 2, kit: { tom: 'x.xxx.xxx.xxx.xx', hey: Z(28) + 'X...' } }, { b: 'dr', at: 3, kit: { taiko: 'x..x..x.x.x.....', grind: Z(24) + 'x' + Z(39) } }, { b: 'dr', at: 4, kit: { tom: '.x...x...x...x..', taiko: '.xx..x.x.x.x.xxx', gran: 'X.......X.......', ho: '....x...........' } },
+  { b: 'pd', i: 'drone', o: 0, p: H(32), ped: 1, k: [0, 3], v: 1.5, f: ['highpass', 160] }, { b: 'bs', i: 'braam', o: 0, at: 1, p: Z(48) + 'x-------n-------', ped: 1, wet: .4 }, { b: 'ld', i: 'sham', o: 1, at: 2, bd: -.8, v: 1.1, A: '5e 5e re 4e 3e 4e 5q | re 3e 2e 1e 0q rq | 5e 5e re 6e 8e 7e 5q | re 4e 3e 1e 0q rq', B: '8q. 7e 5e 4e 3q | 5e 4e 3e 1e 3q rq | 5s 5s 5e 4s 4s 4e 3s 3s 3e 1q | 0e 1e 3e 4e 5q rq', X: '10e 10e 9e 8e 10q 8q | 6s 8s 9s 8s 6s 8s 9s 8s 11q 9q | 8e 8e 10e 11e 13q 11q | 10s 9s 8s 6s 5s 4s 3s 1s 0q 5q' }, { b: 'ar', i: 'sham', o: 0, at: 4, p: 'x.xxo.xxx.xxo.xo', ped: 1, ec: 0 }] },
+// ------------------------------------------------------------ BOSSES, floor 6
+carnival_ringmaster: { n: 'The Ring Closes', bpm: [156, 168, 182], root: 41, sc: 'harmonic', rv: 'hall', ec: [2, .15, 3000], up: [0, 1, 2],   // a circus gallop played by a brass band that cannot stop.
+  form: ['AAB', 'AB', 'XA'], ch: { A: '0 0 4 4 0 3 4 0', B: '0 4 5 4', X: '0 3 5 4' }, hs: 'brass', ho: 1, hd: 'whip', end: 'trb', th: 'tuba', cr: 'crash', fl: ['msnr'], ps: [
+  { b: 'ld', i: 'brass', o: 1, len: .8, A: '7s 6#s 7s 6#s 7e 6e 5#e 5e 4q | 2e 3e 4e 4#e 5q 4q | 8s 7#s 8s 7#s 8e 7e 6e 5e 4q | 1e 4e 6e 8e 7q rq | 7s 6#s 7s 6#s 7e 6e 5#e 5e 4q | 3e 5e 7e 8e 9q 7q | 6e 7e 8e 6e 4e 5e 6e 4e | 7q 4q 0q rq', X: '11e 10#e 11e 9e 7e 9e 11e 9e | 12e 11#e 12e 10e 7e 10e 12q | 14e 13#e 14e 12e 9e 12e 14e 12e | 13e 11e 8e 6e 4e 6e 8e 11e' }, { b: 'ld', i: 'trb', o: 0, gl: .3, len: 1, v: 1.2, B: '0h 4h | 6h 1h | 5h 9h | 8h 4h' }, { b: 'bs', i: 'tuba', o: 0, p: 'x...f...x...f...', len: 1.8, v: 1.1 }, { b: 'ar', i: 'brass', o: 0, k: [0, 2, 4], p: '..x...x...x...x.', len: .9, ec: 0, v: .8 }, { b: 'ct', i: 'trb', o: 0, at: 2, gl: .2, bd: -3, p: '........x-------', v: 1.6, pan: .4, in: 'AX' }, { b: 'ct', i: 'flute', o: 2, at: 3, p: '3434343454545454', len: .9, pan: -.4 }, { b: 'ld', i: 'brass', o: 1, at: 4, tp: 2, like: 'ld', len: .8, v: .7, pan: .3 },
+  { b: 'dr', roll: 1, kit: { msnr: '..x...x...x...xx', gran: 'x...x...x...x...' } }, { b: 'dr', at: 1, kit: { crash: Z(28) + 'o...', whip: Z(12) + 'x...' } }, { b: 'dr', at: 2, kit: { msnr: 'o..oo..oo..oo..o', kick: 'x...x...x...x...' } }, { b: 'dr', at: 4, kit: { boom: 'x' + Z(31), msnr: 'x.x.x.xxx.x.x.xx', ohat: '..x...x...x...x.' } }] },
+unmade_draughtsman: { n: 'Rubbed Out', bpm: [152, 162, 174], m: 22, bt: 2, root: 38, sc: 'gypsy', rv: 'dry', ec: [3, .2, 3000], up: [0, 0, 0], free: 1,   // eleven-eight, hammered out on a piano full of bolts, and whole bars of it rubbed away. Only here: prepared piano
+  form: ['A', 'AB', 'XA'], ch: { A: '0 0 0 0', B: '3 3 1 1', X: '0 3 5 4' }, hs: 'prep', ho: 1, hd: 'hamr', end: 'prep', th: 'prep', ps: [
+  { b: 'ld', i: 'prep', o: 1, wet: .15, ec: 0, v: 1.2, A: '0e 3e 4e 0e 3e 5e 0e 3e 6e 4e 1e | 0e 3e 4e 0e 3e 7e re re re 4e 1e | 0e 3e 4e 0e 3e 5e 0e 3e 6e 8e 7e | re re re 7e 6e 4e re re re 3e 1e', B: '7e re 6e 7e re 4e 5e re 3e 4e 1e | 7e re 6e 7e re 9e 8e re 6e 5e 3e | 5e re 4e 5e re 3e 4e re 1e 3e 0e | 1e 1e 1e re re re 4e 4e 4e 3e 1e', X: '7s 7s 9e 7e 10s 10s 9e 7e 11s 11s 9e 7e 6e 4e | 10s 10s 12e 10e 14s 14s 12e 10e 9s 9s 7e 5e 3e 5e | 12s 12s 14e 12e 9s 9s 12e 9e 7s 7s 9e 7e 5e 7e | 11e 10e 8e 6e 4e 3e 1e 3e 4e 6e 8e' }, { b: 'bs', i: 'prep', o: -1, p: { A: 'x.....x.....x.....x...x.....x...........x...x.....x.....x.....x...' + Z(22), B: 'x.....x.....x.....x...', X: 'x.....x.....x.....x...' }, v: 1.1 }, { b: 'ar', i: 'prep', o: 2, at: 1, p: '..0.2...1.3...0.2.4.1.', ec: 0, wet: .1, pan: .5 }, { b: 'ct', i: 'grand', o: -1, at: 2, k: [0, 1, 3], p: 'x...........x.........', v: 1.6, pan: 0 }, { b: 'ar', i: 'grand', o: 1, at: 4, p: '0123210123210123210123', len: .8, ec: 0, pan: -.5 }, { b: 'pd', i: 'low', o: 0, at: 5, p: H(22), k: [0, 1], tr: [13, .8] },
+  { b: 'dr', kit: { scrib: 'x.....x.....x.....x...', rubz: Z(66) + 'X.....x.....x.....x...' } }, { b: 'dr', at: 1, kit: { hamr: 'x.....x.....x.....x...', rubz: Z(34) + 'x.........' } }, { b: 'dr', at: 2, kit: { woodl: '..x.x...x.x...x.x...x.', gran: 'x...........x.........' } }, { b: 'dr', at: 4, kit: { scrib: 'xxxxxxxxxxxxxxxxxxxxxx', gran: '......x...........x...', clank: '....x.....x.....x...x.' } }] },
 };
-for (const k in G.scores) for (const q of ['d0', 'd1', 'd2', 'd3', 'dx']) { const D = G.scores[k][q]; for (const n in D || {}) if (!D[n]) delete D[n]; }
-// measured by tools/mixdown.mjs: how far each layer of each track is turned up or down so the tune sits on top
+}
+// measured by tools/mixdown.mjs: how far each player of each track is turned up or down to its place in the band
 G.mixdown = {
-bonecrypt: { dr: .81, bs: .73, pd: .63, ar: 1.54, ld: 1.33, ct: 1.22 },
-sewers: { dr: .95, bs: .79, pd: 2.35, ar: 4, ld: 1.93, ct: 1.48 },
-rootruin: { dr: .81, bs: .64, pd: 1.12, ar: .68, ld: 1.68, ct: 1.87 },
-foundry: { dr: .61, bs: .4, pd: .78, ar: 3.06, ld: 1.92, ct: 2.48 },
-fungal: { dr: .87, bs: .7, pd: .87, ar: .66, ld: 1.52, ct: 1.29 },
-library: { dr: .77, bs: 1.05, pd: .84, ar: 1.02, ld: .55, ct: .98 },
-frost: { dr: .6, bs: .92, pd: 1.64, ar: .4, ld: 1.48, ct: 1.38 },
-forge: { dr: .5, bs: .46, pd: 1.15, ar: 4, ld: 2.64, ct: 3.23 },
-sands: { dr: .66, bs: .76, pd: 1.09, ar: .99, ld: 1.68, ct: 2.02 },
-void: { dr: .74, bs: .78, pd: .71, ar: 2.46, ld: 1.42, ct: 1.07 },
-crimson: { dr: .65, bs: 1.58, pd: .53, ar: 1.74, ld: 1.71, ct: .99 },
-crystal: { dr: .7, bs: .75, pd: .7, ar: .5, ld: 2.96, ct: 1.61 },
-menu: { dr: 2.79, bs: 1.21, pd: .77, ar: .93, ld: .9 },
-tavern: { dr: 2.26, bs: .63, ar: 1.03, ld: 1.15 },
-victory: { dr: .85, bs: .99, pd: .74, ar: .82, ld: 1.57, ct: .93 },
-gameover: { bs: 1.51, pd: 1.09, ld: 1.61 },
-cradle: { dr: .73, bs: .77, pd: .61, ar: 1.18, ld: 1.31, ct: 1.04 },
-bonecrypt_maestro: { dr: .88, bs: 1.95, pd: 1.46, ar: 2.4, ld: 1.88, ct: 1.97 },
-bonecrypt_ottoline: { dr: 1.07, bs: .78, pd: 1.47, ar: 2.25, ld: 3.84, ct: 1.79 },
-sewers_toadking: { dr: 1, bs: 1.03, ar: 4, ld: 1.87, ct: 2.88 },
-sewers_sluice: { dr: .7, bs: 1.08, pd: 1.34, ar: 4, ld: 1.52, ct: 2.93 },
-rootruin_oakenhart: { dr: .55, bs: 2.28, pd: 1.49, ar: 1.9, ld: 1.58, ct: 1.55 },
-rootruin_quill: { dr: .86, bs: .89, pd: 1.4, ar: 3.82, ld: 2.35, ct: 1.43 },
-foundry_boss: { dr: 1.03, bs: .4, pd: .94, ar: 1.82, ld: .95, ct: 2.14 },
-foundry_nine: { dr: .88, bs: .4, ar: 2.07, ld: 2.38, ct: 2.22 },
-fungal_boss: { dr: .84, bs: 1.1, pd: .87, ar: 1.33, ld: 1.05, ct: .94 },
-fungal_morel: { dr: 1.21, bs: .78, pd: 2.09, ar: 2.62, ld: 1.89, ct: 2.79 },
-library_boss: { dr: 1.13, bs: 1.25, pd: 2.36, ar: 2.24, ld: 1.71, ct: 1.66 },
-library_errata: { dr: .91, bs: .4, pd: 1.32, ar: 4, ld: 4, ct: 2.12 },
-frost_sisters: { dr: 1.15, bs: 1.16, pd: 2, ar: .49, ld: 1.89, ct: 2.69 },
-frost_halloran: { dr: 1.05, bs: 1.47, pd: .93, ar: 1.4, ld: 2.37, ct: 1.4 },
-forge_smith: { dr: .75, bs: .48, pd: 1.94, ar: 4, ld: 4, ct: 4 },
-forge_hound: { dr: .84, bs: .53, ar: 2.25, ld: 2.57, ct: 2.22 },
-sands_sphinx: { dr: .83, bs: .69, pd: 1.36, ar: 1.33, ld: 1.89, ct: 1.23 },
-sands_ibbet: { dr: .96, bs: .78, pd: 2.68, ar: 2.22, ld: 2.02, ct: 2.35 },
-void_astronomer: { dr: .78, bs: 2.16, pd: .84, ar: .72, ld: 2.14, ct: 1.13 },
-void_parallax: { dr: .77, bs: 2.52, pd: 1.1, ar: 3.37, ld: 1.39, ct: 4 },
-crimson_saint: { dr: .73, bs: 2.11, pd: .83, ar: 2.01, ld: 3.33, ct: 1.18 },
-crimson_confessor: { dr: .88, bs: 2.28, pd: 1.1, ar: 1.34, ld: 1.26, ct: 1.46 },
-crystal_oneira: { dr: 1.04, bs: .97, pd: 1.1, ar: .78, ld: 1.18, ct: 1.17 },
-crystal_adagio: { dr: 1, bs: 1.43, pd: 1.87, ar: 1.07, ld: .92, ct: 2.04 },
+bonecrypt: { ld: 1.34, ld2: 1.39, ar: .61, bs: .55, pd: .17, ct: 1.94, dr: 2.74, dr2: .38, dr3: .39 },
+sewers: { bs: .51, ar: 1.3, ar2: 1.67, ld: 1.51, dr: 3.38, dr2: .62, dr3: .85 },
+rootruin: { pd: .45, ld: 1.79, ld2: 1.2, dr: .99, dr2: .27, dr3: .24 },
+foundry: { dr: .95, dr2: .2, dr3: .96, bs: 2.26, bs2: 1.64, ct: 3.05 },
+fungal: { ld: .65, ar: .41, ar2: .4, bs: .49, ct: .48, dr: 1.17, dr2: .45, dr3: .28 },
+library: { ld: .92, ct: .56, bs: .55, ar: .69, dr: 6.22, dr2: .62, dr3: .31 },
+frost: { bs: .55, ct: .4, ld: .79, pd: .41, dr: 1.24, dr2: .31, ar: 1.17 },
+forge: { ld: 1.21, ld2: .78, ar: .32, bs: .72, dr: 1.13, dr2: .48, dr3: .4 },
+sands: { ld: .88, ld2: .92, ct: .87, pd: .31, dr: .59, dr2: .3 },
+void: { ld: .68, ld2: .55, ar: .84, pd: .29, bs: .47, dr: .63, dr2: .39 },
+crimson: { ld: .7, ct: .5, ld2: .64, ar: 1.17, pd: .38, dr: .41, dr2: .29 },
+crystal: { ct: .32, ld: .93, bs: .53, dr: .44, dr2: .56, ar: .99 },
+abyss: { ar: .42, ld: .96, pd: .35, bs: .6, dr: 2.08, dr2: .39, dr3: .43 },
+storm: { ld: .94, ld2: 1.11, bs: .19, dr: 1.73, dr2: .24, dr3: .3, ar: .63 },
+carnival: { ld: 1.41, ar: 1.02, bs: 2.36, ct: 1.06, dr: 5.18, dr2: .25, dr3: .33 },
+unmade: { bs: .54, ld: 2, dr: 2.02, dr2: .72, dr3: .4, ct: 1.21 },
+menu: { ld: .91, ar: .7, pd: .18 },
+tavern: { ld: 1.21, ar: .53, bs: .71, pd: .35, dr: 2.09 },
+victory: { ld: .83, pd: .18, bs: .47, ct: .72, dr: .48 },
+gameover: { ld: 1.53, pd: .32 },
+bonecrypt_maestro: { ld: 1.72, ct: 1.25, bs: 1.04, ar: .59, ld2: 1.27, ld3: 1.08, ct2: .49, ar2: .56, ar3: .54, dr: .42, dr2: .35, dr3: .66 },
+bonecrypt_ottoline: { ld: 1.44, ld2: 1.57, ar: .96, bs: .59, ct: 1.02, ar2: .43, ct2: .98, dr: 1.77, dr2: 1.16, dr3: .53, dr4: .24 },
+sewers_toadking: { ld: 1.06, ld2: 1.14, ct: .93, pd: .24, ar: .73, dr: 1.01, dr2: .94, dr3: .45, dr4: .28 },
+sewers_sluice: { ld: 1.29, ld2: .65, ct: .6, pd: .15, ld3: .77, dr: .78, dr2: .99, dr3: .35, dr4: .21, dr5: .2 },
+rootruin_oakenhart: { ld: 1.39, ct: .57, ld2: .95, ct2: .68, bs: 1.46, bs2: 1.33, pd: .07, dr: 1.18, dr2: .21, dr3: .2, dr4: .2 },
+rootruin_quill: { ld: 2.82, ct: .64, pd: .8, ld2: 1.68, bs: 1.63, ar: .65, pd2: .24, dr: 3.53, dr2: .34, dr3: .28 },
+foundry_boss: { ld: 1.65, bs: .47, ar: .57, ar2: .43, ct: 1.43, ar3: .37, pd: .19, dr: 2.33, dr2: 2.8, dr3: .33, dr4: .28 },
+foundry_nine: { ld: 2.44, ar: .84, bs: .58, bs2: .25, ct: 2.2, dr: 1.19, dr2: .35, dr3: 1.06, dr4: .32 },
+fungal_boss: { ld: 1.05, ct: .74, bs: .77, pd: .21, ar: .92, ld2: .84, bs2: 1.88, dr: 1.06, dr2: 1.5, dr3: .49, dr4: .39, dr5: .27 },
+fungal_morel: { ld: 1.76, bs: .59, ar: .42, ct: .89, ld2: 1.03, ct2: .88, ct3: 1.1, dr: 1.51, dr2: .45, dr3: 1.52, dr4: .37, dr5: .31 },
+library_boss: { ld: 2.23, pd: .05, bs: 1.17, ar: .3, ct: .37, ar2: .28, pd2: .08, dr: .57, dr2: .33, dr3: .49, dr4: .23 },
+library_errata: { ld: 2.66, bs: .93, ar: .45, ar2: .45, ct: 1.53, dr: .31, dr2: 1.09, dr3: .22, dr4: .17 },
+frost_sisters: { ld: 1.23, ld2: .97, pd: .15, ar: .28, ar2: .57, ar3: .53, bs: 1.1, bs2: .51, dr: 3.02, dr2: .41, dr3: .27 },
+frost_halloran: { ld: 1.85, pd: .48, ct: 1.37, bs: .8, pd2: .31, dr: .49, dr2: 1.09, dr3: .49, dr4: .46, dr5: .4 },
+forge_smith: { ld: .87, ld2: .54, ld3: .36, ct: .17, bs: .18, ld4: .76, ar: .12, dr: .25, dr2: .19, dr3: .14, dr4: .12 },
+forge_hound: { ar: 1.01, ld: 1.74, bs: .53, ct: 1.4, ct2: .59, ar2: .55, dr: .74, dr2: 1.08, dr3: 1.54, dr4: .29 },
+sands_sphinx: { ld: 1.44, ar: .54, pd: .42, ct: .7, ar2: 1.01, dr: .85, dr2: .36, dr3: .62, dr4: .22 },
+sands_ibbet: { ld: 2.25, ar: .14, ar2: .14, bs: .86, ct: 1.26, ar3: .2, dr: .74, dr2: .7, dr3: .54, dr4: .22 },
+void_astronomer: { ld: 3.23, bs: 1.47, pd: .2, ld2: 1.09, ar: .79, ar2: .79, ct: .57, dr: 2.19, dr2: .35, dr3: 1.36, dr4: 1.8, dr5: .37 },
+void_parallax: { ld: 1.99, ld2: 1.61, bs: 1.67, pd: .26, ar: .55, ar2: 1.35, ar3: 1.43, ct: .34, dr: .45, dr2: 4.07, dr3: .45, dr4: .36 },
+crimson_saint: { ld: 1.63, bs: .84, ct: 1.13, ar: .9, bs2: 1.17, ar2: .78, dr: .41, dr2: .38, dr3: .38 },
+crimson_confessor: { ld: 1.42, ct: 1.1, ar: 1.48, ar2: .85, bs: 1.06, pd: .22, ld2: .97, dr: .81, dr2: .48, dr3: .52, dr4: .25 },
+crystal_oneira: { ld: 1.94, bs: .79, pd: .1, ar: .54, bs2: 3.33, dr: .4, dr2: 1.48, dr3: .8, dr4: .33 },
+crystal_adagio: { ld: 1.14, ar: .71, ld2: .95, bs: .65, ar2: .32, ct: .38, pd: .08, ar3: .25, dr: 3.17, dr2: .23, dr3: .78, dr4: .26 },
+abyss_leviathan: { bs: .7, pd: .44, ld: .89, ar: 2.33, ld2: 1.16, ar2: 1.69, ct: .87, dr: 1.13, dr2: 1.14, dr3: .58, dr4: .41, dr5: .23 },
+storm_giant: { dr: .41, dr2: 1.43, dr3: .24, dr4: .4, dr5: .25, dr6: .17, pd: .25, bs: .86, ld: 2.59, ar: .42 },
+carnival_ringmaster: { ld: 1.74, ld2: 1.17, bs: .56, ar: .22, ct: 1.3, ct2: .56, ld3: 1.02, dr: .39, dr2: 1.31, dr3: .31, dr4: .31 },
+unmade_draughtsman: { ld: 1.53, bs: 1.09, ar: .36, ct: .49, ar2: .25, pd: .1, dr: 1.44, dr2: .82, dr3: .33, dr4: .31 },
 };
-// measured by tools/levels.mjs, so more players never means louder. Biomes: calm, fight, elite. Bosses: each section on each rung (X and L only on the last two)
+// measured by tools/levels.mjs, so more players never means louder. Biomes: calm, fight, elite. Bosses: each section on each of the six rungs (0 = never heard there)
 G.levels = {
-bonecrypt: [2.44, 1.54, 1.21],
-sewers: [1.62, 1.28, 1.02],
-rootruin: [2.06, 1.19, 1.12],
-foundry: [2.03, 1.26, 1.06],
-fungal: [1.67, 1.15, 1.01],
-library: [2.77, 1.57, 1.22],
-frost: [1.79, 1.21, 1.05],
-forge: [1.92, 1.41, 1.14],
-sands: [1.99, 1.43, 1.23],
-void: [1.8, 1.23, 1.06],
-crimson: [1.86, 0.99, 0.98],
-crystal: [1.9, 0.85, 1.08],
-menu: [1.16],
-tavern: [0.93],
-victory: [1.05],
-gameover: [1.65],
-cradle: [1.95, 1.25, 1.09],
-bonecrypt_ottoline: { A: [1.3, 1.12, 1.1, 1.08], B: [1.22, 1.05, 1.04, 1.02, 0.93, 0.84], X: [0.78, 0.78], L: [0.93, 0.85] },
-rootruin_oakenhart: { A: [1.36, 1.12, 1.1, 0.92], B: [1.32, 1.11, 1.08, 0.91, 0.87, 0.64], X: [0.53, 0.53], L: [0.86, 0.64] },
-foundry_nine: { A: [1.53, 1.45, 1.39, 1.08], B: [1.61, 1.51, 1.45, 1.11, 0.99, 0.73], X: [0.82, 0.82], L: [0.98, 0.73] },
-library_boss: { A: [1, 0.96, 0.93, 0.84], B: [1.16, 1.09, 1.09, 0.95, 0.9, 0.75], X: [0.76, 0.76], L: [0.93, 0.77] },
-frost_halloran: { A: [1.03, 0.94, 0.92, 0.7], B: [0.99, 0.91, 0.9, 0.69, 0.64, 0.49], X: [0.5, 0.5], L: [0.66, 0.5] },
-sands_sphinx: { A: [1.52, 1.2, 1.2, 0.99], B: [1.48, 1.18, 1.19, 0.98, 0.9, 0.63], X: [0.58, 0.58], L: [0.92, 0.64] },
-void_parallax: { A: [1.24, 1.05, 1.05, 0.88], B: [1.19, 0.98, 0.98, 0.85, 0.78, 0.62], X: [0.37, 0.37], L: [0.75, 0.61] },
-crystal_oneira: { A: [1.2, 1.11, 1.15, 1.06], B: [1.23, 1.14, 1.13, 1.04, 1, 0.71], X: [0.63, 0.63], L: [1.01, 0.71] },
-sewers_toadking: { A: [1.28, 1.21, 1.18, 1], B: [1.24, 1.16, 1.13, 0.97, 0.9, 0.75], X: [0.77, 0.77], L: [0.86, 0.73] },
-rootruin_quill: { A: [1.41, 1.15, 1.12, 0.95], B: [1.36, 1.13, 1.11, 0.94, 0.85, 0.71], X: [0.75, 0.75], L: [0.84, 0.7] },
-fungal_boss: { A: [1.24, 1.12, 1.09, 0.95], B: [1.22, 1.11, 1.09, 0.95, 0.84, 0.6], X: [0.64, 0.64], L: [0.84, 0.6] },
-library_errata: { A: [1.28, 1.19, 1.17, 1.13], B: [1.28, 1.19, 1.18, 1.14, 1.03, 0.71], X: [0.79, 0.79], L: [1.06, 0.72] },
-forge_smith: { A: [1.42, 1.19, 1.2, 0.87], B: [1.27, 1.1, 1.1, 0.84, 0.8, 0.54], X: [0.6, 0.6], L: [0.75, 0.53] },
-sands_ibbet: { A: [1.52, 1.19, 1.17, 0.99], B: [1.47, 1.16, 1.14, 0.97, 0.92, 0.72], X: [0.75, 0.75], L: [0.89, 0.7] },
-crimson_saint: { A: [0.79, 0.75, 0.76, 0.73], B: [0.74, 0.71, 0.71, 0.69, 0.62, 0.57], X: [0.46, 0.46], L: [0.57, 0.53] },
-crystal_adagio: { A: [1.48, 1.25, 1.22, 1.16], B: [1.42, 1.22, 1.22, 1.13, 1.06, 0.82], X: [0.75, 0.75], L: [1.09, 0.83] },
-bonecrypt_maestro: { A: [1.28, 1.12, 1.12, 1.02], B: [1.28, 1.12, 1.12, 1.02, 0.96, 0.71], X: [0.59, 0.59], L: [0.93, 0.7] },
-sewers_sluice: { A: [1.29, 1.07, 1.05, 0.92], B: [1.28, 1.06, 1.03, 0.91, 0.86, 0.68], X: [0.57, 0.57], L: [0.84, 0.67] },
-foundry_boss: { A: [1.59, 1.39, 1.36, 1.2], B: [1.6, 1.4, 1.37, 1.21, 1.12, 0.92], X: [0.98, 0.98], L: [1.09, 0.9] },
-fungal_morel: { A: [1.64, 1.39, 1.37, 1.19], B: [1.47, 1.28, 1.26, 1.11, 1, 0.79], X: [0.84, 0.84], L: [0.96, 0.77] },
-frost_sisters: { A: [1.04, 0.96, 0.97, 0.72], B: [0.99, 0.91, 0.93, 0.71, 0.66, 0.49], X: [0.49, 0.49], L: [0.66, 0.48] },
-forge_hound: { A: [1.23, 1.21, 1.18, 1.05], B: [1.23, 1.21, 1.18, 1.04, 0.97, 0.71], X: [0.76, 0.76], L: [0.99, 0.72] },
-void_astronomer: { A: [1.1, 1.03, 1.03, 0.87], B: [1.1, 1.03, 1.04, 0.88, 0.83, 0.67], X: [0.54, 0.54], L: [0.81, 0.65] },
-crimson_confessor: { A: [1.24, 1.16, 1.16, 0.91], B: [1.21, 1.15, 1.14, 0.9, 0.83, 0.6], X: [0.37, 0.37], L: [0.83, 0.6] },
+bonecrypt: [2.08, 1.72, 1.58],
+sewers: [2.24, 1.51, 1.46],
+rootruin: [1.78, 1.54, 1.36],
+foundry: [3.4, 2.3, 1.82],
+fungal: [1.82, 1.47, 1.37],
+library: [2, 1.74, 1.61],
+frost: [2.21, 1.87, 1.65],
+forge: [1.96, 1.76, 1.63],
+sands: [2.53, 2.2, 1.83],
+void: [1.41, 1.24, 1.21],
+crimson: [1.71, 1.56, 1.31],
+crystal: [2.2, 1.65, 1.53],
+abyss: [1.61, 1.32, 1.28],
+storm: [2.81, 1.49, 1.35],
+carnival: [1.67, 1.58, 1.32],
+unmade: [2.02, 1.77, 1.63],
+menu: [2.58],
+tavern: [1.5],
+victory: [1.71],
+gameover: [2.71],
+bonecrypt_maestro: { A: [1.61, 1.59, 1.28, 1.27, 1.27, 1.26], B: [1.59, 1.58, 1.26, 1.25, 0, 0], X: [0, 0, 0, 0, 1.58, 1.56] },
+bonecrypt_ottoline: { A: [1.58, 1.53, 1.45, 1.42, 0, 0], B: [2.11, 1.99, 1.82, 1.77, 1.58, 1.58], X: [0, 0, 0, 0, 1.22, 1.22] },
+sewers_toadking: { A: [1.58, 1.51, 1.37, 1.36, 1.26, 1.26], B: [1.59, 1.51, 1.39, 1.38, 0, 0], X: [0, 0, 0, 0, 1.28, 1.28] },
+sewers_sluice: { A: [1.91, 1.82, 1.74, 1.67, 1.46, 1.46], B: [0, 0, 1.54, 1.49, 0, 0], X: [0, 0, 0, 0, 1.33, 1.33] },
+rootruin_oakenhart: { A: [2.02, 1.93, 1.96, 1.64, 1.5, 1.5], B: [2.02, 2.02, 2.01, 1.67, 0, 0], X: [0, 0, 0, 0, 1.56, 1.56] },
+rootruin_quill: { A: [1.78, 1.77, 1.51, 1.47, 1.43, 1.43], B: [2.27, 2.27, 1.76, 1.73, 0, 0], X: [0, 0, 0, 0, 1.29, 1.29] },
+foundry_boss: { A: [1.91, 1.77, 1.5, 1.38, 1.15, 1.16], B: [2.4, 2.17, 1.77, 1.58, 0, 0], X: [0, 0, 0, 0, 1.13, 1.13] },
+foundry_nine: { A: [1.69, 1.64, 1.49, 1.35, 1.25, 1.25], B: [0, 0, 1.37, 1.26, 0, 0], X: [0, 0, 0, 0, 1.16, 1.16] },
+fungal_boss: { A: [1.53, 1.48, 1.41, 1.27, 1.18, 1.18], B: [0, 0, 1.37, 1.19, 0, 0], X: [0, 0, 0, 0, 1.15, 1.15] },
+fungal_morel: { A: [1.72, 1.67, 1.64, 1.57, 1.35, 1.35], B: [0, 0, 1.53, 1.47, 0, 0], X: [0, 0, 0, 0, 1.45, 1.45] },
+library_boss: { A: [2.08, 2.05, 1.9, 1.9, 1.81, 1.8], B: [1.84, 1.83, 1.71, 1.71, 0, 0], X: [0, 0, 0, 0, 1.12, 1.12] },
+library_errata: { A: [1.66, 1.61, 1.53, 1.53, 1.24, 1.24], B: [1.68, 1.63, 1.54, 1.53, 0, 0], X: [0, 0, 0, 0, 1.22, 1.22] },
+frost_sisters: { A: [1.42, 1.4, 1.32, 1.31, 1.3, 1.3], X: [0, 0, 0, 0, 1.31, 1.31] },
+frost_halloran: { A: [1.71, 1.47, 1.26, 1.24, 1.15, 1.15], B: [1.72, 1.47, 1.27, 1.24, 0, 0], X: [0, 0, 0, 0, 1.18, 1.18] },
+forge_smith: { A: [2.12, 1.62, 1.53, 1.53, 1.37, 1.37], B: [2.23, 2.22, 2.14, 2.14, 0, 0], X: [0, 0, 0, 0, 2.07, 2.07] },
+forge_hound: { A: [1.56, 1.51, 1.46, 1.43, 1.36, 1.36], B: [1.57, 1.57, 1.52, 1.48, 0, 0], X: [0, 0, 0, 0, 1.34, 1.34] },
+sands_sphinx: { A: [1.78, 1.65, 1.39, 1.39, 1.16, 1.16], B: [0, 0, 1.55, 1.55, 0, 0], X: [0, 0, 0, 0, 1.16, 1.16] },
+sands_ibbet: { A: [1.93, 1.87, 1.62, 1.62, 1.44, 1.44], B: [0, 0, 1.5, 1.5, 0, 0], X: [0, 0, 0, 0, 1.23, 1.23] },
+void_astronomer: { A: [2.25, 2.08, 1.82, 1.77, 1.6, 1.6], B: [0, 0, 1.45, 1.43, 0, 0], X: [0, 0, 0, 0, 1.76, 1.76] },
+void_parallax: { A: [1.66, 1.6, 1.48, 1.46, 1.26, 1.26], B: [1.63, 1.57, 1.47, 1.45, 0, 0], X: [0, 0, 0, 0, 1.21, 1.21] },
+crimson_saint: { A: [1.92, 1.83, 1.67, 1.39, 1.35, 1.31], B: [1.54, 1.48, 1.39, 1.21, 0, 0], X: [0, 0, 0, 0, .83, .82] },
+crimson_confessor: { A: [1.92, 1.44, 1.39, 1.36, 1.21, 1.17], B: [1.8, 1.32, 1.29, 1.26, 0, 0], X: [0, 0, 0, 0, 1.15, 1.11] },
+crystal_oneira: { A: [1.79, 1.77, 1.69, 1.69, 1.51, 1.51], B: [1.52, 1.51, 1.44, 1.44, 0, 0], X: [0, 0, 0, 0, 1.31, 1.31] },
+crystal_adagio: { A: [1.98, 1.73, 1.57, 1.44, 1.24, 1.24], B: [2.27, 1.91, 1.77, 1.61, 0, 0], X: [0, 0, 0, 0, 1.41, 1.41] },
+abyss_leviathan: { A: [1.56, 1.48, 1.35, 1.31, 1.18, 1.18], B: [0, 0, 1.2, 1.17, 0, 0], X: [0, 0, 0, 0, 1.06, 1.06] },
+storm_giant: { A: [3.18, 2.46, 1.71, 1.63, 1.45, 1.45], B: [0, 0, 1.52, 1.46, 0, 0], X: [0, 0, 0, 0, 1.25, 1.25] },
+carnival_ringmaster: { A: [1.7, 1.67, 1.51, 1.48, 1.41, 1.41], B: [1.71, 1.69, 1.6, 1.58, 0, 0], X: [0, 0, 0, 0, 1.36, 1.36] },
+unmade_draughtsman: { A: [1.81, 1.77, 1.56, 1.56, 1.37, 1.37], B: [0, 0, 1.6, 1.6, 0, 0], X: [0, 0, 0, 0, 1.23, 1.23] },
 };
