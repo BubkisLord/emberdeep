@@ -249,7 +249,7 @@ G.addStatus = (e, k, s) => { const d = G.enemies[e.type]; if (d.immune && d.immu
   else if (d.boss && k === 'slow') s *= .3; e.status[k] = Math.max(e.status[k] || 0, s); };
 G.killEnemy = (e, pid = 0, silent = false) => { if (e.dead) return; e.dead = true; e.hp = 0; const d = G.enemies[e.type]; if (!silent) { try { d.onDeath && d.onDeath(e); if (e.elite) for (const a of e.elite) { const A = G.affixes[a]; if (A && A.onDeath) A.onDeath(e); } } catch (x) { G.err('onDeath', x); } } G.cast('edie', e.id, e.type, Math.round(e.x), Math.round(e.y), pid, e.flags, silent ? 1 : 0); };
 G.rpc.edie = (id, type, x, y, pid, flags, silent) => {
-  const e = G.enemy(id), d = G.enemies[type]; if (e) e.dead = true; G.enemyList = G.enemyList.filter(q => q.id !== id); if (silent) return;
+  const e = G.enemy(id), d = G.enemies[type]; if (e) { e.dead = true; if (!silent && G.corpse) try { G.corpse(e); } catch (x) { G.err('corpse', x); } } G.enemyList = G.enemyList.filter(q => q.id !== id); if (silent) return;
   G.run.kills++; G.fx(d.boss ? 'bossDie' : 'die', x, y, { color: d.color, r: d.r }); G.sfx(d.boss ? 'bossDie' : 'die', x, y); if (d.boss) G.shake(14);
   const p = G.player(pid); if (p) { p.kills++; if (p.local) G.hook(p, 'onKill', { id, type, x, y, flags, boss: !!d.boss }); }
   G.emit('kill', { id, type, x, y, pid, flags, boss: !!d.boss, e });       // dungeon.js drops loot & counts waves here (host)
