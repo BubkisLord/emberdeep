@@ -15,6 +15,10 @@ try {
   await uniq('three different heroes although all three came as the same one');
   // walking is seen by the others
   await A.keyboard.down('KeyD'); await sleep(500); await A.keyboard.up('KeyD'); await sleep(500); const a = await me(A); for (const [n, p] of [['Hal', H], ['Bo', B]]) ok(await p.evaluate(a => { const q = G.tavern.men().find(m => m.key === a.key); return q && Math.hypot(q.x - a.x, q.y - a.y) < 3 && !q.away; }, a), n + ' sees Anna where they stand');
+  // behind the bar: round the left end, along the back, out by the stairs; the counter itself stays solid, and Nan answers from that side too
+  { const at = (x, y) => A.evaluate(([x, y]) => { const a = G.tavern.locals()[0]; a.x = x; a.y = y; a.path = a.goal = null; }, [x, y]), hold = async (k, ms) => { await A.keyboard.down(k); await sleep(ms); await A.keyboard.up(k); await sleep(60); };
+    await at(262, 118); await hold('KeyD', 1250); const m = await me(A); ok(m.x > 340 && m.x < 400 && m.y < 125, 'Anna walks behind the bar: ' + m.x + ',' + m.y); ok(await until(H, a => { const q = G.tavern.men().find(o => o.key === a.key); return q && Math.hypot(q.x - a.x, q.y - a.y) < 3; }, 2000, m), 'Hal sees them there');
+    await at(378, 118); await sleep(100); ok(await A.evaluate(() => (G.tavern.locals()[0].near || {}).id) === 'nan', 'Nan can be talked to from behind'); await hold('KeyS', 500); ok((await me(A)).y < 126, 'nobody walks through the counter'); await at(378, 118); await hold('KeyD', 900); ok((await me(A)).x > 430, 'and out at the other end'); await at(a.x, a.y); await sleep(300); }
   // heroes
   const use = (p, id) => p.evaluate(id => G.tavern.onUse(G.tavern.thing(id), G.tavern.locals()[0]), id), hc = (await me(H)).cls;
   await use(A, 'coats'); ok(await A.evaluate(c => document.querySelector(`[data-k=h_${c}]`).getAttribute('aria-disabled'), hc) === 'true', 'the host’s hero cannot be picked'); await A.evaluate(c => document.querySelector(`[data-k=h_${c}]`).click(), hc); ok((await me(A)).cls !== hc, 'pressing it changes nothing'); await A.keyboard.press('Escape');

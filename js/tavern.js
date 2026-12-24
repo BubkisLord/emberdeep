@@ -14,7 +14,7 @@ const STOOLS = [312, 338, 412].map(x => [x, 160]);
 T.folk = Object.keys(LO.folk);
 // ================= walking about =================
 const inEll = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1;
-const solid = (x, y) => x < 14 || x > W - 14 || y < FY + 7 || y > H - 11 || x > BAR.x - 6 && x < BAR.x1 + 6 && y < BAR.y1 + 4 || x < 46 && y > 256 || TABLES.some(t => inEll(x, y, t.x, t.y + 3, 30, 16) || inEll(x, y, t.x - 33, t.y + 5, 11, 8) || inEll(x, y, t.x + 33, t.y + 5, 11, 8)) || STOOLS.some(s => inEll(x, y, s[0], s[1], 10, 7));
+const solid = (x, y) => x < 14 || x > W - 14 || y < FY + 7 || y > H - 11 || x > BAR.x - 6 && x < BAR.x1 + 6 && y > BAR.y + 2 && y < BAR.y1 + 4 /* the counter alone: there is room to walk behind it, round either end */ || x < 46 && y > 256 || TABLES.some(t => inEll(x, y, t.x, t.y + 3, 30, 16) || inEll(x, y, t.x - 33, t.y + 5, 11, 8) || inEll(x, y, t.x + 33, t.y + 5, 11, 8)) || STOOLS.some(s => inEll(x, y, s[0], s[1], 10, 7));
 const Q = 8, GW = W / Q, GH = Math.ceil(H / Q), cx = i => (i % GW) * Q + 4, cy = i => Math.floor(i / GW) * Q + 4, open = new Uint8Array(GW * GH); for (let i = 0; i < open.length; i++) open[i] = solid(cx(i), cy(i)) ? 0 : 1;
 const nearest = (x, y) => { let b = 0, bd = 1e9; for (let i = 0; i < open.length; i++) if (open[i]) { const d = (cx(i) - x) ** 2 + (cy(i) - y) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
 const clear = (x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3); for (let i = 1; i < n; i++) if (solid(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; };
@@ -55,10 +55,10 @@ T.recv = (key, d) => { const a = men.find(m => m.key === key); if (!a || a.local
 /** where I am, for the others; null while there is nothing new to say */
 let sent = '', sentT = -9; T.packet = busy => { const a = men.find(m => m.local); if (!a) return null; const d = [Math.round(a.x), Math.round(a.y), a.face, a.moving ? 1 : 0, a.dash > 0 ? 1 : 0, busy ? 1 : 0], k = d.join(); if (k === sent ? t - sentT < 1 : t - sentT < .08) return null; sent = k; sentT = t; return d; };
 // ================= things to use =================
-/** at: where you stand; box: what you can click; tip: where the label floats */
+/** at: where you stand; back: or here, behind the bar; box: what you can click; tip: where the label floats */
 const THINGS = [
-  { id: 'nan', at: [NAN.x, 160], box: [NAN.x - 16, 98, 32, 54], tip: [NAN.x, 104], label: 'Talk to Nan' },
-  { id: 'ledger', at: [290, 160], box: [283, 108, 17, 44], tip: [291, 108], label: 'The Ledger' },
+  { id: 'nan', at: [NAN.x, 160], back: [NAN.x, 119], box: [NAN.x - 16, 98, 32, 54], tip: [NAN.x, 104], label: 'Talk to Nan' },
+  { id: 'ledger', at: [290, 160], back: [291, 119], box: [283, 108, 17, 44], tip: [291, 108], label: 'The Ledger' },
   { id: 'hearth', at: [HX, 116], box: [66, 60, 60, 60], tip: [HX, 74], label: () => T.pot ? 'Put the pot back' : 'The Hearth' },
   { id: 'codex', at: [31, 114], box: [10, 38, 42, 70], tip: [31, 40], label: 'Specimens' },
   { id: 'board', at: [210, 114], box: [191, 42, 40, 40], tip: [210, 44], label: () => G.online() ? 'The notice board' : 'Play with friends' },
@@ -68,11 +68,12 @@ const THINGS = [
 const people = () => [...(dawn() ? [] : ids()), ...T.folk].filter(id => !T.held(id)).map(id => { const n = T.folk.includes(id) ? null : npcOf(id), s = seatOf(id), p = n && !n.sit ? n : s; return { id, who: id, sit: p === s, at: p === s ? s.out : [p.x, p.y + 6], px: p.x, py: p.y, box: [p.x - 12, p.y - 24, 24, 34], tip: [p.x, p.y - 22], label: 'Talk to ' + (LO.folk[id] ? LO.folk[id].name.replace(/^The /, 'the ') : (G.lore.heroes[id] || {}).name || G.classes[id].name) }; });
 T.things = () => [...THINGS, ...people()]; T.thing = id => T.things().find(q => q.id === id);
 const lab = o => typeof o.label === 'function' ? o.label() : o.label;
-const reach = (a, o) => Math.min(Math.hypot(a.x - o.at[0], (a.y - o.at[1]) * 1.2), o.who ? Math.hypot(a.x - o.px, (a.y - o.py) * 1.2) - 12 : 1e9);
+const off = (a, q) => q ? Math.hypot(a.x - q[0], (a.y - q[1]) * 1.2) : 1e9, spotOf = (a, o) => off(a, o.back) < off(a, o.at) ? o.back : o.at;
+const reach = (a, o) => Math.min(off(a, o.at), off(a, o.back), o.who ? Math.hypot(a.x - o.px, (a.y - o.py) * 1.2) - 12 : 1e9);
 const use = (a, o) => { a.path = a.goal = null; const x = o.who ? o.px : o.tip[0]; if (Math.abs(x - a.x) > 3) a.face = x > a.x ? 1 : -1; if (T.onUse) T.onUse(o, a); };
 /** a click or a tap: use it if it is near, walk over to it if it is not */
 T.tap = (vx, vy) => { const a = men.find(m => m.local && (!m.dev || m.dev === 'kbm' || m.dev === 'touch')) || men.find(m => m.local); if (!a) return; const x = vx + cam.x, y = vy + cam.y, L = T.things().filter(o => x >= o.box[0] && y >= o.box[1] && x <= o.box[0] + o.box[2] && y <= o.box[1] + o.box[3]).sort((p, q) => Math.abs(x - p.box[0] - p.box[2] / 2) - Math.abs(x - q.box[0] - q.box[2] / 2)), o = L[0]; if (o) return T.go(a, o); a.goal = null; a.path = route(a.x, a.y, x, clamp(y, FY + 8, H - 12)); a.mark = a.path && [...a.path[0], t]; };
-T.go = (a, o) => { if (reach(a, o) < 14) return use(a, o); a.goal = o.id; a.path = route(a.x, a.y, ...o.at); a.mark = null; };
+T.go = (a, o) => { if (reach(a, o) < 14) return use(a, o); a.goal = o.id; a.path = route(a.x, a.y, ...spotOf(a, o)); a.mark = null; };
 /** use whatever this one is standing at */
 T.act = a => { a = a || men.find(m => m.local && m.near) || null; if (!a || !a.near) return false; use(a, a.near); return true; };
 // ================= every frame =================
