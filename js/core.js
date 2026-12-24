@@ -67,10 +67,19 @@ function outline(src, col) { // grows canvas by 1px each side
 }
 G.outline = outline; G.white = white;
 function reg(name, frames, o) {
+  if (S[name] && S[name].art) return S[name];
   const raw = o.outline !== false ? frames : null, rim = o.outline || '#0b0910'; if (raw) frames = frames.map(f => outline(f, rim));
   const w = frames[0].width, h = frames[0].height;
   return S[name] = { name, raw, rim, frames, white: frames.map(() => null), w, h, ox: o.ox != null ? o.ox : w / 2 | 0, oy: o.oy != null ? o.oy : h / 2 | 0, fps: o.fps || 6 };
 }
+/** Art from the pictures in js/art. Every name exists at once, empty and the right size; the pixels follow when their picture arrives. G.artReady: all are in */
+G.artLoad = sheets => { G.artReady = Promise.all(Object.entries(sheets).map(([biome, list]) => new Promise(done => {
+  const mine = Object.entries(list).map(([n, [x, y, w, h, c, per, ox, oy, rim]]) => { const s = reg(biome + '_' + n, Array.from({ length: c }, () => mk(w, h)), { ox, oy, outline: rim }); s.art = true; return [s, x, y, w, h, per]; });
+  const fill = put => { for (const [s, x, y, w, h, per] of mine) for (let i = 0; i < s.frames.length; i++) { const f = s.raw ? s.raw[i] : s.frames[i]; put(f.getContext('2d'), x + i % per * w, y + (i / per | 0) * h, w, h); if (s.raw) s.frames[i] = outline(f, s.rim); s.white[i] = null; } if (G.artFresh) G.artFresh(); done(); };
+  const get = n => { const im = new Image(); im.onload = () => fill((c, x, y, w, h) => { c.clearRect(0, 0, w, h); c.drawImage(im, x, y, w, h, 0, 0, w, h); });
+    im.onerror = () => { if (n === 3) fill((c, x, y, w, h) => { c.fillStyle = '#5a5060'; c.beginPath(); c.ellipse(w / 2, h / 2, w * .4, h * .4, 0, 0, 7); c.fill(); }); setTimeout(() => get(n + 1), Math.min(8000, 400 * (n + 1))); }; // never an enemy nobody can see: a plain shape until the picture comes
+    im.src = 'js/art/' + biome + '.png' + (n ? '?' + n : ''); }; get(0);
+}))); };
 /** Pixel art from strings. pal: {char:'#rgb'}; '.' and ' ' transparent. frames: array of multi-line strings (or arrays of rows).
  *  opts: ox,oy (origin, default centre; use oy near the feet for characters), outline (colour|false), fps */
 G.sprite = (name, { pal, frames, ...o }) => reg(name, frames.map(fr => {

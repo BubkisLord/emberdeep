@@ -2,10 +2,10 @@
 import { createRequire } from 'module'; const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
 import http from 'http'; import fs from 'fs'; import path from 'path';
 const A = {}, pos = []; process.argv.slice(2).forEach((a, i, L) => { if (a.startsWith('--')) A[a.slice(2)] = L[i + 1]; else if (!(L[i - 1] || '').startsWith('--')) pos.push(a); });
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), mime = { html: 'text/html', js: 'text/javascript', css: 'text/css' }, sec = +A.sec || 45, [part, of] = (A.part || '0/1').split('/').map(Number);
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png' }, sec = +A.sec || 45, [part, of] = (A.part || '0/1').split('/').map(Number);
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[f.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(0);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] }); let bad = 0;
-const open = async () => { const c = await b.newContext({ viewport: { width: 640, height: 360 } }), p = await c.newPage(); p.on('pageerror', e => { bad++; console.log('PAGEERROR', e.message); }); await p.goto(`http://localhost:${srv.address().port}/`, { waitUntil: 'load' }); await p.waitForTimeout(300); return p; };
+const open = async () => { const c = await b.newContext({ viewport: { width: 640, height: 360 } }), p = await c.newPage(); p.on('pageerror', e => { bad++; console.log('PAGEERROR', e.message); }); await p.goto(`http://localhost:${srv.address().port}/`, { waitUntil: 'load' }); await p.waitForTimeout(300); await p.evaluate(() => G.artReady && G.artReady.then(() => 0)); return p; };
 try {
   const p0 = await open(), all = await p0.evaluate(() => Object.values(G.themes).flatMap(t => (t.bosses || []).map(x => [x, t.id]))); await p0.close(); let list = !pos.length || pos[0] === 'all' ? all : all.filter(x => pos.flatMap(y => y.split(',')).includes(x[0])); list = list.filter((_, i) => i % of === part);
   await Promise.all(list.map(async ([id, theme]) => { const p = await open();

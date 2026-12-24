@@ -3,7 +3,7 @@ import { createRequire } from 'module'; const { chromium } = createRequire('/opt
 import http from 'http'; import fs from 'fs'; import path from 'path';
 const A = {}; process.argv.slice(2).forEach((a, i, L) => { if (a.startsWith('--')) A[a.slice(2)] = L[i + 1] && !L[i + 1].startsWith('--') ? L[i + 1] : true; });
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), t0 = Date.now(), budget = (+A.budget || 220) * 1000, left = () => budget - (Date.now() - t0);
-const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
+const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png' };
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[f.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(0);
 const list = s => String(s).split(',').flatMap(x => { const m = x.match(/^(\d+)-(\d+)$/); return m ? Array.from({ length: m[2] - m[1] + 1 }, (_, i) => +m[1] + i) : [isNaN(+x) ? x : +x]; });
 const ALL = ['warden', 'cinderwitch', 'falconer', 'shade', 'tinker', 'chorister', 'gambler', 'angler', 'gravedigger'], cls = !A.cls || A.cls === 'all' ? ALL : list(A.cls), seeds = list(A.seeds || '1');
@@ -11,7 +11,7 @@ const BF = { bonecrypt_maestro: 'bonecrypt', bonecrypt_ottoline: 'bonecrypt', se
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu'] }); const done = [];
 const jobs = [];
 try {
-  let p = await b.newPage({ viewport: { width: 960, height: 540 } }); const load = async () => { await p.goto(`http://localhost:${srv.address().port}/`, { waitUntil: 'load' }); await p.waitForTimeout(250); await p.addScriptTag({ path: path.join(root, 'tools/playbot.js') }); }; p.on('pageerror', e => console.log('PAGEERROR', e.message));
+  let p = await b.newPage({ viewport: { width: 960, height: 540 } }); const load = async () => { await p.goto(`http://localhost:${srv.address().port}/`, { waitUntil: 'load' }); await p.waitForTimeout(250); await p.evaluate(() => G.artReady && G.artReady.then(() => 0)); await p.addScriptTag({ path: path.join(root, 'tools/playbot.js') }); }; p.on('pageerror', e => console.log('PAGEERROR', e.message));
   await load();
   if (A.boss) { const bs = await p.evaluate(() => Object.values(G.themes).flatMap(t => (t.bosses || [t.boss]).filter(b => G.enemies[b] && t.floor <= 6).map(b => [b, t.id, t.floor]))); const want = A.boss === 'all' ? bs : /^\d$/.test(A.boss) ? bs.filter(x => x[2] === +A.boss) : bs.filter(x => list(A.boss).includes(x[0])); const rel = String(A.relics || '5,12,19,26').split(',').map(Number); for (const s of seeds) for (const x of want) for (const c of cls) jobs.push({ cls: c, seed: s, boss: x[0], theme: x[1], relicsN: rel[x[2] - 1] ?? rel[0], max: 400 }); }
   else for (const s of seeds) for (const c of cls) jobs.push({ cls: c, seed: s, theme: A.theme, max: +A.max || 5400, floors: +A.floors || 0 });

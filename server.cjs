@@ -25,13 +25,14 @@ let bind = process.env.BIND || '0.0.0.0';
 const lan = Object.values(os.networkInterfaces()).flat()
   .filter(i => i.family === 'IPv4' && !i.internal && (bind === '0.0.0.0' || i.address === bind))
   .map(i => i.address);
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   const file = req.url.split('?')[0].slice(1) || 'index.html';
   if (file === 'favicon.ico') return res.writeHead(204).end();
-  if (!/^(index\.html|css\/ui\.css|js\/(floors\/)?[\w-]+\.js)$/.test(file)) {
+  if (!/^(index\.html|css\/ui\.css|js\/(floors\/)?[\w-]+\.js|js\/art\/\w+\.png)$/.test(file)) {
     return res.writeHead(404).end();
   }
+  if (file.endsWith('.png')) return fs.readFile(path.join(__dirname, file), (err, data) => err ? res.writeHead(404).end() : res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-cache' }).end(data));
   fs.readFile(path.join(__dirname, file), 'utf8', (err, data) => {
     if (err) return res.writeHead(404).end();
     if (file === 'index.html') data = data.replace('<head>', '<head><meta name="ember-server">');

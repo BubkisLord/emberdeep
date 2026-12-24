@@ -2,11 +2,11 @@
 import { createRequire } from 'module'; const { chromium } = createRequire('/opt/npm-tools/node_modules/')('playwright');
 import http from 'http'; import fs from 'fs'; import path from 'path';
 const V = process.argv.slice(2), iS = V.indexOf('--sec'), sec = iS >= 0 ? +V[iS + 1] : 40, kits = V.includes('--kits'), pick = V[0] && !V[0].startsWith('--') && V[0] !== 'all' ? V[0].split(',') : null;
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), mime = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png' };
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html')); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': mime[f.split('.').pop()] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(0);
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu'] }); let bad = 0;
 try {
-  const p = await b.newPage(); p.on('pageerror', e => { bad++; console.log('PAGEERROR', e.message); }); await p.goto(`http://localhost:${srv.address().port}/`, { waitUntil: 'load' }); await p.waitForTimeout(300);
+  const p = await b.newPage(); p.on('pageerror', e => { bad++; console.log('PAGEERROR', e.message); }); await p.goto(`http://localhost:${srv.address().port}/`, { waitUntil: 'load' }); await p.waitForTimeout(300); await p.evaluate(() => G.artReady && G.artReady.then(() => 0));
   const list = await p.evaluate(([pick, kits]) => { const L = []; for (const id of pick || Object.keys(G.classes)) { L.push([id, {}]); if (kits) for (const s of ['fire', 'a1', 'a2', 'ult']) for (const v in (G.classes[id].variants || {})[s] || {}) L.push([id, { [s]: v }]); } return L; }, [pick, kits]);
   console.log('hero                      primary 1/4/8 foes    whole kit 1/4/8 foes   heals/min');
   for (const [id, load] of list) { const r = await p.evaluate(async ([id, load, sec]) => {

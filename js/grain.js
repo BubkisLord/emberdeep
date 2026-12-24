@@ -5,19 +5,21 @@
 {
 const PI = Math.PI, TAU = PI * 2, rd = Math.round;
 // ---------- enlarging: Scale2x rounds the staircase that plain doubling leaves ----------
-const twice = src => {
+const twice = src => { try { return smooth2(src); } catch (e) { const c = G.canvas(src.width * 2, src.height * 2), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, 0, c.width, c.height); return c; } }; // a page opened from disk may not read a picture's pixels
+const smooth2 = src => {
   const w = src.width, h = src.height, A = new Uint32Array(src.getContext('2d').getImageData(0, 0, w, h).data.buffer), W = w * 2, im = new ImageData(W, h * 2), B = new Uint32Array(im.data.buffer);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, e = A[k], b = j ? A[k - w] : 0, d = i ? A[k - 1] : 0, f = i < w - 1 ? A[k + 1] : 0, q = j < h - 1 ? A[k + w] : 0, o = (j * W + i) * 2; if (b !== q && d !== f) { B[o] = d === b ? d : e; B[o + 1] = b === f ? f : e; B[o + W] = d === q ? d : e; B[o + W + 1] = q === f ? f : e; } else B[o] = B[o + 1] = B[o + W] = B[o + W + 1] = e; }
   const c = G.canvas(W, h * 2); c.getContext('2d').putImageData(im, 0, 0); return c;
 };
 G.twice = twice;
-const FINE = new WeakMap(), fine = img => { let f = FINE.get(img); if (!f) FINE.set(img, f = twice(twice(img))); return f; };
+let FINE = new WeakMap(); const fine = img => { let f = FINE.get(img); if (!f) FINE.set(img, f = twice(twice(img))); return f; };
 /** a sprite frame redrawn at sx × sy with a one-pixel outline: as if it had been drawn that size */
 const FIT = new Map(), fit = (s, i, sx, sy) => {
   const k = s.name + '|' + i + '|' + sx + '|' + sy; let r = FIT.get(k); if (r) return r; if (FIT.size > 700) FIT.clear();
   const src = s.raw ? s.raw[i] : s.frames[i], F = fine(src), w = Math.max(1, rd(src.width * sx)), h = Math.max(1, rd(src.height * sy)), c = G.canvas(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(F, 0, 0, F.width, F.height, 0, 0, w, h);
   const img = s.raw ? G.outline(c, s.rim) : c, e = s.raw ? 1 : 0; r = { img, ox: rd((s.ox - e) * sx) + e, oy: rd((s.oy - e) * sy) + e, white: null }; FIT.set(k, r); return r;
 };
+G.artFresh = () => { FIT.clear(); FINE = new WeakMap(); };
 const q20 = v => Math.max(.05, rd(v * 20) / 20);
 /** G.draw on the game canvas for anything turned or resized. Returns false when plain drawing is right. */
 const resized = (ctx, s, i, x, y, o) => {
