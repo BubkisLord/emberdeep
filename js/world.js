@@ -104,7 +104,7 @@ function hurt(p, dmg, src, ang) {
   if (p.stats.armor > 0 && G.R.chance(p.stats.armor)) dmg = Math.max(0, dmg - 1);
   p.iframes = .7; p.flash = .15; if (dmg <= 0) { G.float(p.x, p.y - 14, 'BLOCK', '#9cf'); return false; }
   if (p.shield > 0) { const s = Math.min(p.shield, dmg); p.shield -= s; dmg -= s; }
-  p.hp -= dmg; if (dmg > 0) G.hook(p, 'onWound', dmg, src); G.shake(4); G.sfx('hurt', p.x, p.y); G.fx('hurt', p.x, p.y); p.ult = Math.min(100, p.ult + 4); G.emit('playerHurt', p, src);
+  p.hp -= dmg; if (dmg > 0) G.hook(p, 'onWound', dmg, src); G.shake(4); if (!G.online()) G.hitstop = Math.max(G.hitstop || 0, 3); /* a beat of stillness so you see what hit you */ G.sfx('hurt', p.x, p.y); G.fx('hurt', p.x, p.y); p.ult = Math.min(100, p.ult + 4); G.emit('playerHurt', p, src);
   if (p.hp <= 0) { p.hp = 0; if (G.hook(p, 'onFatal', true) === false) { p.hp = Math.max(1, p.hp); return true; }
     if (G.players.length === 1 && p.phoenix > 0) { p.phoenix--; p.hp = Math.ceil(p.maxHp / 3); p.iframes = 2.5; G.clearBullets(p.x, p.y, 160); G.castFx('phoenix', p.x, p.y); G.castSfx('revive', p.x, p.y); G.emit('phoenix', p); return true; }
     p.lastSrc = src; G.cast('down', p.id, src); }
