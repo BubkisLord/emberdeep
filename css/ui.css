@@ -1028,12 +1028,13 @@
   gap: 12px;
   margin: 6px 0 14px;
 }
-#ui input.joinCode {
+#ui input.address {
   font:
-    calc(var(--u) * 10)/1.3 ui-monospace,
+    bold clamp(16px, 2.5vw, 22px)/1.3 ui-monospace,
     Menlo,
     Consolas,
     monospace;
+  text-align: center;
   background: var(--tx-brass) 0 0 / calc(var(--u) * 96);
   color: #2a1620;
   border: 0;
@@ -1041,27 +1042,13 @@
   min-height: calc(var(--u) * 29);
   clip-path: polygon(1% 0, 99% 0, 100% 12%, 100% 88%, 99% 100%, 1% 100%, 0 88%, 0 12%);
 }
-#ui input.joinCode:focus {
+#ui input.address:focus {
   box-shadow: inset 0 -4px var(--glow);
 }
-#ui input.joinCode::placeholder {
+#ui input.address::placeholder {
   color: #684126;
-}
-#ui input.joinCode {
-  text-align: center;
-  letter-spacing: 0.16em;
-  font-weight: bold;
-  font-size: calc(var(--u) * 14);
-  text-transform: uppercase;
-}
-#ui input.joinCode::placeholder {
-  font-size: calc(var(--u) * 10);
-  letter-spacing: 0.06em;
+  font-size: clamp(13px, 2.5vw, 20px);
   font-weight: normal;
-}
-#ui .serverPlate input {
-  font-size: clamp(16px, 3vw, 28px);
-  letter-spacing: 0.1em;
 }
 .connectButtons {
   display: flex;

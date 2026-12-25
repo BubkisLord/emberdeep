@@ -5,10 +5,10 @@ const globals = Object.fromEntries(browser.split(' ').map(name => [name, 'readon
 module.exports = [
   {
     files: ['js/**/*.js'],
-    languageOptions: { sourceType: 'script', globals: { ...globals, G: 'writable', TAU: 'readonly', T: 'readonly', JoinCode: 'readonly' } },
+    languageOptions: { sourceType: 'script', globals: { ...globals, G: 'writable', TAU: 'readonly', T: 'readonly', Relay: 'readonly' } },
     rules: {
       'no-undef': 'error',
-      'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true, varsIgnorePattern: '^(G|JoinCode)$' }],
+      'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true, varsIgnorePattern: '^(G|Relay)$' }],
       'no-dupe-keys': 'error',
       'no-dupe-args': 'error',
       'no-const-assign': 'error',

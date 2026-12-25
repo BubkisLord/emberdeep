@@ -8,7 +8,7 @@ import fs from 'fs';
 import os from 'os';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const { WebSocket } = createRequire(import.meta.url)('../server/ws');
-const JoinCode = createRequire(import.meta.url)('../js/join-code.js');
+const Relay = createRequire(import.meta.url)('../js/relay.js');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'embertav-'));
 const off = path.join(dir, 'offline.cjs');
 fs.writeFileSync(off, 'globalThis.fetch = async () => { throw Error("offline"); };');
@@ -18,7 +18,7 @@ const ok = (c, m) => {
   console.log((c ? '  ok   ' : '  FAIL ') + m);
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const env = { ...process.env, BIND: '127.0.0.1', NO_UPDATE: '1' };
+const env = { ...process.env, BIND: '127.0.0.1', PORT: String(Relay.port), NO_UPDATE: '1' };
 delete env.PUBLIC_IPV4;
 const srv = spawn(process.execPath, ['--require', off, path.join(root, 'server.cjs')], {
   env,
@@ -28,8 +28,7 @@ await new Promise((r, no) => {
   srv.stdout.once('data', r);
   srv.once('exit', () => no(Error('server did not start (is port 5000 free?)')));
 });
-const code = JoinCode.encode('127.0.0.1');
-const URL0 = 'http://127.0.0.1:' + JoinCode.port;
+const URL0 = 'http://127.0.0.1:' + Relay.port;
 let b;
 const until = async (p, f, ms = 5000, a) => {
   for (const t = Date.now(); Date.now() - t < ms; await sleep(50)) {
@@ -48,7 +47,7 @@ try {
       '--disable-backgrounding-occluded-windows',
     ],
   });
-  const page = async (name, role) => {
+  const page = async (name, role, address = '') => {
     const p = await (await b.newContext({ viewport: { width: 720, height: 405 } })).newPage();
     p.setDefaultTimeout(6000);
     p.on('pageerror', e => {
@@ -60,14 +59,14 @@ try {
       G.save.name = n;
       G.ui.show('online');
     }, name);
-    await p.fill('[data-k=code]', code);
+    await p.fill('[data-k=address]', address);
     await p.click(`[data-k=${role}]`);
     ok(await until(p, () => G.ui.current() === 'home' && !!G.net.lobby), name + ' walks in');
     return p;
   };
-  const H = await page('Hal', 'host');
+  const H = await page('Hal', 'host', '127.0.0.1:' + Relay.port);
   const A = await page('Anna', 'join');
-  const B = await page('Bo', 'join');
+  const B = await page('Bo', 'join', URL0.replace('http:', 'ws:') + '/relay');
   const all = [H, A, B];
   const who = p => p.evaluate(() => G.net.lobby.players.map(q => q.cls).join());
   const me = p =>
@@ -216,7 +215,7 @@ try {
   const raw = () =>
     new Promise(r => {
       const w = new WebSocket(
-        `ws://127.0.0.1:${JoinCode.port}/relay?role=guest&token=${Math.random().toString(16).slice(2).padEnd(32, '0').slice(0, 32)}`,
+        `ws://127.0.0.1:${Relay.port}/relay?role=guest&token=${Math.random().toString(16).slice(2).padEnd(32, '0').slice(0, 32)}`,
       );
       w.on('message', d => {
         const m = JSON.parse(d);

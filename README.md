@@ -4,7 +4,7 @@ A pixel-art, top-down co-op roguelite with bullet-hell bosses. 1–4 players, ni
 
 ## Play
 - **Solo or couch co-op:** open `index.html`.
-- **Online:** run `node server.cjs` (Node 20+), open the printed address and choose Online co-op, then Host. It updates itself from `main` at every start (`NO_UPDATE=1` to skip). See [HOSTING.txt](HOSTING.txt).
+- **Online:** run `node server.cjs` (Node 20+), open the printed address and choose Online co-op, then Host. Friends can enter an IP, IP:port or WebSocket URL. For a tunnel, run `ngrok http 5000` and share its HTTPS link. The server updates itself from `main` at every start (`NO_UPDATE=1` to skip). See [HOSTING.txt](HOSTING.txt).
 
 Between runs everybody is in the tavern: walk about, talk to Nan at the bar and to whoever is at the tables, take over a hero, then use the stairs to descend.
 
@@ -22,7 +22,7 @@ Between runs everybody is in the tavern: walk about, talk to Nan at the bar and 
 | `js/tavern.js`, `people.js` | the tavern between runs, who is in it and what they say |
 | `js/ui/`, `input.js`, `font.js`, `css/` | one file per screen, controls, letters |
 | `js/scores.js`, `music.js`, `audio.js` | written tunes, the live band, sound effects |
-| `js/net.js`, `join-code.js`, `server.cjs`, `server/` | online play. The server sends all scripts as one file |
+| `js/net.js`, `relay.js`, `server.cjs`, `server/` | online play. The server sends all scripts as one file |
 | `js/dev.js` | developer mode (Settings → Developer): damage keys, whole map, travel anywhere |
 | `tools/` | tests and measuring tools (need Playwright and Chrome). `node tools/check.mjs` runs the checks |
 

@@ -18,9 +18,10 @@ function serve() {
   const { randomBytes } = require('node:crypto');
   const { WebSocket, WebSocketServer } = require('./server/ws');
 
-  const JoinCode = require('./js/join-code');
-  const port = JoinCode.port;
+  const Relay = require('./js/relay');
   const publicIP = require('./server/public-ip.cjs');
+  const port = Number(process.env.PORT || Relay.port);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('PORT must be between 1 and 65535.');
   let bind = process.env.BIND || '0.0.0.0';
   const lan = Object.values(os.networkInterfaces())
     .flat()
@@ -39,7 +40,7 @@ function serve() {
   // security: clearing the site data or using another browser gives a new token.
   // Blocking the bare address instead would also lock out everybody else in the
   // same house, or all players if the server sits behind a TLS proxy. To keep a
-  // determined person out, restart hosting and share the code with fewer people.
+  // determined person out, restrict access to the server or change the tunnel address.
   let sentHome = [];
   const isToken = t => /^[a-f0-9]{32}$/.test(t || '');
   const isSentHome = (address, token) =>
@@ -99,15 +100,14 @@ function serve() {
     // The host can play immediately, even if internet discovery is slow or offline.
     if (socket === host) {
       publicIP(req.socket.localAddress)
-        .then(ip => ip && JoinCode.encode(ip))
         .catch(() => {
           console.warn('Public IP unavailable. Set PUBLIC_IPV4 manually or retry hosting.');
           return null;
         })
-        .then(publicCode => {
+        .then(ip => {
           if (socket !== host || socket.readyState !== WebSocket.OPEN) return;
-          if (publicCode) console.log('Public join code ' + publicCode);
-          socket.send(JSON.stringify({ publicCode }));
+          if (ip) console.log('Public address   ' + ip + ':' + port);
+          socket.send(JSON.stringify({ publicIP: ip, port }));
         });
     }
     socket.on('message', (data, binary) => {
@@ -160,12 +160,12 @@ function serve() {
     // specific interface is still available. Never substitute another port.
     if (error.code === 'EADDRINUSE' && !process.env.BIND && bind === '0.0.0.0') {
       bind = lan[0] || '127.0.0.1';
-      console.log('Port 5000 is busy on the wildcard address. Trying ' + bind + ' only.');
+      console.log('Port ' + port + ' is busy on the wildcard address. Trying ' + bind + ' only.');
       return server.listen(port, bind);
     }
     console.error(
       error.code === 'EADDRINUSE'
-        ? 'Port 5000 is in use. Free it or set BIND to another local IPv4 address.'
+        ? 'Port ' + port + ' is in use. Choose another PORT or set BIND to a local IPv4 address.'
         : error.message,
     );
     process.exit(1);
@@ -177,12 +177,14 @@ function serve() {
     }
     for (const ip of lan) {
       if (bind === '0.0.0.0' || ip === bind) {
-        console.log('On this network  http://' + ip + ':' + port + '    LAN only ' + JoinCode.encode(ip));
+        console.log('On this network  http://' + ip + ':' + port);
       }
     }
     if (!process.env.PUBLIC_IPV4) {
       console.log('Hosting automatically looks up the public IPv4 via ipify when needed.');
     }
+    const target = bind === '0.0.0.0' || bind === '127.0.0.1' ? port : 'http://' + bind + ':' + port;
+    console.log('For an HTTP tunnel, run ngrok http ' + target + ' and share its HTTPS link.');
     console.log('Keep this window open while playing. Press Ctrl+C to stop.');
   });
   server.listen(port, bind);
