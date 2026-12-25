@@ -8,6 +8,8 @@
   // from the lit top edge of a bar down to its shaded underside
   const BLOOD = ['#ee5a4a', '#c42a3a', '#8f1f2c', '#5c1420'];
   const STEEL = ['#b4d6ee', '#6a9cc8', '#3a6690', '#24405e'];
+  // what was just lost, before it drains away
+  const PALE = '#efe0c8';
   const DOWN = '#8f1f2c';
   const WIDTH = 172;
   const HEIGHT = 54;
@@ -78,7 +80,10 @@
     m.broke += J.dt;
     if (p.hp < m.hp) m.hit = 0;
     if (p.hp > m.hp) m.healed = 0;
-    if (p.shield < m.block) m.broke = 0;
+    if (p.shield < m.block) {
+      m.broke = 0;
+      m.had = m.block;
+    }
     const lost = m.hp - p.hp;
     m.hp = p.hp;
     m.block = p.shield;
@@ -86,60 +91,222 @@
     if (m.hit > 0.3) m.shown = Math.max(p.hp, m.shown - J.dt * p.maxHp * 0.9);
     return { m, lost };
   }
-  /** Block lies over the last part of the health: that part breaks first. `own`: the bar of somebody at this machine. */
-  function lifeBar(c, p, x, y, w, h, own) {
-    const { m, lost } = healthMemory(p);
+  const isLow = p => p.hp > 0 && p.hp <= Math.max(2, p.maxHp * 0.25);
+  /** a friend's health; block lies over it from the start */
+  function lifeBar(c, p, x, y, w, h) {
+    const { m } = healthMemory(p);
     const at = hp => Math.round((w * clamp(hp, 0, p.maxHp)) / p.maxHp);
-    if (own && m.hit < 0.28 && !calm()) x += Math.floor(m.hit * 40) % 2 ? 1 : -1;
     c.fillStyle = C.ink;
     c.fillRect(x - 1, y - 1, w + 2, h + 2);
     c.fillStyle = '#1c1824';
     c.fillRect(x, y, w, h);
-    if (m.shown > p.hp) {
-      c.fillStyle = m.hit < 0.1 ? '#ffffff' : '#efe0c8';
-      c.fillRect(x + at(p.hp), y, at(m.shown) - at(p.hp), h);
-    }
+    c.fillStyle = PALE;
+    c.fillRect(x, y, at(m.shown), h);
     shaded(c, x, y, at(p.hp), h, BLOOD);
-    const low = own && p.hp > 0 && p.hp <= Math.max(2, p.maxHp * 0.25);
-    if (low && Math.sin(H.ph * 9) > 0.4) {
-      c.fillStyle = '#ff9a8a';
-      c.fillRect(x, y, at(p.hp), Math.ceil(h / 3));
-    }
-    if (p.shield > 0 && p.hp > 0) {
-      const from = at(p.hp - p.shield);
-      const to = at(p.hp);
-      shaded(c, x + from, y, to - from, h, STEEL);
+    if (p.shield > 0 && !p.downed) {
+      shaded(c, x, y, at(p.shield), h, STEEL);
       c.fillStyle = C.ink;
-      if (from > 0) c.fillRect(x + from - 1, y, 1, h);
-      c.fillStyle = '#e6f4ff';
-      c.fillRect(x + to - 1, y, 1, h);
-      if (h > 6) {
-        c.fillStyle = STEEL[0];
-        for (let rivet = from + 2; rivet < to - 2; rivet += 6) c.fillRect(x + rivet, y + h - 3, 1, 1);
-      }
-    }
-    if (own && (m.broke < 0.09 || m.healed < 0.09) && !calm()) {
-      c.fillStyle = m.broke < 0.09 ? '#e6f4ff' : '#ffd0c0';
-      c.fillRect(x, y, at(p.hp), h);
-    }
-    if (h > 6) {
-      const alpha = c.globalAlpha;
-      c.globalAlpha = alpha * 0.65;
-      c.fillStyle = C.ink;
-      for (let hp = 2; hp < p.maxHp; hp += 2) c.fillRect(x + at(hp), y + 1, 1, h - 2);
-      c.globalAlpha = alpha;
-    }
-    if (own && lost > 0) {
-      shards(x + at(p.hp) + at(lost) / 2, y + h / 2, 6 * lost, ['#ff8a7a', '#e8404a', '#fff'], 75, { life: 0.5 });
-      if (!calm()) G.sfx('crack');
+      c.fillRect(x + at(p.shield), y, 1, h);
     }
   }
-  const lifeText = (c, p, x, y) => {
-    // more block than health cannot be laid over it: say how much
-    const more = p.shield > p.hp ? '+' + p.shield : '';
-    G.text(c, Math.max(0, p.hp) + '/' + p.maxHp, x - (more ? G.textW(more) + 2 : 0), y, '#fff', 'r');
-    if (more) G.text(c, more, x, y, STEEL[0], 'r');
+
+  // ---------- the vial ----------
+  // How tall each column of the fittings is, against the full height of the vial.
+  // The foot is turned iron with a point; the neck is glass, then cork, then a cap of sealing wax.
+  const FOOT = [-12, -10, -8, -10, -12, -8, -4, 0, 0, -2];
+  const NECK = [
+    [-2, 'iron'],
+    [0, 'iron'],
+    [0, 'iron'],
+    [-6, 'glass'],
+    [-6, 'glass'],
+    [-7, 'cork'],
+    [-7, 'cork'],
+    [-5, 'wax'],
+    [-4, 'wax'],
+    [-5, 'wax'],
+  ];
+  const STUFF = {
+    iron: ['#a39bb0', '#6f667f', '#4a4358', '#2e2938'],
+    glass: ['#9fb2c4', '#46566a', '#2c3646', '#1c232e'],
+    cork: ['#b98d5e', '#8f6540', '#6b482e', '#46301f'],
+    wax: ['#c8505a', '#8f1f2c', '#66141f', '#420c15'],
   };
+  /** one upright column, round like a turned rod: lit a little below its top, dark underneath */
+  const rod = (c, x, mid, tall, stuff) => {
+    const tones = STUFF[stuff];
+    const top = mid - (tall >> 1);
+    for (let row = 0; row < tall; row++) {
+      const depth = tall < 3 ? 0.4 : row / (tall - 1);
+      c.fillStyle = tones[depth < 0.12 ? 1 : depth < 0.32 ? 0 : depth < 0.6 ? 1 : depth < 0.85 ? 2 : 3];
+      c.fillRect(x, top + row, 1, 1);
+    }
+  };
+  const fitting = (c, x, mid, h, columns) => {
+    const heights = columns.map(([less]) => Math.max(1, h + less));
+    c.fillStyle = C.ink;
+    heights.forEach((tall, i) => c.fillRect(x + i - 1, mid - (tall >> 1) - 1, 3, tall + 2));
+    heights.forEach((tall, i) => rod(c, x + i, mid, tall, columns[i][1]));
+  };
+  const VIAL_ENDS = FOOT.length + NECK.length;
+  // the blood from the top of the glass to the bottom
+  const BLOOD_ROWS = [
+    '#7d1a28',
+    '#b52a38',
+    '#d8424a',
+    '#cc3642',
+    '#bb2c3a',
+    '#a62534',
+    '#8f1f2c',
+    '#741826',
+    '#54101c',
+  ];
+  const BLOOD_BRIGHT = [
+    '#b83a44',
+    '#e8606a',
+    '#ff8a80',
+    '#f56a62',
+    '#e8554f',
+    '#d04444',
+    '#b53640',
+    '#962a34',
+    '#6e1a26',
+  ];
+  const STEEL_ROWS = [
+    '#6d8096',
+    '#a9bccd',
+    '#c6d6e2',
+    '#9fb3c6',
+    '#8298ae',
+    '#6d8399',
+    '#586d84',
+    '#44576c',
+    '#303f51',
+  ];
+  const rowOf = (rows, row, tall) => rows[Math.min(rows.length - 1, Math.floor((row / tall) * rows.length))];
+  /** Somebody at this machine: their health as blood in a lying vial, block as steel round its start. `h` is odd. */
+  function vial(c, p, x, y, w, h) {
+    const { m, lost } = healthMemory(p);
+    if (m.hit < 0.28 && !calm()) x += Math.floor(m.hit * 40) % 2 ? 1 : -1;
+    const mid = y + (h >> 1);
+    const left = x + FOOT.length;
+    const wide = w - VIAL_ENDS;
+    const top = y + 2;
+    const tall = h - 4;
+    const at = hp => Math.round((wide * clamp(hp, 0, p.maxHp)) / p.maxHp);
+    // glass
+    c.fillStyle = C.ink;
+    c.fillRect(left, y, wide, h);
+    c.fillStyle = '#56667a';
+    c.fillRect(left, y + 1, wide, 1);
+    c.fillStyle = '#2b3442';
+    c.fillRect(left, y + h - 2, wide, 1);
+    c.fillStyle = '#15131d';
+    c.fillRect(left, top, wide, tall);
+    c.fillStyle = '#1e1c29';
+    c.fillRect(left, top + 1, wide, Math.floor(tall / 2));
+    // blood: its face swells and leans, harder after a hit
+    const unrest = calm() ? 0 : 0.7 + 2.6 * Math.max(0, 1 - m.hit / 0.8) + 1.4 * Math.max(0, 1 - m.healed / 0.8);
+    const reach = (hp, row) => {
+      const end = at(hp);
+      if (hp <= 0 || hp >= p.maxHp) return end;
+      const bulge = 1.6 * Math.sin((Math.PI * (row + 0.5)) / tall);
+      return clamp(Math.round(end - 1 + bulge + unrest * Math.sin(H.ph * 3.2 + row * 0.55)), 1, wide);
+    };
+    const pulse = isLow(p) && Math.sin(H.ph * 9) > 0.4;
+    for (let row = 0; row < tall; row++) {
+      const end = reach(p.hp, row);
+      const ghost = reach(m.shown, row);
+      if (ghost > end) {
+        c.fillStyle = m.hit < 0.1 ? '#ffffff' : PALE;
+        c.fillRect(left, top + row, ghost, 1);
+      }
+      if (!end) continue;
+      c.fillStyle = rowOf(pulse ? BLOOD_BRIGHT : BLOOD_ROWS, row, tall);
+      c.fillRect(left, top + row, end, 1);
+      if (p.hp < p.maxHp) {
+        c.fillStyle = '#f0766a';
+        c.fillRect(left + end - 1, top + row, 1, 1);
+      }
+    }
+    // a few bubbles on their way up
+    const full = at(p.hp);
+    if (!calm() && tall > 6) {
+      for (let i = 0; i < 5; i++) {
+        const age = (H.ph * (0.35 + i * 0.05) + i * 0.37) % 1;
+        const bx = Math.round((0.12 + i * 0.19) * wide + Math.sin(H.ph * 2 + i) * 1.2);
+        if (bx > full - 4) continue;
+        c.fillStyle = age > 0.85 ? '#f0a098' : '#e0626a';
+        c.fillRect(left + bx, top + Math.round((1 - age) * (tall - 2)), 1, 1);
+      }
+    }
+    // every second point of health is scratched into the glass
+    c.fillStyle = 'rgba(11,8,20,.75)';
+    for (let hp = 2; hp < p.maxHp; hp += 2) c.fillRect(left + at(hp), top + tall - 3, 1, 3);
+    if (p.shield > 0 && p.hp > 0)
+      blockSleeve(c, p, left, top, wide, tall, Math.max(at(p.shield), G.textW(p.shield) + 4));
+    if ((m.broke < 0.09 || m.healed < 0.09) && !calm()) {
+      const struck = m.broke < 0.09;
+      c.fillStyle = struck ? '#e6f4ff' : '#ffd0c0';
+      c.fillRect(left, top, struck ? Math.max(at(m.had), 9) : full, tall);
+    }
+    // light on the glass
+    const alpha = c.globalAlpha;
+    c.globalAlpha = alpha * 0.4;
+    c.fillStyle = '#ffffff';
+    c.fillRect(left + 3, top + 1, Math.round(wide * 0.42), 1);
+    c.fillRect(left + 6 + Math.round(wide * 0.42), top + 1, 5, 1);
+    c.fillRect(left + wide - 9, top + 1, 5, 1);
+    c.globalAlpha = alpha;
+    fitting(
+      c,
+      x,
+      mid,
+      h,
+      FOOT.map(less => [less, 'iron']),
+    );
+    fitting(c, left + wide, mid, h, NECK);
+    // iron points that hold the glass
+    for (const [px, dir] of [
+      [left, 1],
+      [left + wide - 1, -1],
+    ]) {
+      for (const [n, long] of [
+        [0, 5],
+        [1, 3],
+        [2, 1],
+      ]) {
+        const from = dir > 0 ? px : px - long + 1;
+        c.fillStyle = n ? STUFF.iron[1] : STUFF.iron[0];
+        c.fillRect(from, y + 1 + n, long, 1);
+        c.fillStyle = n ? STUFF.iron[2] : STUFF.iron[3];
+        c.fillRect(from, y + h - 2 - n, long, 1);
+      }
+    }
+    if (lost > 0) {
+      shards(left + full + at(lost) / 2, mid, 6 * lost, ['#ff8a7a', '#e8404a', '#fff'], 75, { life: 0.5 });
+      if (!calm()) G.sfx('crack');
+    }
+    G.text(c, Math.max(0, p.hp) + '/' + p.maxHp, left + wide - 4, mid - 4, '#fff', 'r');
+  }
+  function blockSleeve(c, p, x, y, wide, tall, long) {
+    long = Math.min(long, wide);
+    const thick = p.shield >= p.hp ? tall - 2 : tall;
+    if (thick < tall) {
+      // it would hide the health altogether: let the last of the blood show under it
+      c.fillStyle = '#e8424a';
+      c.fillRect(x, y + thick, Math.round((wide * p.hp) / p.maxHp), 2);
+    }
+    for (let row = 0; row < thick; row++) {
+      c.fillStyle = rowOf(STEEL_ROWS, row, thick);
+      c.fillRect(x, y + row, long, 1);
+    }
+    c.fillStyle = C.ink;
+    c.fillRect(x + long, y, 1, thick);
+    c.fillStyle = '#dce8f0';
+    c.fillRect(x + long - 1, y, 1, thick - 2);
+    G.text(c, p.shield, x + Math.round(long / 2), y + (tall >> 1) - 4, '#fff', 'c');
+  }
 
   // ---------- statuses ----------
   const GLYPHS = {
@@ -216,30 +383,33 @@
     c.fillStyle = IRON.well;
     c.fillRect(x + 3, y + 40, 38, 11);
     G.text(c, G.people.heroes[p.cls] || '', x + 23, y + 41, C.parch, 'c');
-    lifeBar(c, p, x + 47, y + 6, 120, 10, true);
-    lifeText(c, p, x + 165, y + 7);
+    vial(c, p, x + 46, y + 3, 123, 15);
     ['dash', 'alt', 'a1', 'a2', 'ult'].forEach((slot, i) => ability(c, p, slot, x + 59 + i * 23, y + 30, 10, scheme));
   }
-  /** a small plate: a friend's, or your own where the abilities are elsewhere */
-  function smallPlate(c, p, x, y, w, own) {
-    box(c, x, y, w, 20, p.downed ? DOWN : IRON.line);
-    c.fillStyle = own ? C.ember : col(p.slot);
+  /** a friend's plate */
+  function smallPlate(c, p, x, y) {
+    box(c, x, y, FRIEND_W, 20, p.downed ? DOWN : IRON.line);
+    c.fillStyle = col(p.slot);
     c.fillRect(x + 1, y + 1, 2, 18);
     face(c, p, x + 3, y + 1, 18, 18, 2);
-    const name = own ? G.people.heroes[p.cls] || p.name : p.name;
     c.save();
     c.beginPath();
-    c.rect(x, y, w - (p.downed || own ? 30 : 8), 20);
+    c.rect(x, y, FRIEND_W - (p.downed ? 30 : 8), 20);
     c.clip();
-    G.text(c, name, x + 25, y + 1, p.downed ? C.red : C.parch);
+    G.text(c, p.name, x + 25, y + 1, p.downed ? C.red : C.parch);
     c.restore();
-    if (p.downed) G.text(c, 'Down', x + w - 3, y + 1, C.red, 'r');
-    else if (own) lifeText(c, p, x + w - 3, y + 1);
+    if (p.downed) G.text(c, 'Down', x + FRIEND_W - 3, y + 1, C.red, 'r');
     else if (p.ult >= 100) {
       c.fillStyle = C.glow;
-      c.fillRect(x + w - 6, y + 3, 3, 5);
+      c.fillRect(x + FRIEND_W - 6, y + 3, 3, 5);
     }
-    lifeBar(c, p, x + 25, y + (own ? 12 : 13), w - 29, own ? 5 : 4, own);
+    lifeBar(c, p, x + 25, y + 13, FRIEND_W - 29, 4);
+  }
+  /** your own plate where the abilities are elsewhere */
+  function ownSmallPlate(c, p, x, y, w) {
+    box(c, x, y, w, 20, p.downed ? DOWN : IRON.line);
+    face(c, p, x + 1, y + 1, 18, 18, 2);
+    vial(c, p, x + 21, y + 3, w - 23, 13);
   }
   const friendsOf = me => G.players.filter(p => p !== me && !p.local);
   const near = (p, x, y, w, h) => {
@@ -265,7 +435,7 @@
     let top = statusRows(to, me, x, y - 16, WIDTH, -14, 6);
     top = Math.min(top, y - 16) - 11;
     for (const p of friends) {
-      smallPlate(to, p, x, top, FRIEND_W, false);
+      smallPlate(to, p, x, top);
       top -= 24;
     }
     if (to === c) return;
@@ -276,7 +446,7 @@
   /** friends under each other, for narrow and touch screens; gives the y behind them */
   function friendList(c, me, x, y) {
     for (const p of friendsOf(me)) {
-      smallPlate(c, p, x + 1, y + 1, FRIEND_W, false);
+      smallPlate(c, p, x + 1, y + 1);
       y += 24;
     }
     return y;
@@ -328,8 +498,8 @@
 
   // used by the other files of this group
   Object.assign(shared, {
-    lifeBar,
-    smallPlate,
+    vial,
+    ownSmallPlate,
     leftSide,
     friendList,
     statusRows,

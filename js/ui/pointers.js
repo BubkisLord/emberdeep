@@ -28,8 +28,8 @@
     juiceUnder,
     juiceOver,
     H,
-    lifeBar,
-    smallPlate,
+    vial,
+    ownSmallPlate,
     leftSide,
     friendList,
     statusRows,
@@ -463,7 +463,7 @@
     } else if (wide) {
       leftSide(c, me, x0 + 1, V.h - 5 - S.b, watching ? null : sch);
     } else {
-      smallPlate(c, me, x0 + 1, y + 1, port ? Math.min(122, V.w - 78) : 122, true);
+      ownSmallPlate(c, me, x0 + 1, y + 1, port ? Math.min(122, V.w - 78) : 122);
       y += 25;
       purse(c, me, run.keys, x0, y);
       y += 11;
@@ -650,7 +650,7 @@
         if (p.downed) G.text(c, 'DOWN', X + pw - 4, Y + 4, C.red, 'r');
         spr(c, 'u_coin', 0, X + 4, Y + 27);
         G.text(c, p.gold, X + 13, Y + 27, C.glow);
-        lifeBar(c, p, X + 5, Y + 15, pw - 65, 8, true);
+        vial(c, p, X + 3, Y + 13, pw - 60, 13);
         ['a1', 'a2', 'ult'].forEach((k, j) => ability(c, p, k, X + pw - 46 + j * 18, Y + 13, 8, null));
         const ls = ['a1', 'a2', 'ult'];
         ls.forEach((k, j) => G.text(c, inp.label(k, sc), X + pw - 46 + j * 18, Y + 24, C.dim, 'c'));
