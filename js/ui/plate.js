@@ -242,11 +242,6 @@
     lifeBar(c, p, x + 25, y + (own ? 12 : 13), w - 29, own ? 5 : 4, own);
   }
   const friendsOf = me => G.players.filter(p => p !== me && !p.local);
-  const friendRow = (c, p, x, y) => {
-    smallPlate(c, p, x, y, FRIEND_W, false);
-    const worst = p.downed ? null : statusesOf(p)[0];
-    if (worst) statusTag(c, p, worst, x + FRIEND_W + 4, y + 4);
-  };
   const near = (p, x, y, w, h) => {
     const px = p.x - G.cam.ox;
     const py = p.y - G.cam.oy;
@@ -270,7 +265,7 @@
     let top = statusRows(to, me, x, y - 16, WIDTH, -14, 6);
     top = Math.min(top, y - 16) - 11;
     for (const p of friends) {
-      friendRow(to, p, x, top);
+      smallPlate(to, p, x, top, FRIEND_W, false);
       top -= 24;
     }
     if (to === c) return;
@@ -281,7 +276,7 @@
   /** friends under each other, for narrow and touch screens; gives the y behind them */
   function friendList(c, me, x, y) {
     for (const p of friendsOf(me)) {
-      friendRow(c, p, x + 1, y + 1);
+      smallPlate(c, p, x + 1, y + 1, FRIEND_W, false);
       y += 24;
     }
     return y;
