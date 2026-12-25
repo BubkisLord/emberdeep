@@ -344,7 +344,7 @@
       box(px, X - 12, Y - 96, 24, 50, WD);
       ball(px, X, Y - 102, 21, 17, WD);
       px(X - 44, Y - 26, 88, 4, RD[2]);
-      for (const s of [-1, 1]) px(X + s * 50 - 2, Y - 28, 4, 38, GD[2]);
+      for (const s of [-1, 1]) px(X + s * 50 - 2, Y - 28, 4, 38, '#9b7b49');
     },
   };
   /** bookcases that shut like a lift. Be in the aisle. */
@@ -563,7 +563,7 @@
         const X = x + Math.cos(e.aux) * 14;
         const Y = y0 - 22;
         px.line(X, Y, X + Math.cos(g) * 46, Y + Math.sin(g) * 46, DARK, 6);
-        px.line(X, Y, X + Math.cos(g) * 45, Y + Math.sin(g) * 45, GD[2], 4);
+        px.line(X, Y, X + Math.cos(g) * 45, Y + Math.sin(g) * 45, '#9b7b49', 4);
         for (let i = 1; i < 9; i++) px(X + Math.cos(g) * i * 5, Y + Math.sin(g) * i * 5, 1, 2, '#7a4a12');
       }
       const n = Math.ceil((e.hp / e.maxHp) * 6);

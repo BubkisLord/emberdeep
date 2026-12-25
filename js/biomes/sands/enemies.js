@@ -42,7 +42,7 @@
       } else if (fly) {
         S(c, 'sands_scar', 2 + ((G.frame >> 1) % 2), e.x, e.y - 4, { rot: a, flash: o.flash });
       } else {
-        S(c, 'sands_scar', e.t * 12, e.x, e.y, o);
+        S(c, 'sands_scar', (e.t * 12) % 2, e.x, e.y, o);
       }
     },
     *brain(e) {

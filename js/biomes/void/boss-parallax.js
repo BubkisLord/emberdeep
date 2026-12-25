@@ -85,7 +85,7 @@
     if (other) {
       const a = G.ang(e.x, y, other.x, other.y);
       const L = 12 + r * 19;
-      c.fillStyle = near ? '#8a1630' : '#1a3a9a';
+      c.fillStyle = near ? '#65232c' : '#436390';
       for (let i = 0; i < 7; i++) {
         const q = i / 6;
         G.dot(c, round(e.x + cos(a) * L * q) - 2, round(y - 6 + sin(a) * L * q + sin(q * PI) * 5 * (1 - r)) - 2, 4);

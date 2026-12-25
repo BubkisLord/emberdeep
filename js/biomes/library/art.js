@@ -186,32 +186,6 @@
     light: 78,
     draw: (c, o) => G.draw(c, 'library_candle', G.time * 7 + o.id, o.dx, o.dy),
   };
-  G.paint(
-    'library_leaf',
-    9,
-    9,
-    4,
-    (px, f) => {
-      if (f === 0) {
-        px(1, 1, 7, 7, PG[2]);
-        for (let i = 0; i < 3; i++) px(2, 2 + i * 2, 5, 1, '#a8946a');
-      }
-      if (f === 1) {
-        px(1, 2, 7, 5, PG[2]);
-        px(2, 3, 5, 1, '#a8946a');
-        px(1, 6, 7, 1, PG[1]);
-      }
-      if (f === 2) {
-        px(0, 4, 9, 1, PG[3]);
-        px(1, 5, 7, 1, PG[0]);
-      }
-      if (f === 3) {
-        px(1, 2, 7, 5, PG[1]);
-        px(1, 2, 7, 1, PG[3]);
-      }
-    },
-    { outline: false },
-  );
   G.fxTypes.library_pages = (x, y, o) => {
     for (let i = 0; i < (o.n || 5); i++) {
       const a = Math.random() * TAU;

@@ -171,7 +171,7 @@
       c.globalAlpha = k;
       const bx = x + e.face * 3;
       const by = y - 62;
-      c.fillStyle = '#bff0ff';
+      c.fillStyle = '#e0a23c';
       if (G.time % 3.4 > 0.14) {
         G.dot(c, bx, by, 2);
         G.dot(c, bx + e.face * 4, by, 2);

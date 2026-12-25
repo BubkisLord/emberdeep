@@ -176,22 +176,6 @@
   // --- Gulper: frog that lives in puddles. 0-1 idle, 2-3 swelling, 4 spit
   /** gulper: a drain toad, warty and slime-dark; heavy lids over slit eyes, a long lipless mouth, a throat sac that swells pale and veined */
 
-  G.paint(
-    'sewers_ripple',
-    24,
-    12,
-    4,
-    (px, f) => {
-      const r = 4 + f * 2;
-      for (let i = 0; i < 28; i++) {
-        const a = (i / 28) * TAU;
-        px(12 + cos(a) * r, 6 + sin(a) * r * 0.45, 1, 1, f > 2 ? '#3a98a4' : '#9cf0e0');
-      }
-      px(9, 4, 2, 2, '#ffe24a');
-      px(14, 4, 2, 2, '#ffe24a');
-    },
-    { outline: false, fps: 6 },
-  );
   // --- Slurry: ambulatory sludge with a fish in it
   G.paint(
     'sewers_slurry',
@@ -223,22 +207,6 @@
 
   // --- Manhole Crab. 0-3 sidle, 4 claws up, 5 hidden in shell
 
-  // --- poppable bubble (0-1 wobble, 2-3 about to burst)
-  G.paint('sewers_bubble', 21, 21, 4, (px, f) => {
-    const hot = f > 1;
-    const rx = 9 + (f % 2) * 0.8;
-    const ry = 9.8 - (f % 2) * 0.8;
-    const x = 10;
-    const y = 10;
-    px.ell(x, y, rx, ry, hot ? '#ffb52a' : '#a8f0e0');
-    px.ell(x, y, rx - 1.4, ry - 1.4, hot ? 'rgba(160,80,20,1)' : '#2a8078');
-    px.ell(x, y, rx - 3, ry - 3, hot ? '#c8782a' : '#246c68');
-    px(5, 4, 4, 2, '#fff');
-    px(4, 6, 2, 2, '#fff');
-    px(13, 14, 3, 1, hot ? '#ffe89a' : '#d0fff0');
-    px.disc(10, 10, 2.4, hot ? '#fff0a0' : '#ecff5a');
-  });
-
   // --- Acorn Cadet. 0-3 march, 4 salute/windup; ball sprite for roll
   /** acorn cadet: a nut-shell trooper; the cap is a helmet pulled low, the face a dark visor slot with two small lights */
 
@@ -256,24 +224,6 @@
 
   // Madame Siphon the eel: 0 idle, 1 idle, 2 mouth open, 3-5 sinking
 
-  G.paint(
-    'sewers_foam',
-    34,
-    12,
-    3,
-    (px, f) => {
-      for (let i = 0; i < 18; i++) {
-        const a = (i / 18) * TAU;
-        px.disc(
-          17 + cos(a) * (12 + ((i + f) % 3)),
-          6 + sin(a) * 3.4,
-          1.6 + ((i + f) % 2),
-          i % 3 ? '#7ad8cc' : '#e0fff6',
-        );
-      }
-    },
-    { outline: false, fps: 7 },
-  );
   G.paint(
     'sewers_barrel',
     13,

@@ -203,67 +203,6 @@
   const tick = e => {
     G.setAnim(e, e.anim === 1 ? 2 : 1);
   };
-  G.paint(
-    'bonecrypt_bignote',
-    17,
-    23,
-    2,
-    (px, f) => {
-      px.ell(6, 18, 6, 4.4, '#ff3a8a');
-      px.ell(5, 17, 4, 2.6, '#ffc0dc');
-      px(3, 15, 3, 1, '#fff');
-      px(10, 2, 2, 16, '#ff9ac4');
-      px(10, 2, 5, 4, '#ff3a8a');
-      px(12, 5, 3, 3 + f * 2, '#ff9ac4');
-    },
-    { outline: '#1a0a14', ox: 8, oy: 18 },
-  );
-  G.paint(
-    'bonecrypt_cymbal',
-    20,
-    104,
-    1,
-    px => {
-      px.ell(9, 52, 8, 51, '#8a5a1c');
-      px.ell(9.5, 52, 7, 49, '#e0a83a');
-      px.ell(8, 46, 4, 36, '#ffd86a');
-      px.ell(6.6, 36, 1.6, 20, '#fff6c0');
-      for (const r of [12, 24, 36]) {
-        px(12, 52 - r, 2, 1, '#a8742a');
-        px(12, 52 + r, 2, 1, '#a8742a');
-      }
-      px.ell(11, 52, 5, 9, '#c08a2a');
-      px.ell(11, 50, 3, 6, '#ffe89a');
-      px(15, 48, 4, 8, '#7a1c3a');
-    },
-    { ox: 10, oy: 53 },
-  );
-  G.paint(
-    'bonecrypt_chair',
-    18,
-    25,
-    1,
-    px => {
-      px(2, 0, 14, 13, '#7a1c3a');
-      px(2, 0, 14, 1, '#e8708a');
-      px(2, 0, 2, 13, '#b83a5a');
-      px(4, 2, 10, 9, '#a82a4a');
-      for (const [x, y] of [
-        [6, 4],
-        [11, 4],
-        [8, 7],
-      ])
-        px(x, y, 1, 1, '#ffd45a');
-      px(1, 0, 1, 24, '#c89a4a');
-      px(16, 0, 1, 24, '#8a6430');
-      px(0, 12, 18, 5, '#c83a5a');
-      px(0, 12, 18, 1, '#ff9ab0');
-      px(0, 17, 18, 2, '#8a6430');
-      px(2, 19, 2, 5, '#c89a4a');
-      px(14, 19, 2, 5, '#8a6430');
-    },
-    { oy: 20 },
-  );
   G.objTypes.bonecrypt_chair = {
     r: 9,
     solid: true,

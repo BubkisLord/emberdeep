@@ -115,7 +115,7 @@
       G.draw(
         c,
         'void_toad',
-        e.anim === 2 ? 2 + ((e.t * 10) % 2) : e.anim === 3 ? 4 : hop > 2 ? 0 : e.t * 2,
+        e.anim === 2 ? 2 + ((e.t * 10) % 2) : e.anim === 3 ? 4 : hop > 2 ? 0 : (e.t * 2) % 2,
         e.x,
         e.y - hop,
         o,

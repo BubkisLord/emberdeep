@@ -74,8 +74,8 @@
         const w = 8 * k + Math.sin(e.t * 9) * 1.2;
         px.ell(e.x, e.y + 5, w + 1, 4.5 * k, '#8a7cff');
         px.ell(e.x, e.y + 5, w, 3.6 * k, '#0a0a1e');
-        px(e.x - 3, e.y + 3, 2, 2, '#fffdf0');
-        px(e.x + 2, e.y + 3, 2, 2, '#fffdf0');
+        px(e.x - 3, e.y + 3, 2, 2, '#e0a23c');
+        px(e.x + 2, e.y + 3, 2, 2, '#e0a23c');
         if (ev(10)) G.part({ x: e.x, y: e.y + 6, life: 0.9, col: '#4a42b8', size: 2 });
         return;
       }

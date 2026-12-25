@@ -241,14 +241,14 @@
           const g = (i / 7) * TAU + e.at * 3;
           px.ell(x + Math.cos(g) * 20, y + 5 + Math.sin(g) * 8, 6, 4, '#1a1236');
         }
-        px.ell(x, y + 3, 26 + Math.sin(e.at * 18) * 2, 15, '#b82a94');
-        px.ell(x, y + 3, 24 + Math.sin(e.at * 18) * 2, 13, '#33245e');
-        px.ell(x - 2, y, 18, 9, '#54408c');
-        px.ell(x - 5, y - 3, 9, 4, '#8a74c4');
+        px.ell(x, y + 3, 26 + Math.sin(e.at * 18) * 2, 15, '#6b3654');
+        px.ell(x, y + 3, 24 + Math.sin(e.at * 18) * 2, 13, '#4a2a44');
+        px.ell(x - 2, y, 18, 9, '#8a4c67');
+        px.ell(x - 5, y - 3, 9, 4, '#a66a7d');
         for (let i = 0; i < 6; i++) {
           const g = (i / 6) * TAU + 0.4;
           const k = 14 + Math.sin(e.at * 20 + i) * 2;
-          px.line(x, y - 2, x + Math.cos(g) * k, y + 1 + Math.sin(g) * k * 0.5, i % 2 ? '#ffd04a' : '#f45ec4', 2);
+          px.line(x, y - 2, x + Math.cos(g) * k, y + 1 + Math.sin(g) * k * 0.5, i % 2 ? '#a08161' : '#a66a7d', 2);
         }
         if (ev(2)) {
           G.part({
@@ -258,7 +258,7 @@
             vx: G.R.range(-30, 30),
             grav: 160,
             life: 0.6,
-            col: G.R.pick(['#54408c', '#33245e', '#f45ec4']),
+            col: G.R.pick(['#8a4c67', '#4a2a44', '#a66a7d']),
             size: 3,
           });
         }
@@ -304,7 +304,7 @@
       c.restore();
       if (a === 8) {
         daze(px, x, y - 34, e.at);
-        for (let i = 0; i < 6; i++) px.ell(x - 26 + i * 10, y + 11, 6, 3, i % 2 ? '#33245e' : '#54408c');
+        for (let i = 0; i < 6; i++) px.ell(x - 26 + i * 10, y + 11, 6, 3, i % 2 ? '#4a2a44' : '#6b3654');
       }
       if (L.length && rise >= 1 && a !== 7) {
         const k = 0.3 + 0.12 * Math.sin(G.time * 5);

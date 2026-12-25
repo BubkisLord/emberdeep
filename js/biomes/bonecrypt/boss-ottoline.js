@@ -65,44 +65,6 @@
     },
     { r: 5, orient: true },
   );
-  G.paint(
-    'bonecrypt_ottocoffin',
-    22,
-    38,
-    2,
-    (px, f) => {
-      const row = (y, w, c) => px(11 - w, y, w * 2, 1, c);
-      for (let y = 0; y < 38; y++) {
-        const w = y < 11 ? 6 + y * 0.36 : 10 - (y - 11) * 0.14;
-        row(y, w, '#6a3f3a');
-        px(11 - w, y, 2, 1, '#a8664e');
-        px(11 + w - 2, y, 2, 1, '#42262a');
-        if (f && y > 2 && y < 35) {
-          row(y, w - 2, '#1c0f1c');
-          px(11 - w + 2, y, 1, 1, '#6a3868');
-          if (y % 5 === 0) px(11 - w + 3, y, w * 2 - 6, 1, '#301a34');
-        }
-      }
-      px(5, 0, 12, 1, '#c88a68');
-      if (!f) {
-        px(10, 9, 2, 12, '#d8a24a');
-        px(7, 12, 8, 2, '#d8a24a');
-        px(10, 9, 1, 12, '#ffe08a');
-        px(6, 28, 10, 1, '#4e2c2e');
-        for (const [x, y] of [
-          [6, 4],
-          [15, 4],
-          [4, 13],
-          [17, 13],
-          [6, 33],
-          [15, 33],
-        ]) {
-          px(x, y, 1, 1, '#ffe9b0');
-        }
-      }
-    },
-    { oy: 32 },
-  );
   G.objTypes.bonecrypt_ottocoffin = {
     r: 9,
     solid: true,
@@ -297,18 +259,7 @@
         flash: o.flash,
       });
     }
-    if (ham != null) {
-      const p = G.pen(c);
-      const hx = x + Rr[0];
-      const hh = y + Rr[1];
-      const tx = hx + cos(ham) * 13;
-      const ty = hh + sin(ham) * 13;
-      p.line(hx, hh, tx, ty, '#0b0910', 5);
-      p.line(hx, hh, tx, ty, '#a8664e', 3);
-      p(tx - 6, ty - 4, 12, 9, '#0b0910');
-      p(tx - 5, ty - 3, 10, 7, '#8a8ea4');
-      p(tx - 5, ty - 3, 10, 2, '#e0e4f0');
-    }
+    if (ham != null) G.draw(c, 'bonecrypt_hammer', 0, x + Rr[0], y + Rr[1], { rot: ham, flash: o.flash });
     if (a === 20) dizzy(c, e, y - 46);
   };
   const ottoSpots = q =>

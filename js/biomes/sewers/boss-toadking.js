@@ -37,27 +37,6 @@
   } = kit;
 
   G.paint(
-    'sewers_pad',
-    58,
-    38,
-    1,
-    px => {
-      px.ell(28, 19, 28, 18, '#1c4a3a');
-      px.ell(28, 18, 27, 16, '#3a8a4a');
-      px.ell(26, 16, 23, 12, '#58b050');
-      px.ell(22, 12, 12, 5, '#86d060');
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * TAU + 0.3;
-        px.line(28, 18, 28 + cos(a) * 24, 18 + sin(a) * 14, '#2c6a40');
-      }
-      px(40, 20, 18, 3, '#1c6a7a');
-      px(48, 18, 10, 8, 'rgba(0,0,0,0)');
-      px.ell(12, 26, 4, 3, '#ff9ac4');
-      px.ell(12, 25, 2, 1.6, '#fff0f6');
-    },
-    { outline: '#0c2a26', ox: 29, oy: 20 },
-  );
-  G.paint(
     'sewers_crest',
     17,
     19,
@@ -152,8 +131,8 @@
       const P = G.pen(c);
       const q = sin(e.t * 5) * 4;
       P.line(e.x, y - 4, e.x + 6 + q, y + 14, '#1a0a14', 10);
-      P.line(e.x, y - 4, e.x + 6 + q, y + 13, '#ff7a8a', 7);
-      P.line(e.x - 1, y - 4, e.x + 5 + q, y + 12, '#ffc0c4', 2);
+      P.line(e.x, y - 4, e.x + 6 + q, y + 13, '#7c443c', 7);
+      P.line(e.x - 1, y - 4, e.x + 5 + q, y + 12, '#a06a52', 2);
     }
     if (a === 7) {
       for (let i = 0; i < 2; i++) {

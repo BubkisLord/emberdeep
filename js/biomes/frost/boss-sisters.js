@@ -44,24 +44,7 @@
 
   // ---------- BOSS: Rime & Aurora, the Sisters Unthawed. frost_sisters (Rime) owns the fight; frost_aurora is a linked puppet that forwards damage.
 
-  const HA = ['#c8ffb0', '#5affa8', '#3affa0', '#2fd8b0', '#2fa8d0', '#5a78f0', '#8a5af0', '#b04af0', '#d04ad8'];
-  const HR = ['#fff', '#e2f8ff', '#c4e8ff', '#9fd0f6', '#7fb0ec'];
-  function hair(c, e, x, y, pal, n) {
-    const m = -e.face;
-    for (const pass of [0, 1]) {
-      for (let s = 0; s < 2; s++) {
-        for (let i = 0; i < n; i++) {
-          const k = i / n;
-          const w = Math.max(1, Math.round((1 - k) * 5)) + (pass ? 0 : 2);
-          const X = x + m * (4 + i * 1.7) + s * 2;
-          const Y = y + i * (0.55 + s * 0.5) + sin(e.t * 3.4 - i * 0.42 + s * 1.7) * (1 + i * 0.28);
-          c.fillStyle = pass ? pal[Math.min(pal.length - 1, (k * pal.length) | 0)] : '#0b0910';
-          c.fillRect(Math.round(X - w / 2), Math.round(Y - w / 2), w, w);
-        }
-      }
-    }
-  }
-  function drawSis(c, e, o, spr, pal, n) {
+  function drawSis(c, e, o, spr) {
     const v = !!(e.flags & 32);
     const y = e.y - 4 + sin(e.t * 2.3 + e.id) * 2;
     const f = e.anim === 1 ? 2 : e.anim === 2 ? 4 : 0;
@@ -73,7 +56,6 @@
       G.draw(c, 'frost_coffin', 0, e.x, e.y + 4, { sx: 1.7, sy: 1.7 * k });
       c.globalAlpha = Math.max(0, k - 0.4);
     }
-    if (e.anim !== 5) hair(c, e, e.x, y - 26, pal, n);
     const ln = leanOf(e);
     const sv = speedOf(e);
     const dz = e.anim === 6;
@@ -116,7 +98,7 @@
         y: e.y + 4,
         vy: rnd(-4, 10),
         life: 0.7,
-        col: pal[(Math.random() * pal.length) | 0],
+        col: Math.random() < 0.5 ? '#c4e8ff' : '#9fd0f6',
       });
     }
   }
@@ -135,7 +117,7 @@
     sh: 6,
     immune: ['burn', 'poison', 'slow', 'stun'],
     draw(c, e, o) {
-      drawSis(c, e, o, 'frost_auro', HA, 17);
+      drawSis(c, e, o, 'frost_auro');
     },
     onHurt(e, dmg, pid) {
       const m = e.data.main;
@@ -866,7 +848,7 @@
       e.flags |= 16;
     },
     draw(c, e, o) {
-      drawSis(c, e, o, 'frost_rime', HR, 8);
+      drawSis(c, e, o, 'frost_rime');
     },
     think(e) {
       phase(e, [0.66, 0.33], sisPhase);

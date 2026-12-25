@@ -42,36 +42,6 @@
 
   // ---- second boss: The Errata ----
   const IK = ['#07071a', '#15143c', '#2a2670', '#8a7cff'];
-  G.paint(
-    'library_sheet',
-    112,
-    70,
-    1,
-    px => {
-      const R = G.rng(8);
-      for (let y = 0; y < 70; y++) {
-        const a = 3 + R.i(0, 2) + Math.abs(y - 35) * 0.12;
-        const b = 109 - R.i(0, 2) - Math.abs(y - 35) * 0.1;
-        px(a, y, b - a, 1, y > 66 ? PG[0] : y > 60 ? PG[1] : '#e6d8ae');
-        px(a, y, 1, 1, PG[3]);
-      }
-      for (let j = 0; j < 9; j++) {
-        for (let x = 12; x < 100; ) {
-          const w = R.i(4, 12);
-          px(x, 6 + j * 7, Math.min(w, 100 - x), 1, '#a08c64');
-          x += w + 3;
-        }
-      }
-      for (const [x, y, w] of [
-        [14, 13, 22],
-        [70, 27, 24],
-        [30, 55, 30],
-      ])
-        px(x, y, w, 1, '#d0384a');
-      px(8, 2, 1, 64, '#d88a8a');
-    },
-    {},
-  );
 
   // ---- rules. truth(): what obeying means; struck words mean the reverse
   const RULES = {
@@ -364,8 +334,8 @@
         px.ell(x, y, 13 + w, 12 - w, IK[3]);
         px.ell(x, y, 12 + w, 11 - w, IK[0]);
         px(x - 6, y - 7, 5, 2, IK[2]);
-        px(x - 5, y - 1, 2, 4, '#f4f0e4');
-        px(x + 3, y - 1, 2, 4, '#f4f0e4');
+        px(x - 5, y - 1, 2, 4, '#e0a23c');
+        px(x + 3, y - 1, 2, 4, '#e0a23c');
       }
     },
   };
@@ -412,33 +382,15 @@
         for (let i = 0; i < 4; i++) {
           px.ell(x - e.face * (14 + i * 11), y + 7 + Math.sin(e.at * 10 + i) * 3, 9 - i * 1.7, 4, IK[0]);
         }
-        for (const s of [-1, 1]) px(x + s * 7 - 1, y + 3, 3, 5, '#f4f0e4');
+        for (const s of [-1, 1]) px(x + s * 7 - 1, y + 3, 3, 5, '#e0a23c');
         return;
       } else {
         soft(c, 'library_blob', t * (a === 3 || a === 9 ? 12 : 6), x, by, o, { sx, sy, rot: lean, flip: false });
       }
       if (k > 0.8) {
         const ey = by - 4 * sy;
-        const col = a === 7 || a === 3 || a === 9 ? RED : '#f4f0e4';
-        const bl = t % 3.4 < 0.12;
-        const lk = e.face * 3;
-        for (const s of [-1, 1]) {
-          const X = Math.round(x + s * 11 + lk);
-          const Y = Math.round(ey);
-          if (a === 4) {
-            px.line(X - 3, Y - 3, X + 3, Y + 3, col, 2);
-            px.line(X + 3, Y - 3, X - 3, Y + 3, col, 2);
-          } else if (bl) {
-            px(X - 3, Y, 6, 1, col);
-          } else {
-            px(X - 1 + s * 2, Y - 5, 2, 10, col);
-            px(X - 1 + s, Y - 7, 2, 2, col);
-            px(X - 1 + s, Y + 5, 2, 2, col);
-            px(X - 1 - s * 2, Y - 1, 2, 3, col);
-          }
-        }
-        px(x - 7 + lk, ey + 12, 14, 2, a === 4 ? '#6a62c0' : col);
-        if (a === 7) px(x - 9 + lk, ey + 12 + Math.sin(t * 30), 18, 1, RED);
+        const face = a === 4 ? 3 : a === 7 || a === 3 || a === 9 ? 2 : t % 3.4 < 0.12 ? 1 : 0;
+        G.draw(c, 'library_blobface', face, Math.round(x + e.face * 3), Math.round(ey), {});
       }
       const qr =
         a === 2

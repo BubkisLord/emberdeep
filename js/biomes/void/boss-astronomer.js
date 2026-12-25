@@ -7,9 +7,6 @@
   const { sin, cos, floor, round, min, max, hypot } = Math;
   const kit = G.kits.floor4;
   const {
-    paint,
-    oval,
-    ball,
     area,
     live,
     someone,
@@ -40,28 +37,6 @@
 
   // ---------- BOSS: Vesperine, who counted the last star
 
-  paint('void_planet', 19, 19, 4, (px, f) => {
-    if (f === 0) {
-      ball(px, 9, 9, 7, ['#8a2a2a', '#e0563a', '#ffa05a']);
-      px(5, 11, 6, 1, '#8a2a2a');
-      px(8, 6, 4, 1, '#ffd08a');
-    }
-    if (f === 1) {
-      ball(px, 9, 9, 6, ['#8a5a2a', '#e0a84a', '#ffe09a']);
-      oval(px, 9, 9, 9, 3, '#fff0c0', -0.4, 1, -0.3, PI + 0.3);
-      px(5, 8, 7, 1, '#b8803a');
-    }
-    if (f === 2) {
-      ball(px, 9, 9, 7, ['#2a4aa0', '#4a90e0', '#a8e4ff']);
-      px(6, 5, 4, 2, '#fff');
-      px(10, 11, 3, 2, '#d8f4ff');
-    }
-    if (f === 3) {
-      ball(px, 9, 9, 6, ['#5a2a8a', '#a05ad8', '#e0a8ff']);
-      px(7, 7, 2, 2, '#5a2a8a');
-      px(11, 10, 2, 2, '#5a2a8a');
-    }
-  });
   const ORB = [
     [1.7, 0.62, 0],
     [1.2, 0.95, 2.1],

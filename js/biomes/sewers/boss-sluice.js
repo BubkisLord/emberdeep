@@ -66,36 +66,6 @@
     },
     { r: 6, fps: 7 },
   );
-  G.paint(
-    'sewers_sluicevalve',
-    25,
-    30,
-    4,
-    (px, f) => {
-      px(8, 12, 9, 15, '#7e6a46');
-      px(8, 12, 3, 15, '#c0a468');
-      px(15, 12, 2, 15, '#4e4230');
-      px(5, 25, 15, 4, '#5a4a34');
-      px(5, 25, 15, 1, '#a08852');
-      const hot = f > 1;
-      const a0 = ((f % 2) * PI) / 8;
-      px.disc(12, 10, 9.4, hot ? '#e88a1a' : '#6a4a20');
-      px.disc(12, 10, 8, hot ? '#ffe48a' : '#d09a3c');
-      px.disc(12, 10, 5.6, hot ? '#a8481a' : '#14302e');
-      for (let i = 0; i < 4; i++) {
-        px.line(
-          12 - cos(a0 + (i * PI) / 4) * 7,
-          10 - sin(a0 + (i * PI) / 4) * 7,
-          12 + cos(a0 + (i * PI) / 4) * 7,
-          10 + sin(a0 + (i * PI) / 4) * 7,
-          hot ? '#fff6c0' : '#e8b84c',
-          2,
-        );
-      }
-      px.disc(12, 10, 2.6, hot ? '#ffffff' : '#fff0a8');
-    },
-    { oy: 25 },
-  );
   G.objTypes.sewers_sluicevalve = {
     r: 9,
     solid: true,
@@ -117,9 +87,9 @@
       if (o.s.w) {
         const q = G.pen(c);
         q(o.dx - 5, o.dy - 14, 11, 16, '#0b0910');
-        q(o.dx - 4, o.dy - 13, 9, 15, '#7e6a46');
-        q(o.dx - 4, o.dy - 13, 3, 15, '#c0a468');
-        q(o.dx - 8, o.dy, 17, 4, '#5a4a34');
+        q(o.dx - 4, o.dy - 13, 9, 15, '#566164');
+        q(o.dx - 4, o.dy - 13, 3, 15, '#78837f');
+        q(o.dx - 8, o.dy, 17, 4, '#3a4347');
         return;
       }
       G.draw(c, 'sewers_sluicevalve', (o.s.g ? 2 : 0) + (floor(sp) & 1), o.dx + (o.s.g ? sin(o.t * 40) : 0), o.dy);
@@ -632,20 +602,6 @@
     const s = G.strikes.find(q => q.sid === sid);
     if (s) s.spin = w;
   };
-  G.paint('sewers_wheel', 33, 33, 1, px => {
-    px.disc(16, 16, 15.6, '#6a4418');
-    px.disc(16, 16, 14.4, '#e8b84c');
-    px.disc(15, 15, 13, '#ffe08a');
-    px.disc(16, 16, 11, '#a8481a');
-    px.disc(16, 16, 10, '#14302e');
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU;
-      px.line(16, 16, 16 + cos(a) * 12, 16 + sin(a) * 12, '#b07a2c', 4);
-      px.line(16, 15, 16 + cos(a) * 12, 15 + sin(a) * 12, '#ffd86a', 2);
-    }
-    px.disc(16, 16, 4, '#b07a2c');
-    px.disc(15, 15, 2.6, '#fff0a8');
-  });
   bossDef('sewers_sluice', {
     name: 'The Drowned Warden',
     title: 'Who Shut the Gate',

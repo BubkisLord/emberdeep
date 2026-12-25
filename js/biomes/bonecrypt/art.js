@@ -2,7 +2,6 @@
 'use strict';
 {
   const { sin, abs, min } = Math;
-  const SKULL = '.BBBBBb.\nBBBBBBbs\nBkkBkkbs\nBkkBkkbs\n.BBkBbs.\n.bsbsbs.';
   const SPK = 2.8;
   const kit = G.kits.floor1;
   const {
@@ -25,24 +24,6 @@
     M,
     carryActs,
   } = kit;
-
-  const stamp = (px, X, Y, pal, art) =>
-    art.split('\n').forEach((r, j) => {
-      for (let i = 0; i < r.length; i++) {
-        const c = pal[r[i]];
-        if (c) px(X + i, Y + j, 1, 1, c);
-      }
-    });
-  const BONE = {
-    B: '#f4ead0',
-    b: '#d0be9c',
-    s: '#94806e',
-    k: '#2a1a36',
-    r: '#ff6a5a',
-    v: '#8a5ad0',
-    V: '#5a3896',
-    g: '#ffd070',
-  };
 
   tile('bonecrypt_pit', 3, (px, f, R) => {
     px(0, 0, 16, 16, '#08050e');
@@ -188,50 +169,6 @@
   // ============================================================ boss art
   // Maestro Ossifer: body + heads; arms and baton are drawn live
 
-  // the orchestra: spectral players 0 strings, 1 drum, 2 horn, 3 harp  (frames 2n idle, 2n+1 playing)
-  G.paint('bonecrypt_orch', 26, 28, 8, (px, f) => {
-    const k = f >> 1;
-    const p = f & 1;
-    const y = 4 - p;
-    for (let i = 0; i < 6; i++) {
-      px(7 + i * 0.8 + (p ? 1 : 0), y + 16 + i, 11 - i * 1.7, 1, i > 3 ? '#4a3080' : '#5a3a98');
-    }
-    px(6, y + 8, 13, 9, '#5a3a98');
-    px(6, y + 8, 4, 9, '#8a62cc');
-    px(11, y + 8, 3, 3, '#fffaf0');
-    stamp(px, 8, y + 1, { ...BONE, B: '#e4dcf8', b: '#b8a8e0', s: '#7a68a8' }, SKULL);
-    px(8, y - 1, 8, 2, '#2e1c46');
-    if (p) {
-      px(9, y + 3, 2, 2, '#ffd070');
-      px(12, y + 3, 2, 2, '#ffd070');
-    }
-    if (k === 0) {
-      ball(px, 17, y + 11, 3.4, 4.4, ['#7a3a1c', '#b8622a', '#f0a04a', null]);
-      px(17, y + 1, 2, 8, '#5a2a18');
-      px.line(p ? 10 : 13, y + 14, p ? 24 : 25, y + (p ? 6 : 10), '#fff6da');
-    }
-    if (k === 1) {
-      px(2, y + 15, 21, 8, '#a83a4a');
-      px(2, y + 15, 7, 8, '#d8606a');
-      px(2, y + 14, 21, 2, '#f4ead0');
-      px(2, y + 22, 21, 1, '#ffd45a');
-      px.line(4, y + 8, 7, y + (p ? 13 : 8), '#f4ead0', 2);
-      px.line(21, y + 8, 18, y + (p ? 13 : 5), '#d0be9c', 2);
-    }
-    if (k === 2) {
-      px.line(15, y + 6, 20, y + 8 - p, '#ffd45a', 2);
-      px.ell(22, y + 9 - p, 3, 4.6, '#f0b83a');
-      px.ell(22, y + 9 - p, 1.6, 3, '#5a3010');
-      px.disc(17, y + 12, 3, '#c08a2a');
-      px(17, y + 11, 1, 1, '#1c1028');
-    }
-    if (k === 3) {
-      px.line(18, y - 1, 24, y + 4, '#ffd45a', 2);
-      px.line(18, y - 1, 19, y + 20, '#f0b83a', 2);
-      px.line(24, y + 4, 20, y + 20, '#c08a2a', 2);
-      for (let i = 0; i < 3; i++) px(20 + i, y + 3 + i * 2, 1, 14 - i * 4, '#fff');
-    }
-  });
   G.paint(
     'bonecrypt_urn',
     11,

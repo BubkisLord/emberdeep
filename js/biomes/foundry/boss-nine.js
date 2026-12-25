@@ -6,8 +6,6 @@
   const kit = G.kits.floor2;
   const {
     HALF,
-    ball,
-    box,
     during,
     room,
     inside,
@@ -35,116 +33,6 @@
     phase,
   } = kit;
   const shared = G.kits.foundry;
-  const { BR } = shared;
-
-  const IR = ['#1e2226', '#3b444a', '#66757a', '#b4c8c8'];
-
-  // ---- second boss: Engine Nine ----
-  const BK = ['#12141a', '#282c38', '#495266', '#93a2ba'];
-  const CR = ['#3c0f18', '#7c2230', '#b83c44', '#f09080'];
-  const NINE9 = (px, x, y) => {
-    px.disc(x, y, 5, '#6e3d18');
-    px.disc(x, y, 4, '#e8b04a');
-    px(x - 2, y - 3, 4, 1, '#4a1a10');
-    px(x - 2, y - 2, 1, 2, '#4a1a10');
-    px(x + 1, y - 3, 1, 6, '#4a1a10');
-    px(x - 2, y, 4, 1, '#4a1a10');
-    px(x - 2, y + 2, 4, 1, '#4a1a10');
-  };
-  const lampEye = (px, x, y, r, lid) => {
-    px.disc(x, y, r + 1.4, '#6e3d18');
-    px.disc(x, y, r, lid > 1 ? '#5a4030' : '#ffd77a');
-    if (lid < 2) px.disc(x - 1, y, r * 0.5, '#fffbe0');
-    if (lid) {
-      px(x - r, y - r, r * 2, lid > 1 ? r * 1.6 : r * 0.9, '#3b444a');
-      px(x - r, y - r + (lid > 1 ? r * 1.6 : r * 0.9), r * 2, 1, '#66757a');
-    }
-  };
-  const loco = (px, o) => {
-    const f = o.f || 0;
-    const b = o.b || 0;
-    px(8, 41, 86, 5, BK[0]);
-    px(8, 41, 86, 1, BK[2]);
-    for (let y = 0; y < 24; y++) {
-      px(32, 18 + y + b, 56, 1, y < 2 ? BK[2] : y < 5 ? BK[3] : y < 9 ? BK[2] : y < 17 ? BK[1] : BK[0]);
-    }
-    for (const x of [46, 60, 74]) {
-      px(x, 18 + b, 3, 24, '#b8782a');
-      px(x, 20 + b, 3, 5, '#fff0b0');
-      px(x, 36 + b, 3, 6, '#6e3d18');
-    }
-    px.ell(89, 30 + b, 6, 12, BK[0]);
-    px.ell(88, 29 + b, 5, 11, BK[1]);
-    px(80, 3 + b, 9, 16, BK[1]);
-    px(80, 3 + b, 3, 16, BK[2]);
-    px(77, 1 + b, 15, 4, BK[1]);
-    px(77, 1 + b, 15, 1, BK[3]);
-    ball(px, 66, 15 + b, 6, 6, BR);
-    px(52, 11 + b, 2, 7, '#e8b04a');
-    px(50, 10 + b, 6, 2, '#fff0b0');
-    box(px, 5, 8 + b, 28, 35, CR);
-    px(1, 4 + b, 36, 5, BK[1]);
-    px(1, 4 + b, 36, 1, BK[3]);
-    px(6, 24 + b, 26, 2, '#e8b04a');
-    for (const x of [9, 21]) {
-      px(x - 1, 11 + b, 10, 12, '#3c0f18');
-      px(x, 12 + b, 8, 10, '#ffb84a');
-      px(x, 12 + b, 8, 3, '#ffe0a0');
-      px(x + 3, 12 + b, 1, 10, '#3c0f18');
-    } // lit cab, nobody in it
-    if (o.door) {
-      px(12, 26 + b, 14, 17, '#3c0f18');
-      px(14, 27 + b, 10, 16, '#ffcf70');
-      px(14, 27 + b, 10, 5, '#fff4c8');
-      px(10, 26 + b, 3, 17, CR[1]);
-      px(25, 26 + b, 3, 17, CR[1]);
-      px(12, 44, 14, 2, '#e8b04a');
-      px(13, 48, 12, 2, '#b8782a');
-    } else {
-      NINE9(px, 19, 33 + b);
-    }
-    if (o.hatch) {
-      px(36, 21 + b, 9, 4, '#e8b04a');
-      px(34, 26 + b, 13, 14, '#3a0c06');
-      px(35, 27 + b, 11, 12, '#ff6a1a');
-      px(37, 29 + b, 7, 9, '#ffc04a');
-      px(38, 31 + b, 2, 2, '#fff8d0');
-      px(41, 31 + b, 2, 2, '#fff8d0');
-      px(39, 33 + b, 3, 3, '#fff8d0');
-    } else {
-      box(px, 35, 27 + b, 10, 12, IR);
-      for (let i = 0; i < 3; i++) px(37, 29 + i * 3 + b, 6, 1, '#ff8a2a');
-    }
-    const wheel = (x, y, r) => {
-      px.disc(x, y, r, BK[0]);
-      px.disc(x, y, r - 1, CR[1]);
-      px.disc(x, y, r - 2.6, BK[0]);
-      for (let i = 0; i < 3; i++) {
-        const a = (f / 4) * HALF * 1.33 + (i * PI) / 3;
-        px.line(
-          x - Math.cos(a) * (r - 2),
-          y - Math.sin(a) * (r - 2),
-          x + Math.cos(a) * (r - 2),
-          y + Math.sin(a) * (r - 2),
-          CR[2],
-        );
-      }
-      px.disc(x, y, 1.6, '#e8b04a');
-    };
-    for (const x of [20, 38, 56]) wheel(x, 48, 8);
-    wheel(74, 51, 5);
-    wheel(86, 51, 5);
-    const ra = (f / 4) * TAU;
-    const rx = Math.cos(ra) * 4;
-    const ry = Math.sin(ra) * 4;
-    px(18 + rx, 47 + ry, 42, 2, '#b4c8c8');
-    px(56 + rx, 45 + ry * 0.5, 20, 2, '#66757a');
-    for (let i = 0; i < 9; i++) px(92 + i * 1.1, 44 + i, 2, 12 - i, i % 2 ? '#b8782a' : '#6e3d18');
-    lampEye(px, 93, 21 + b, 4, o.lid);
-  };
-
-  const LO = { ox: 53, oy: 45 };
-  G.paint('foundry_nine_door', 104, 58, 1, px => loco(px, { lid: 1, door: 1 }), LO);
 
   G.paint(
     'foundry_railspr',
@@ -165,17 +53,6 @@
     },
     { outline: false },
   );
-  G.paint('foundry_bufferspr', 24, 34, 2, (px, f) => {
-    box(px, 8, 2, 12, 30, IR);
-    for (let i = 0; i < 5; i++) px(8, 3 + i * 6, 12, 3, i % 2 ? '#ffc04a' : '#d8402a');
-    for (const y of [7, 25]) {
-      px(2, y - 2, 7, 5, '#66757a');
-      px(1, y - 3, 3, 7, '#b4c8c8');
-    }
-    px.disc(14, 16, 4, '#3a0c06');
-    px.disc(14, 16, 3, f ? '#ff5a3a' : '#8a2018');
-    if (f) px(13, 14, 2, 1, '#fff');
-  });
   G.objTypes.foundry_rail = { r: 1, draw() {}, flat: true }; // drawn by drawRails: one object per track. s: {v, len, hot, buf(-1|0|1 end)}
   const drawRails = c => {
     for (const o of G.objs) {
@@ -228,61 +105,6 @@
     { r: 3, fps: 9 },
   );
   SRC.foundry_ember = 'a spark from the wheels';
-  // rolling stock
-  G.paint(
-    'foundry_wagon_h',
-    66,
-    42,
-    2,
-    (px, f) => {
-      for (let i = 0; i < 9; i++) ball(px, 9 + i * 6, 9 + (i % 3), 5, 5, BK);
-      for (let i = 0; i < 5; i++) px(12 + i * 10, 6 + (i % 2) * 2, 2, 1, '#ff8a2a');
-      for (let y = 0; y < 20; y++) {
-        const w = 31 - Math.max(0, y - 9) * 0.6;
-        px(33 - w, 11 + y, w * 2, 1, y < 2 ? IR[3] : y < 9 ? CR[1] : y < 15 ? CR[1] : CR[0]);
-      }
-      px(4, 18, 58, 2, '#e8b04a');
-      for (const x of [14, 32, 50]) px(x, 13, 2, 17, CR[2]);
-      px(28, 21, 10, 6, '#e8d4a0');
-      px(30, 23, 6, 1, '#7a2230');
-      px(5, 31, 56, 3, BK[2]);
-      px(0, 31, 5, 3, '#66757a');
-      px(61, 31, 5, 3, '#66757a');
-      for (const x of [16, 50]) {
-        px.disc(x, 36, 5, BK[0]);
-        px.disc(x, 36, 4, CR[1]);
-        if (f) {
-          px.line(x - 3, 36, x + 3, 36, CR[3]);
-        } else {
-          px.line(x, 33, x, 39, CR[3]);
-        }
-        px.disc(x, 36, 1.4, '#e8b04a');
-      }
-    },
-    { ox: 34, oy: 32 },
-  );
-  G.paint(
-    'foundry_wagon_v',
-    42,
-    50,
-    2,
-    (px, f) => {
-      for (let i = 0; i < 6; i++) ball(px, 9 + i * 5, 9 + (i % 2) * 2, 5, 5, BK);
-      px(16, 7, 2, 1, '#ff8a2a');
-      box(px, 3, 12, 36, 24, CR);
-      px(3, 20, 36, 2, '#e8b04a');
-      px(12, 13, 2, 22, CR[2]);
-      px(28, 13, 2, 22, CR[2]);
-      px(16, 24, 10, 7, '#e8d4a0');
-      px(18, 26, 6, 1, '#7a2230');
-      px(2, 36, 38, 4, BK[2]);
-      for (const x of [6, 30]) {
-        px(x, 39, 6, 9, BK[0]);
-        px(x, 40 + f * 4, 6, 2, CR[2]);
-      }
-    },
-    { ox: 22, oy: 38 },
-  );
   /** a loose wagon trundling up and down one track: a wall with somewhere to be */
   const wagPos = a => {
     const L = a.hi - a.lo;

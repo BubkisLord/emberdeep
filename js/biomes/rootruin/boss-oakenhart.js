@@ -114,30 +114,6 @@
     },
   };
   const SK = ['rootruin_petal', 'rootruin_leaf', 'rootruin_icicle'];
-  G.paint(
-    'rootruin_rootwall',
-    22,
-    26,
-    3,
-    (px, f) => {
-      for (let i = 0; i < 4; i++) {
-        const x = 3 + i * 5;
-        const h = 16 + ((i * 7 + f * 5) % 9);
-        for (let j = 0; j < h; j++) {
-          const o = sin(j * 0.42 + i * 1.8 + f) * 2.4;
-          const w = 5 - (j / h) * 3.4;
-          px(x + o - w / 2, 25 - j, w, 1, '#4c3420');
-          px(x + o - w / 2, 25 - j, max(1, w * 0.45), 1, '#96693c');
-        }
-        px(x + sin(h * 0.42 + i * 1.8 + f) * 2.4 - 0.5, 25 - h, 1, 1, '#ffe89a');
-        if (i % 2) {
-          px(x + 1, 12 + f, 3, 2, '#7ba63a');
-          px(x + 1, 12 + f, 2, 1, '#b8d860');
-        }
-      }
-    },
-    { ox: 11, oy: 22 },
-  );
   // root walls are real WALL tiles; this remembers which so every machine can draw roots over them
   let ROOTS = new Set();
   G.on('floor', () => {

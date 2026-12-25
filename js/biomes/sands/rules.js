@@ -102,31 +102,6 @@
     },
     {},
   );
-  P(
-    'turnglass',
-    22,
-    30,
-    1,
-    px => {
-      px(1, 0, 20, 4, '#c8902a');
-      px(1, 0, 20, 1, '#ffe08a');
-      px(1, 26, 20, 4, '#a8701c');
-      px(1, 26, 20, 1, '#ffd05a');
-      px(2, 4, 2, 22, '#a8701c');
-      px(18, 4, 2, 22, '#7a4c14');
-      for (let j = 0; j < 11; j++) {
-        const w = 7 - j * 0.55;
-        px(11 - w, 4 + j, w * 2, 1, '#8ae0e0');
-        px(11 - w, 25 - j, w * 2, 1, '#8ae0e0');
-      }
-      px(6, 8, 10, 3, '#ffd96a');
-      px(8, 11, 6, 2, '#ffd96a');
-      px(10, 13, 2, 9, '#fff0c4');
-      px(6, 22, 10, 4, '#ffd96a');
-      px(6, 5, 1, 4, '#fff');
-    },
-    { oy: 15 },
-  );
   def('column', {
     nm: 'Sinking Column',
     tip: 'Cover that comes and goes as the hours turn',

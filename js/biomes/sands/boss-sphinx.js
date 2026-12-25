@@ -40,7 +40,6 @@
   // ---------- BOSS: Anaxet, the Sphinx of Spent Hours
 
   const SA = ['#6e4426', '#a06a38', '#cf9c54', '#ecc985', '#fff0c4'];
-  const TQ = ['#0e4a5c', '#148a8e', '#2fd0bc', '#a8ffe4'];
   const S = G.draw;
 
   art(
@@ -76,26 +75,6 @@
   });
   const Q = { src: 'Anaxet' };
 
-  art(
-    'sands_plinth',
-    92,
-    34,
-    1,
-    (px, f, x) => {
-      px(4, 0, 84, 9, SA[3]);
-      px(4, 0, 84, 2, SA[4]);
-      px(4, 8, 84, 2, SA[1]);
-      px(8, 10, 76, 18, SA[2]);
-      px(8, 10, 76, 2, TQ[1]);
-      for (let i = 0; i < 7; i++) {
-        px(14 + i * 10, 14, 5, 9, i % 2 ? SA[1] : TQ[1]);
-        px(15 + i * 10, 15, 3, 1, SA[4]);
-      }
-      px(0, 27, 92, 7, SA[1]);
-      px(0, 27, 92, 2, SA[3]);
-    },
-    { oy: 10 },
-  );
   G.objTypes.sands_plinth = {
     r: 1,
     flat: true,

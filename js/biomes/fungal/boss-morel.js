@@ -40,9 +40,6 @@
   const MARK_T = 5.5;
   const shared = G.kits.fungal;
 
-  // ---- second boss: Doctor Morel ----
-  const HN = ['#4a2410', '#96582a', '#d89a4c', '#ffe0a0'];
-
   // his patients: bandaged growths in little beds. They open toward anyone carrying the spore.
 
   const marked = () => G.players.some(p => p.buffs && p.buffs.fungal_mark > 0 && !p.downed);
@@ -303,8 +300,8 @@
       if (a === 5) {
         px.ell(x, y + 6, 20 + Math.sin(e.at * 12) * 2, 7, '#1a1236');
         px.ell(x, y + 5, 14, 5, '#33245e');
-        px.disc(x + 3, y + 1, 5, HN[1]);
-        px.disc(x + 2, y, 3, HN[2]);
+        px.disc(x + 3, y + 1, 5, '#5f4433');
+        px.disc(x + 2, y, 3, '#a08161');
         if (ev(4)) G.fx('fungal_spores', x + G.R.range(-14, 14), y + 4, { n: 1, s: 26 });
         return;
       }

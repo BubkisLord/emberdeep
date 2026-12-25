@@ -83,18 +83,6 @@
     },
     { r: 2.8, orient: true, fps: 16 },
   );
-  G.paint(
-    'rootruin_bee',
-    5,
-    5,
-    4,
-    (px, f) => {
-      px(1, 2, 3, 2, f > 1 ? '#ff7a2a' : '#ffc83a');
-      px(2, 2, 1, 2, '#2a140c');
-      px(1, f & 1 ? 0 : 1, 2, 1, '#fff');
-    },
-    { outline: '#2a140c' },
-  );
 
   const drawAbel = (c, e, o) => {
     const a = e.anim;
@@ -444,30 +432,6 @@
     },
   });
 
-  G.paint(
-    'rootruin_hive',
-    27,
-    28,
-    2,
-    (px, f) => {
-      for (let y = 0; y < 27; y++) {
-        const w = 12.6 * Math.sqrt(max(0, 1 - ((y - 14) / 13.6) ** 2));
-        const b = floor(y / 4) & 1;
-        px(13.5 - w, y, w * 2, 1, b ? '#c8862a' : '#e0a43c');
-        px(13.5 - w, y, w * 0.6, 1, b ? '#e8ac4a' : '#ffd070');
-        px(13.5 + w * 0.5, y, w * 0.5, 1, b ? '#8a5418' : '#a86c22');
-      }
-      px.ell(14, 17, 4.6, 4, '#3a1c10');
-      px.ell(14, 18, 3, 2.4, '#ffb52a');
-      px(11, 0, 5, 2, '#5a4022');
-      if (f) {
-        px.line(5, 8, 10, 14, '#4a2810');
-        px.line(10, 14, 7, 20, '#4a2810');
-        px.line(20, 7, 18, 13, '#4a2810');
-      }
-    },
-    { oy: 21 },
-  );
   G.objTypes.rootruin_hive = {
     r: 11,
     solid: true,

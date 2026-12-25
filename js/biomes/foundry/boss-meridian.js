@@ -32,8 +32,6 @@
     lead,
     phase,
   } = kit;
-  const shared = G.kits.foundry;
-  const { BR, HOT } = shared;
 
   // ---- boss: Old Meridian ----
   const HR = -HALF; // 12 o'clock
@@ -321,7 +319,7 @@
       const Y = a.y - 330;
       c.globalAlpha = Math.min(1, a.t * 4, (a.dur - a.t) * 6);
       px.line(X, Y, x, y - 14, '#3a2010', 5);
-      px.line(X - 1, Y, x - 1, y - 14, '#e8b04a', 2);
+      px.line(X - 1, Y, x - 1, y - 14, '#80603b', 2);
       if (a.t > a.W) {
         for (let i = 1; i < 4; i++) {
           const [u, v] = ACT.pend.pt(a, ease2((a.t - a.W - i * 0.035) / a.T));
@@ -329,10 +327,9 @@
         }
       }
       px.disc(x, y - 4, 24, DARK);
-      ball(px, x, y - 4, 23, 23, BR);
-      px.disc(x, y - 4, 13, '#6e3d18');
-      ball(px, x, y - 4, 11, 11, HOT);
-      px(x - 13, y - 18, 6, 2, '#fff8d8');
+      ball(px, x, y - 4, 23, 23, ['#38271c', '#5a4028', '#80603b', '#a28152']);
+      px.disc(x, y - 4, 13, '#38271c');
+      ball(px, x, y - 4, 11, 11, ['#6a2416', '#a8401c', '#d8702a', '#f0b45a']);
     },
   };
   const ease2 = k => {
@@ -516,25 +513,6 @@
       c.translate(x, cy);
       c.rotate(rot);
       const q = G.pen(c);
-      let tp = null;
-      let bd = 1e9;
-      for (const p of G.players) {
-        const d = G.dist(p.x, p.y, x, y);
-        if (!p.dead && d < bd) {
-          bd = d;
-          tp = p;
-        }
-      }
-      const ea = (tp ? G.ang(x, cy, tp.x, tp.y) : 0) - rot;
-      const shut = a === 5 || a === 8 || (a === 0 && e.at < 1.3);
-      for (const X of [-9, 9]) {
-        if (shut) {
-          q(X - 2, -2, 5, 1, '#e8b04a');
-        } else {
-          q.disc(X + Math.cos(ea) * 1.4, -2.5 + Math.sin(ea) * 1.2, mad ? 2.4 : 2, last ? '#ff4a2a' : '#ffa53a');
-          q(X + Math.cos(ea) * 1.4 - 1, -4 + Math.sin(ea), 1, 1, '#fff');
-        }
-      }
       const H = kit.acts.find(k => k.k === 'hands' && k.eid === e.id);
       const P = H ? ACT.hands.pos(H)[0] : [e.aux + t * 0.1, HR + t * 1.2];
       for (const [b, L, w, col] of [
@@ -544,11 +522,11 @@
         q.line(0, 0, Math.cos(b) * L, Math.sin(b) * L, DARK, w + 2);
         q.line(0, 0, Math.cos(b) * L, Math.sin(b) * L, col, w);
       }
-      q.disc(0, 0, 3, '#e8b04a');
+      q.disc(0, 0, 3, '#a28152');
       if (a === 7) {
         q(-9, -31, 18, 13, DARK);
-        q(-13, -31, 4, 13, '#b8782a');
-        q(9, -31, 4, 13, '#b8782a');
+        q(-13, -31, 4, 13, '#80603b');
+        q(9, -31, 4, 13, '#5a4028');
       }
       if (roll && ev(2)) G.fx('foundry_cogs', e.x, e.y + 8, { n: 2 });
       if (last && ev(6)) G.fx('foundry_steam', x + G.R.range(-26, 26), cy, { n: 1, r: 8, up: 24 });
