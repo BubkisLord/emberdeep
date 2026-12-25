@@ -1,16 +1,45 @@
-Emberdeep | Public join codes
+Emberdeep | Online co-op
 
-1. Extract the whole ZIP and run node server.cjs in the game folder.
+1. Extract the ZIP and run node server.cjs in the game folder.
    Only the host needs Node.js (20 or later). The ws library is included.
-2. Open the HTTP address printed by the server. Choose Online co-op, leave
-   the code blank and choose Host. Keep the game tab and terminal open.
-3. Share the seven-character public join code. Friends open their copy of
-   the game, choose Online co-op, enter that code and choose Join.
-   Friends can also run node server.cjs to get the newest version first.
-4. Everybody walks about in the tavern. Talk to a hero to take over as them;
-   no two players can be the same one. Guests use the stairs to say they are
-   ready. The host uses the stairs and selects Descend.
+2. Open the address printed by the server. Choose Online co-op, leave
+   Server address blank and choose Host. Keep the tab and terminal open.
+3. Share the LAN link with friends on your network, or use a tunnel below.
+   Friends can open that link, choose Online co-op, leave Server address
+   blank and choose Join. They can also paste the link into their own copy.
+4. Meet in the tavern. Talk to a hero to take over as them. Guests use the
+   stairs to say they are ready. The host uses the stairs to descend.
    Leaving as host closes the party. Press Ctrl+C to stop the server.
+
+Playing through ngrok
+With the server running, open a second terminal and run ngrok http 5000.
+Keep it running and share the HTTPS forwarding link with friends. You can
+also paste that link into Server address before choosing Host. The game
+connects to the tunnel over secure WebSockets at /relay. No TCP tunnel or
+router port forwarding is needed. Only share the link with people you trust.
+Anyone with the link can reach the game while the tunnel is running.
+
+Your public IP
+The host sees the server's public IPv4 in the terminal and party screen
+along with the listening port. The server sends the result only to the
+host. The port may still be unreachable. For a tunnel, share its HTTPS link.
+If the server has no public address on its interface, it asks
+https://api.ipify.org for its outgoing IPv4. No game data is sent.
+Set PUBLIC_IPV4 before starting the server to supply the address yourself
+and skip the lookup. If the lookup fails, LAN and tunnel play still work.
+
+Server address examples
+  192.168.1.42                     Direct connection on port 5000
+  192.168.1.42:7000                Direct connection on a custom port
+  game.local:7000                 Hostname and port
+  https://example.ngrok-free.app/  Secure tunnel on port 443
+  https://game.example:8443/      Secure proxy on a custom port
+  ws://192.168.1.42:5000/relay    Plain WebSocket
+  wss://game.example/relay        Secure WebSocket
+
+Bare addresses use port 5000 unless you specify a port. HTTP and WS URLs
+default to 80, HTTPS and WSS to 443. A trailing slash or /relay is optional.
+The game supplies the connection parameters. Leave them out of invites.
 
 Updates
 Each start of node server.cjs looks for a newer version on GitHub (the main
@@ -30,19 +59,7 @@ Sending someone home
 The host can remove a player or spectator at the stairs or during a run. They
 cannot come back until the host closes the party. The server recognises their
 browser, not the person: someone who clears their browser data or switches
-browser can join again if they still have the code.
-
-How it works
-Every connection uses TCP port 5000. The code encodes the public IPv4 in
-seven case-insensitive base-32 characters. Anyone with it can recover the
-address. It is not a password. Use the server with people you trust.
-
-When a host opens a room, the server uses its public network address if
-available. Otherwise it automatically asks https://api.ipify.org for its
-public IPv4. That service sees the server's outgoing IP. Player names and
-game data stay out of the request. If the lookup fails, enter the public
-IPv4 at the stairs. Set PUBLIC_IPV4 before starting the server to override
-detection and skip the lookup, for example when hosting through a VPN.
+browser can join again if they still have the link.
 
 Black screen
 The page says what is wrong. Most often index.html was opened from inside the
@@ -50,21 +67,21 @@ ZIP: extract the whole ZIP first, then open index.html in that folder.
 If files did not arrive, reload, then try without an ad blocker.
 
 Connection help
-The public address must accept inbound TCP connections on port 5000. Behind
-a router you may need port forwarding to this machine. A public code alone
-cannot make a server behind carrier-grade NAT reachable. Friends on the same
-network can use the separate LAN code printed in the terminal if their
-router cannot connect back through its own public address.
+For direct play over the internet, the host's address and port must be
+reachable. You may need port forwarding. A tunnel also works behind
+carrier-grade NAT. A loopback address such as 127.0.0.1 or localhost
+only works on the host's device.
 
-BIND selects the local listening IPv4. If port 5000 is busy on the wildcard
-address, the server tries a specific interface on that same port. Open the
-printed URL. If that fails too, free port 5000.
+PORT selects the listening port (default 5000). BIND selects the local
+listening IPv4. If the wildcard address is busy, the server tries a specific
+interface on the same port. Use the printed address. If you change PORT,
+point ngrok at the new port too. If the server only listens on a specific
+interface, use its full address, e.g. ngrok http http://192.168.1.42:5000.
 
 Publishing
-The ZIP has index.html at its root. Static hosting runs the browser game.
-The multiplayer server runs separately. Solo and couch play work offline.
-HTTPS pages require secure WebSockets. Use a TLS endpoint on the advertised
-IPv4 at port 5000 with a certificate valid for that IP. Forward /relay with
-the query string and WebSocket upgrades to the Node server on a separate
-interface or machine at port 5000. For plain WebSocket connections, use
-the downloaded game or the HTTP URL printed by the server.
+Static hosting runs the browser game. The multiplayer server runs separately.
+Solo and couch play work offline. On HTTPS pages such as GitHub Pages,
+use an HTTPS or WSS link. Bare addresses on these pages require TLS too.
+A reverse proxy must forward WebSocket upgrades and the query string on
+/relay to the Node server. For plain WebSockets, use the downloaded game
+or open the HTTP address printed by the server.

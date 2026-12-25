@@ -29,15 +29,15 @@
 
   // ---------- online ----------
   const served = !!document.querySelector('meta[name="ember-server"]');
-  const net = { busy: '', err: '', code: '', st: '', ready: false, attempt: 0 };
+  const net = { busy: '', err: '', address: '', st: '', ready: false, attempt: 0 };
   const myName = () => (G.save.name || '').trim() || 'Wanderer';
   const pushMe = () => {
     if (G.net && G.net.setMe) {
       G.net.setMe({ name: myName(), cls: pickDefault(), ready: net.ready, meta: ui.meta() });
     }
   };
-  /** the typed code, or the server this page came from */
-  const joinCode = () => net.code.trim() || (served && JoinCode.encode(location.hostname));
+  // Only pages served by Emberdeep have a relay at their own origin.
+  const joinTarget = () => net.address.trim() || (served ? location.origin : '');
   async function doNet(role) {
     if (net.busy) return;
     const attempt = ++net.attempt;
@@ -45,18 +45,17 @@
     net.err = net.st = '';
     draw();
     try {
-      await G.net[role]({ code: joinCode(), name: myName() });
+      await G.net[role]({ address: joinTarget(), name: myName() });
       if (attempt !== net.attempt) return;
       net.busy = '';
       net.ready = false;
-      net.publicIP = '';
       couch.on = false;
       pushMe();
       ui.show('home');
     } catch (e) {
       if (attempt !== net.attempt) return;
       net.busy = '';
-      net.err = e.message || 'Could not connect. Check the join code.';
+      net.err = e.message || 'Could not connect. Check the server address.';
       G.sfx('deny');
       G.net.leave();
       draw();
@@ -64,11 +63,11 @@
   }
   screens.online = {
     view() {
-      const secure = location.protocol === 'https:';
+      const label = 'Server address';
       const input = plainInput(
-        { ph: '7 characters', val: net.code, max: 32, caps: true, k: 'code', label: 'Join code', cls: 'joinCode' },
+        { ph: 'IP, IP:port or WebSocket URL', val: net.address, max: 512, k: 'address', label, cls: 'address' },
         v => {
-          net.code = v;
+          net.address = v;
         },
         () => doNet('join'),
       );
@@ -83,7 +82,7 @@
             G.persist();
           }),
         ),
-        h('label.server', h('span.chalk', 'Join code'), input),
+        h('label.server', h('span.chalk', label), input),
         h(
           'div.connectButtons',
           btn('Host', () => doNet('host'), { cls: 'go', off: !!net.busy, k: 'host' }),
@@ -92,16 +91,16 @@
         net.err ? h('p.err', { role: 'alert' }, net.err) : net.busy ? h('p.dim', { role: 'status' }, net.st) : null,
         h(
           'p.chalk',
-          'Choose Host to get a code for your public IP. Friends enter the code and choose Join. If the game is already running they watch, and join on the next run. Whoever drops out of a run gets their hero back by joining again.',
+          served
+            ? 'Leave blank to host or join on this server. A bare IP uses port 5000.'
+            : 'To host locally, run node server.cjs and open the address it prints. Friends enter your server address and choose Join.',
         ),
-        served
-          ? null
-          : h(
-              'p.chalk.dim',
-              secure
-                ? 'Codes use a secure server on port 5000. For LAN play, open the HTTP address printed by the game server.'
-                : 'Hosting here? Run node server.cjs in the game folder and leave the code blank. The server uses port 5000.',
-            ),
+        h(
+          'p.chalk.dim',
+          location.protocol === 'https:'
+            ? 'Use a secure WebSocket (wss://) or paste the HTTPS link from ngrok. For plain LAN connections, open the game over HTTP.'
+            : 'You can also paste a WebSocket URL or the HTTPS link from ngrok.',
+        ),
       ]);
     },
     back() {
@@ -110,56 +109,64 @@
       G.net.leave();
     },
   };
-  function serverPlate(code) {
-    if (code === null) return h('p.chalk.dim', { role: 'status' }, 'Finding the server’s public IP…');
-    if (!code) {
-      const apply = () => {
-        if (!G.net.setPublicIP((net.publicIP || '').trim())) ui.say('Enter a public IPv4 address.');
-      };
-      const ip = plainInput(
-        { ph: 'Public IPv4', val: net.publicIP || '', max: 32, k: 'publicIP', label: 'Public IPv4' },
-        v => {
-          net.publicIP = v;
-        },
-        apply,
-      );
-      return h(
-        'div',
-        h('p.chalk.dim', 'Enter the server’s public IPv4 to make a code.'),
-        h('div.serverPlate', ip, btn('Create', apply, { cls: 'mini', k: 'makeCode' })),
-      );
+  function invites(lobby, isHost) {
+    const host = new URL(lobby.address).hostname;
+    const rows = [];
+    const local = host === 'localhost' || /^127\.\d+\.\d+\.\d+$/.test(host) || host === '[::1]';
+    if (!local) {
+      rows.push(h('p.chalk', 'Server address'), serverPlate(lobby.address, 'Server address'));
+    } else {
+      rows.push(h('p.chalk.dim', 'Share the LAN address from the terminal or your tunnel link.'));
     }
-    const value = h('input.joinCode', {
+    if (isHost) {
+      const address = lobby.publicAddress;
+      if (address) {
+        rows.push(h('p.chalk', 'Public IP and port'), serverPlate(address, 'Public IP and port'));
+      } else {
+        rows.push(
+          h(
+            'p.chalk.dim',
+            { role: 'status' },
+            address === '' ? 'Public IP unavailable.' : 'Finding the server’s public IP…',
+          ),
+        );
+      }
+    }
+    return rows;
+  }
+  function serverPlate(address, label) {
+    const value = h('input.address', {
       readonly: true,
-      value: code,
-      'aria-label': 'Join code',
+      value: address,
+      'aria-label': label,
       onclick: e => e.target.select(),
     });
     return h(
       'div.serverPlate',
       value,
       btn(
-        net.copied ? 'Copied' : 'Copy',
+        net.copied === address ? 'Copied' : 'Copy',
         async () => {
           try {
             if (navigator.clipboard) {
-              await navigator.clipboard.writeText(code);
+              await navigator.clipboard.writeText(address);
             } else {
               value.select();
               if (!document.execCommand('copy')) throw Error();
             }
-            net.copied = true;
+            net.copied = address;
             if (shared.cur === 'door') draw();
             setTimeout(() => {
-              net.copied = false;
+              if (net.copied !== address) return;
+              net.copied = '';
               if (shared.cur === 'door') draw();
             }, 1600);
           } catch {
             value.select();
-            ui.say('Copy the selected code to share it.');
+            ui.say('Copy the selected address to share it.');
           }
         },
-        { cls: 'mini wide', k: 'copy' },
+        { cls: 'mini wide', k: 'copy' + label, label: 'Copy ' + label.toLowerCase() },
       ),
     );
   }
@@ -218,8 +225,7 @@
                         'Four are going already. You watch this one, and take the first seat that opens.',
                       )
                     : null,
-                h('p.chalk', host ? 'Public join code' : 'Join code'),
-                serverPlate(L.code),
+                ...invites(L, host),
               ]
             : null,
           h(
@@ -274,7 +280,7 @@
       return;
     }
     if (!shared.atHome || G.floor) return;
-    const sig = JSON.stringify([L.code, L.playing, me && [me.slot, me.ready, me.cls]]);
+    const sig = JSON.stringify([L.address, L.playing, me && [me.slot, me.ready, me.cls]]);
     if (
       shared.cur === 'door' ||
       shared.cur === 'solo' ||
@@ -348,7 +354,7 @@
   }
   async function doNetQuietly(attempt) {
     try {
-      await G.net.join({ code: joinCode(), name: myName() });
+      await G.net.join({ address: joinTarget(), name: myName() });
     } catch (e) {
       return;
     }

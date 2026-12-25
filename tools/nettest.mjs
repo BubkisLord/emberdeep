@@ -9,7 +9,7 @@ import os from 'os';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const theme = process.argv[2] || '';
 const { WebSocket } = createRequire(import.meta.url)('../server/ws');
-const JoinCode = createRequire(import.meta.url)('../js/join-code.js');
+const Relay = createRequire(import.meta.url)('../js/relay.js');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'embernet-'));
 for (const f of ['index.html', 'js', 'css', 'server', 'server.cjs']) {
   fs.cpSync(path.join(root, f), path.join(dir, f), { recursive: true });
@@ -21,10 +21,9 @@ const ok = (c, m) => {
   console.log((c ? '  ok   ' : '  FAIL ') + m);
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const URL0 = 'http://127.0.0.1:' + JoinCode.port;
+const URL0 = 'http://127.0.0.1:' + Relay.port;
 async function serve() {
-  const env = { ...process.env, BIND: '127.0.0.1', NO_UPDATE: '1' };
-  delete env.PUBLIC_IPV4;
+  const env = { ...process.env, BIND: '127.0.0.1', PORT: String(Relay.port), PUBLIC_IPV4: '1.1.1.1', NO_UPDATE: '1' };
   const s = spawn(process.execPath, ['--require', path.join(dir, 'offline.cjs'), path.join(dir, 'server.cjs')], {
     env,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -46,7 +45,7 @@ try {
   {
     const open = (role, token) =>
       new Promise(r => {
-        const w = new WebSocket(`ws://127.0.0.1:${JoinCode.port}/relay?role=${role}${token ? '&token=' + token : ''}`);
+        const w = new WebSocket(`ws://127.0.0.1:${Relay.port}/relay?role=${role}${token ? '&token=' + token : ''}`);
         const o = { w, got: [], code: 0, why: '', say: m => w.send(JSON.stringify({ f: o.id, ...m })) };
         w.on('message', d => {
           const m = JSON.parse(d);
@@ -73,6 +72,14 @@ try {
       'seven guests fit',
     );
     const late = await open('guest', T(9));
+    ok(
+      h.got.some(m => m.publicIP === '1.1.1.1' && m.port === Relay.port),
+      'host sees public IP and port',
+    );
+    ok(
+      g.every(guest => guest.got.every(m => !('publicIP' in m))),
+      'guests do not receive the public IP lookup',
+    );
     ok(late.code === 4003, 'ninth person: ' + late.why);
     g[0].say({ k: 'k', to: g[1].id });
     g[0].say({ k: 'j', n: 'x' });
@@ -113,7 +120,7 @@ try {
       '--disable-backgrounding-occluded-windows',
     ],
   });
-  const code = JoinCode.encode('127.0.0.1');
+  const address = '127.0.0.1';
   const page = async name => {
     const c = await b.newContext({ viewport: { width: 480, height: 270 } });
     const p = await c.newPage();
@@ -324,7 +331,7 @@ try {
   await A.evaluate(
     ([c, m]) =>
       G.net
-        .join({ code: c, name: 'Anna' })
+        .join({ address: c, name: 'Anna' })
         .then(() =>
           G.net.setMe({
             cls: 'shade',
@@ -332,7 +339,7 @@ try {
             meta: { ...m, perks: { ...m.perks, unknown: 5, test_perk_3: 'x', test_perk_4: 1e9, test_perk_5: -2 } },
           }),
         ),
-    [code, meta],
+    [address, meta],
   );
   ok(await until(H, () => G.net.lobby.players.length === 2 && G.net.lobby.players[1].ready, 4000), 'lobby of two');
   await H.evaluate(t => {
@@ -411,12 +418,12 @@ try {
   const said = await S.evaluate(
     ([c, m]) => {
       G.net.setMe({ cls: 'tinker', meta: m });
-      return G.net.join({ code: c, name: 'Late' }).then(
+      return G.net.join({ address: c, name: 'Late' }).then(
         l => 'in',
         e => e.message,
       );
     },
-    [code, meta],
+    [address, meta],
   );
   ok(said === 'in', 'late joiner admitted: ' + said);
   ok(await until(S, () => G.net.spectating && G.state === 'play', 6000), 'watching the run');
@@ -638,11 +645,11 @@ try {
   ok(/^Host/.test(c[0]), 'camera moved on: ' + c);
   const back = await A.evaluate(
     c =>
-      G.net.join({ code: c, name: 'Anna' }).then(
+      G.net.join({ address: c, name: 'Anna' }).then(
         () => 'joined',
         e => e.message,
       ),
-    code,
+    address,
   );
   ok(/sent you home/.test(back), 'coming back: ' + back);
   await sleep(500);
@@ -691,8 +698,8 @@ try {
   console.log('== dropping out and coming back');
   const D = await page('third');
   await D.evaluate(
-    c => G.net.join({ code: c, name: 'Dora' }).then(() => G.net.setMe({ cls: 'angler', ready: true })),
-    code,
+    c => G.net.join({ address: c, name: 'Dora' }).then(() => G.net.setMe({ cls: 'angler', ready: true })),
+    address,
   );
   await until(D, () => G.net.spectating, 6000);
   await H.evaluate(() => G.endRun(false));
@@ -777,13 +784,13 @@ try {
   await until(H, () => G.players.length === 2, 3000);
   await H.evaluate(() => G.cast('floor', 2));
   const E = await page('fourth');
-  await E.evaluate(c => G.net.join({ code: c, name: 'Eve' }), code);
+  await E.evaluate(c => G.net.join({ address: c, name: 'Eve' }), address);
   ok(await until(E, () => G.net.spectating, 6000), 'a stranger only watches');
   // after a lost connection the page comes back by itself, under the saved name
   await S.evaluate(c => {
     G.save.name = 'Late';
-    return G.net.join({ code: c, name: 'Late' });
-  }, code);
+    return G.net.join({ address: c, name: 'Late' });
+  }, address);
   ok(await until(S, inRun, 6000, 3), 'back on the next floor');
   ok(await until(E, () => G.net.spectating && G.players.length === 3, 3000), 'the stranger still watches');
   ok(

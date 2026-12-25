@@ -272,11 +272,11 @@
           'div.htop',
           btn('Menu', () => ui.show('hall'), { cls: 'chalkb', k: 'menu', sfx: 'page', style: '--r:-2deg' }),
           L
-            ? btn(L.code ? 'Code ' + L.code : 'The party', () => ui.show('door'), {
+            ? btn('The party', () => ui.show('door'), {
                 cls: 'chalkb',
                 k: 'party',
                 sfx: 'page',
-                label: 'The party and the join code',
+                label: 'The party and the server address',
               })
             : null,
           emberChip(),

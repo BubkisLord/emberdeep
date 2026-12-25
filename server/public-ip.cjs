@@ -1,5 +1,5 @@
 'use strict';
-const { isPublic } = require('../js/join-code.js');
+const { isPublic } = require('../js/relay.js');
 const configured = process.env.PUBLIC_IPV4;
 if (configured && !isPublic(configured)) throw Error('PUBLIC_IPV4 must be a public IPv4 address.');
 

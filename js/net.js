@@ -1,6 +1,6 @@
 // net.js — online co-op. Host-authoritative enemies/objects, owner-authoritative players, bullets simulated everywhere from spawn messages.
 // Direct play uses one WebSocket server per party. The server assigns peer IDs and forwards packets.
-// UI API: host({name,code}), join({name,code}), setMe({name,cls,ready,meta}), start({seed,diff}), leave()
+// UI API: host({name,address}), join({name,address}), setMe({name,cls,ready,meta}), start({seed,diff}), leave()
 //  Modules: p.net = {small scalars} on a local player is mirrored to p.net on every machine (draw code may read it).
 //  Spectators: whoever joins during a run watches it. They have no entry in G.players and send nothing but acknowledgements.
 //           G.net.spectating (true while the watched run is on screen), G.net.spectate = {target, next(), prev()}, event 'net:spectate' (playerId).
@@ -144,13 +144,10 @@
   };
 
   // ================= direct connection =================
-  function connect(role, { code, name } = {}) {
+  function connect(role, { address, name } = {}) {
     if (tp) N.leave();
-    const input = String(code || '').trim();
-    const ip = !input && role === 'host' ? '127.0.0.1' : JoinCode.decode(input);
-    if (!ip) throw Error('Enter a valid seven-character join code.');
-    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-    const url = new URL(scheme + '://' + ip + ':' + JoinCode.port + '/relay');
+    const target = address || (role === 'host' ? '127.0.0.1' : '');
+    const url = Relay.resolve(target, location.protocol === 'https:');
     tables();
     reset();
     if (name != null) N.setMe({ name });
@@ -164,12 +161,9 @@
       try {
         socket = new WebSocket(url.href);
       } catch {
-        return no(Error('The browser blocked this connection. Check the join code.'));
+        return no(Error('The browser blocked this connection. Check the server address.'));
       }
-      const timer = setTimeout(
-        () => closed('Connection timed out. Check the code and make sure port 5000 is reachable.'),
-        10000,
-      );
+      const timer = setTimeout(() => closed('Connection timed out. Check the server address.'), 10000);
       joinWait = {
         ok() {
           clearTimeout(timer);
@@ -183,6 +177,8 @@
         },
       };
       tp = {
+        // Keep the shareable address separate from the private connection query.
+        address: url.origin,
         rate: 60,
         burst: 80,
         send(o) {
@@ -201,7 +197,7 @@
             ? text(e.reason, 120)
             : N.role
               ? 'Lost the connection to the server.'
-              : 'Cannot reach the server. Check the code and make sure the server is running on port 5000.',
+              : 'Cannot reach the server. Check the server address and make sure the server is running.',
           e.code < 4000,
         );
       socket.onmessage = e => {
@@ -212,9 +208,9 @@
         } catch {
           return;
         }
-        if (N.role === 'host' && isO(packet) && !packet.f && own(packet, 'publicCode')) {
-          const publicIP = JoinCode.decode(packet.publicCode);
-          N.code = JoinCode.isPublic(publicIP) ? packet.publicCode : JoinCode.isPublic(ip) ? JoinCode.encode(ip) : '';
+        if (N.role === 'host' && isO(packet) && !packet.f && own(packet, 'publicIP')) {
+          const valid = Relay.isPublic(packet.publicIP) && int(packet.port) && packet.port > 0 && packet.port <= 65535;
+          tp.publicAddress = valid ? packet.publicIP + ':' + packet.port : '';
           return publicLobby(lob);
         }
         if (N.role) {
@@ -230,7 +226,6 @@
         }
         N.myPeer = me = packet.welcome;
         N.role = role;
-        N.code = role === 'guest' ? JoinCode.encode(ip) : null;
         startTimer();
         if (role === 'guest') return sendHello();
         hostPeer = me;
@@ -1986,7 +1981,8 @@
   const publicLobby = rows => {
     rows = rows.slice().sort((a, b) => a.slot - b.slot);
     N.lobby = {
-      code: N.code,
+      address: tp.address,
+      publicAddress: tp.publicAddress,
       playing: N.role === 'host' ? !!inProgress() : hostBusy,
       players: rows.map(r => ({
         peer: r.peer,
@@ -2212,7 +2208,6 @@
     N.role = null;
     N.myPeer = me = 'local';
     N.lobby = null;
-    N.code = null;
     N._sig = null;
     N.slot = 0;
     reset();
@@ -2240,7 +2235,6 @@
     role: null,
     myPeer: 'local',
     lobby: null,
-    code: null,
     slot: 0,
     status: '',
     stats: { tx: 0, rx: 0, bytes: 0, maxPacket: 0, resent: 0, resync: 0, mismatch: 0, rejected: 0, rpc: {} },
@@ -2303,12 +2297,6 @@
       stepWatch();
     },
     // --- UI ---
-    setPublicIP(ip) {
-      if (N.role !== 'host' || !JoinCode.isPublic(ip)) return false;
-      N.code = JoinCode.encode(ip);
-      publicLobby(lob);
-      return true;
-    },
     host(options) {
       return connect('host', options);
     },

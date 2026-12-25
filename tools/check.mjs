@@ -15,7 +15,7 @@ const lanes = quick
   ? [
       [run('prettier', 'prettier', '--check', '--log-level', 'warn', 'js', 'css', 'tools', 'server', 'server.cjs')],
       [run('eslint', 'eslint', 'js')],
-      [tool('devtest')],
+      [tool('relaytest'), tool('devtest')],
     ]
   : [
       [
@@ -24,7 +24,7 @@ const lanes = quick
         tool('updatetest'),
         tool('devtest'),
       ],
-      [tool('nettest'), tool('taverntest')],
+      [tool('relaytest'), tool('nettest'), tool('taverntest')],
       [1, 2, 3, 4, 5, 6].map(floor => tool('reach', String(floor))),
       [tool('relictest', 'all', '--cls', 'warden')],
     ];
