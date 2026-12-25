@@ -473,18 +473,20 @@
       });
     }
   };
+  /** loose puffs of steam blown out of the gun. s.big: how hot it was, 0..1: more of them, thrown harder and further */
   VIS.steamcone = s => {
-    const n = Math.round(s.len * 1.1);
-    for (let i = 0; i < n; i++) {
+    const hot = s.big || 0;
+    const count = Math.round(s.len * (0.9 + 0.8 * hot));
+    for (let i = 0; i < count; i++) {
       const a = s.ang + (Math.random() - 0.5) * s.arc;
-      const v = s.len * (0.7 + Math.random() * 2.9);
+      const v = s.len * (0.7 + Math.random() * (2.4 + 2.2 * hot));
       G.part({
         x: s.x + cos(a) * 14,
         y: s.y + sin(a) * 12,
         vx: cos(a) * v,
         vy: sin(a) * v - 8,
         drag: 2.8,
-        life: 0.35 + Math.random() * 0.3,
+        life: 0.35 + Math.random() * (0.25 + 0.2 * hot),
         size: 2 + (i % 4),
         col: ['#ffffff', '#e8eef4', '#b8c4d0', '#8a93a4'][i % 4],
       });
@@ -1304,6 +1306,7 @@
     if (D.heat < 1) return;
     D.heat = 1;
     D.over = 0.95;
+    p.cd.alt = 0; // the valve always answers an overheat
     p.cd.fire = 0.95;
     const w = R_(p, 't_vent') ? 54 : 36;
     G.castFx('h_steam', p.x, p.y - 6);

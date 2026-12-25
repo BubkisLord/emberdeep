@@ -106,17 +106,30 @@
     { r: 2.5, orient: true },
   );
   bk(
-    'nailhot',
+    'nailwarm',
     9,
     3,
     1,
     px => {
-      px(0, 1, 3, 1, '#8c3a34');
-      px(2, 0, 1, 3, '#b45034');
-      px(3, 1, 4, 1, '#e08a54');
-      px(7, 1, 2, 1, '#f6d8a0');
+      px(0, 0, 1, 3, '#b8862c');
+      px(1, 1, 5, 1, '#f0c24a');
+      px(5, 1, 4, 1, '#fff0a0');
     },
-    { r: 2.5, orient: true, trail: '#8c3a34' },
+    { r: 2.5, orient: true },
+  );
+  bk(
+    'nailhot',
+    13,
+    5,
+    2,
+    (px, f) => {
+      px(0, 2, 4, 1, '#c8401c');
+      px(1 + f, 1 + f * 2, 3, 1, '#c8401c');
+      px(3, 1, 8, 3, '#ff8a2a');
+      px(5, 2, 7, 1, '#ffe08a');
+      px(10, 2, 3, 1, '#ffffff');
+    },
+    { r: 2.5, orient: true, trail: '#ff8a2a', light: '#ff9a3c', fps: 16 },
   );
   bk(
     'rocket',

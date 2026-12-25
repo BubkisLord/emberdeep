@@ -39,7 +39,7 @@
       'Every invention works perfectly, once, in a direction. Has come to see the Ember for "a quick look at the wiring".',
     primary: {
       name: 'Nailgun',
-      desc: 'Rapid nails that build heat. Red-hot nails hit harder and burn; overheating vents a scalding blast.',
+      desc: 'Rapid nails that build heat, going yellow, then orange. Orange nails hit harder and burn; overheating vents a scalding blast.',
     },
     passive: { name: 'Spare Parts', desc: 'Every kill shaves half a second off your gadget cooldowns.' },
     dashDur: 0.26,
@@ -69,7 +69,7 @@
       volley(
         p,
         {
-          k: hot ? 'h_nailhot' : 'h_nail',
+          k: hot ? 'h_nailhot' : D.heat > 0.35 ? 'h_nailwarm' : 'h_nail',
           s: 300,
           life: 0.62,
           dmg: hot ? 5.8 * hm : 4.4,
@@ -115,7 +115,7 @@
     },
     alt: {
       name: 'Pressure Valve',
-      desc: 'Blow the heat out of the nailgun as a cone of scalding steam. Throws back whoever is close; the hotter it was, the worse it hurts. Also ends an overheat.',
+      desc: 'Blow the heat out of the nailgun as a cone of scalding steam. Throws back whoever is close; the hotter it was, the worse it hurts. Overheating always readies it, and venting then gets you shooting again at once.',
       cd: 2.6,
       when: (p, d) => d < 60 && (p.buffs.mech || p.data.over > 0 || p.data.heat > 0.8),
       free: true,
@@ -134,6 +134,7 @@
           kb: 170 + 150 * heat,
           status: { burn: 1 + 2 * heat },
           vis: 'steamcone',
+          big: G.r2(heat),
           sfx: 'steam',
         });
         // whoever is right up against you goes too, wherever you point it
@@ -142,7 +143,7 @@
         }
         D.heat = 0;
         D.over = 0;
-        p.cd.fire = 0.2;
+        p.cd.fire = 0.1;
         if (heat > 0.6) G.shake(2);
       },
     },
