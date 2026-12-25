@@ -30,6 +30,7 @@
     couch,
     net,
     talkNan,
+    fullscreenButton,
   } = shared;
 
   // ---------- the tavern menu: everything in the room for whoever would rather not walk ----------
@@ -51,6 +52,7 @@
             word('Change keys', () => ui.show('keys'), { k: 'keys', z: 34, r: -2, i: 1 }),
             word('How to play', () => ui.show('how'), { k: 'how', z: 28, r: 1.5, i: 2 }),
             word('Settings', () => ui.show('settings'), { k: 'settings', z: 28, r: -1.5, i: 3 }),
+            fullscreenButton(),
             L
               ? btn(
                   'Leave the room',

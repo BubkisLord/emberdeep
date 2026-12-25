@@ -7,12 +7,13 @@ const { createHash } = require('node:crypto');
 const bundle = require('./bundle.cjs');
 
 const root = path.join(__dirname, '..');
-const ALLOWED = /^(index\.html|css\/ui\.css|js\/([\w-]+\/)*[\w-]+\.js|js\/art\/\w+\.png)$/; // no dots in folders: nothing outside
+const ALLOWED = /^(index\.html|css\/ui\.css|js\/([\w-]+\/)*[\w-]+\.js|js\/art\/\w+\.(png|webmanifest))$/; // no dots in folders: nothing outside
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
 };
 const FOREVER = 'public, max-age=31536000, immutable';
 const ASK_FIRST = 'no-cache'; // the browser keeps it, but asks whether it is still the newest
