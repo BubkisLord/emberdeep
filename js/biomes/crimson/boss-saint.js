@@ -7,7 +7,6 @@
   const { sin, abs, floor, round, min, max, hypot } = Math;
   const kit = G.kits.floor4;
   const {
-    paint,
     area,
     live,
     someone,
@@ -39,25 +38,6 @@
     [7, -77],
     [13, -72],
   ];
-  paint(
-    'crimson_puddle',
-    66,
-    26,
-    3,
-    (px, f) => {
-      px.ell(33, 14, 31, 10, C.w0);
-      px.ell(33, 13, 30 - f, 9, C.w1);
-      px.ell(30, 12, 25 + f, 6, C.w2);
-      px.ell(24, 10, 12, 2.4, C.w3);
-      px.ell(33, 11, 8, 6, C.g1);
-      px.ell(32, 10, 7, 5, C.g2);
-      px(27, 10, 4, 1, '#4a2410');
-      px(33, 10, 4, 1, '#4a2410');
-      px(14 + f * 4, 15, 3, 2, C.w3);
-      px(46 - f * 3, 13, 3, 2, C.w3);
-    },
-    { oy: 14 },
-  );
 
   G.fxTypes.crimson_slam = (x, y, o) =>
     G.part({

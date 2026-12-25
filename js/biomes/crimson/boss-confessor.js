@@ -7,7 +7,6 @@
   const { sin, cos, abs, floor, round, min, max, hypot } = Math;
   const kit = G.kits.floor4;
   const {
-    paint,
     kind,
     area,
     live,
@@ -60,21 +59,6 @@
     { r: 4.6 },
   );
 
-  paint(
-    'crimson_sconce',
-    12,
-    16,
-    1,
-    px => {
-      px(0, 12, 8, 2, C.g1);
-      px(0, 12, 8, 1, C.g3);
-      px(4, 3, 4, 9, C.w2);
-      px(4, 3, 1, 9, C.w3);
-      px(7, 4, 1, 6, C.w1);
-      px(3, 9, 1, 3, C.w2);
-    },
-    { ox: 1, oy: 13 },
-  );
   // ---- what it knows: read on the host from replicated state and events that fire there
   const know = { hurt: 0, fell: 0, hp: new Map() };
   G.on('runStart', () => {

@@ -267,14 +267,7 @@
       c.globalAlpha = a;
       for (const s of [-1, 1]) {
         const y = q.y + s * (g + 9);
-        G.pen(c).ell(q.x, y, q.r, 13, '#0a2a3a');
-        G.pen(c).ell(q.x, y, q.r - 2, 11, '#1f8a8a');
-        for (let i = -4; i <= 4; i++) {
-          c.fillStyle = '#fffbe8';
-          for (let j = 0; j < 8; j++) {
-            c.fillRect(round(q.x + i * 6 - 2 + (j >> 2)), round(y - s * (6 + j)), 4 - (j >> 2) * 2, 1);
-          }
-        }
+        G.draw(c, q.r > 40 ? 'abyss_jaw_big' : 'abyss_jaw', s < 0 ? 0 : 1, q.x, y, { alpha: a });
       }
       c.globalAlpha = 1;
     },

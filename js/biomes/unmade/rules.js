@@ -29,64 +29,12 @@
     disc,
     dial,
     since,
-    P,
-    bx,
     colLane,
     LOWT,
     laneWarn,
   } = kit;
 
-  // ============================================================ THE UNMADE — parts of the floor are still being decided
-  const GRAPH = ['#8a5a14', '#f0b02a', '#ffe08a'];
-  const RUB = ['#a04a5a', '#f08aa0', '#ffc8d4'];
-  P(
-    'pencil',
-    14,
-    46,
-    2,
-    (px, f) => {
-      px(5, 0, 4, 3, '#1c1a2a');
-      px(4, 3, 6, 6, '#f8e0b8');
-      px(3, 6, 8, 3, '#f8e0b8');
-      px(3, 9, 8, 28, GRAPH[1]);
-      px(3, 9, 3, 28, GRAPH[2]);
-      px(9, 9, 2, 28, GRAPH[0]);
-      px(3, 37, 8, 3, '#a8a8b8');
-      px(3, 40, 8, 5, RUB[1]);
-      px(3, 40, 3, 5, RUB[2]);
-      if (f) px(2, 20, 10, 2, '#fff');
-    },
-    { oy: 42 },
-  );
-  P(
-    'inkwell',
-    20,
-    18,
-    1,
-    px => {
-      bx(px, 2, 6, 16, 11, ['#1a2a5a', '#3a5aa8', '#a8c8ff']);
-      px(6, 2, 8, 4, '#1a2a5a');
-      px(7, 3, 6, 2, '#12102a');
-      px(5, 10, 10, 4, '#fffcf0');
-      px(7, 11, 6, 1, '#1c1a2a');
-    },
-    { oy: 13 },
-  );
-  P(
-    'block',
-    24,
-    18,
-    1,
-    px => {
-      bx(px, 0, 2, 24, 15, RUB);
-      px(0, 2, 9, 15, '#4a7ad8');
-      px(0, 2, 9, 4, '#9ac0f8');
-      px(9, 2, 15, 4, RUB[2]);
-      px(12, 9, 8, 1, RUB[0]);
-      px(14, 12, 5, 1, RUB[0]);
-    },
-    { oy: 11 },
-  );
+  const RUB = ['#4b333c', '#8b656a', '#a78384'];
   toppler('pencil', {
     nm: 'Giant Pencil',
     tip: 'Push it over. It falls away from you',
