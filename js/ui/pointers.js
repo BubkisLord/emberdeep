@@ -28,7 +28,9 @@
     juiceUnder,
     juiceOver,
     H,
-    vial,
+    ownBar,
+    healthVial,
+    VIAL_W,
     ownSmallPlate,
     leftSide,
     friendList,
@@ -451,7 +453,7 @@
     if (H.hurt > 0 || low) {
       vignette(c, Math.max(H.hurt * 1.1, low ? (calm() ? 0.24 : 0.12 + 0.22 * bt) : 0));
     }
-    // With room for it, everything of yours is on one iron plate at the bottom left, and what you carry is under the map.
+    // With room for it, everything of yours is on one iron plate at the bottom left, your health hangs at the bottom right, and what you carry is in the upper corners.
     // Narrow and touch screens have a small plate at the top left instead, and the abilities elsewhere.
     const wide = !multi && !touch && !port && !(watching && inp.touchOn);
     const x0 = Math.round(4 + S.l);
@@ -461,7 +463,12 @@
       keyCount(c, run.keys, x0, y);
       y += 11;
     } else if (wide) {
-      leftSide(c, me, x0 + 1, V.h - 5 - S.b, watching ? null : sch);
+      const free = leftSide(c, me, x0 + 1, V.h - 5 - S.b, watching ? null : sch);
+      healthVial(c, me, V.w - S.r, V.h - S.b);
+      // as many relics as fit between the friends below and the boss's health beside them
+      const per = Math.max(5, Math.floor((V.w / 2 - 115 - x0) / 17));
+      const rows = clamp(Math.floor((free - y0 - 4) / 16), 1, 4);
+      relicIcons(c, me, per * rows - 1, i => [x0 + 8 + (i % per) * 17, y0 + 8 + Math.floor(i / per) * 16]);
     } else {
       ownSmallPlate(c, me, x0 + 1, y + 1, port ? Math.min(122, V.w - 78) : 122);
       y += 25;
@@ -523,9 +530,6 @@
     if (wide) {
       const purseY = mapY + (G.dev.on() ? 21 : 11);
       purse(c, me, run.keys, Math.round(mR - purseWidth(run.keys)), purseY);
-      const top = purseY + 20;
-      const per = Math.max(1, Math.floor((V.h - 22 - top) / 16));
-      relicIcons(c, me, per * 2, i => [Math.round(mR) - 8 - Math.floor(i / per) * 17, top + (i % per) * 16]);
     }
     // boss bars
     let ty = port ? y0 + mh + 16 : y0 + 2;
@@ -628,8 +632,8 @@
     }
     if (!bosses.length && !port) ty = y0 + 2;
     if (port) ty = Math.max(ty, y + 2);
-    // the middle of what the plate leaves free
-    const restX = wide ? Math.round((V.w + x0 + PLATE_W) / 2) : V.w / 2;
+    // the middle of what the plate and the vial leave free
+    const restX = wide ? Math.round((V.w - VIAL_W + x0 + PLATE_W) / 2) : V.w / 2;
     // bottom: abilities
     if (multi) {
       const n = Ls.length;
@@ -650,7 +654,7 @@
         if (p.downed) G.text(c, 'DOWN', X + pw - 4, Y + 4, C.red, 'r');
         spr(c, 'u_coin', 0, X + 4, Y + 27);
         G.text(c, p.gold, X + 13, Y + 27, C.glow);
-        vial(c, p, X + 3, Y + 13, pw - 60, 13);
+        ownBar(c, p, X + 5, Y + 14, pw - 64, 10);
         ['a1', 'a2', 'ult'].forEach((k, j) => ability(c, p, k, X + pw - 46 + j * 18, Y + 13, 8, null));
         const ls = ['a1', 'a2', 'ult'];
         ls.forEach((k, j) => G.text(c, inp.label(k, sc), X + pw - 46 + j * 18, Y + 24, C.dim, 'c'));

@@ -21,6 +21,7 @@ Pixel-art co-op roguelite. Plain JavaScript: classic scripts, no build step, eve
 | rooms, elites, shop, shrines, waves | `js/rooms/` |
 | a puzzle | `js/puzzles/<puzzle>.js`, helpers in `common.js` |
 | menus and the display in play | `js/ui/<screen>.js`, `css/ui.css`; the frame around all menus: `menus.js`, `materials.js` |
+| your health | the picture `js/art/vial.png`; how it moves: `js/ui/vial.js`; friends' and small screens' bars: `js/ui/plate.js` |
 | the tavern | `js/tavern.js`, what people say: `js/people.js` |
 | players, enemies, bullets, strikes, damage | `js/world.js` |
 | drawing a frame; sprites; whole-pixel drawing | `js/render.js`; `js/sprites.js`; `js/grain.js` |

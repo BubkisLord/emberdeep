@@ -2,6 +2,16 @@
 //  name: [left, top, frame width, frame height, frames, frames per row, origin x, origin y, outline colour or false]
 'use strict';
 G.artLoad({
+  // your health: the vial at seven leans, and what can fill it (js/ui/vial.js)
+  vial: {
+    glass: [0, 0, 72, 132, 7, 7, 0, 0, false],
+    blood: [0, 132, 72, 132, 7, 7, 0, 0, false],
+    silver: [0, 264, 72, 132, 7, 7, 0, 0, false],
+    bloodtop: [0, 396, 72, 132, 7, 7, 0, 0, false],
+    silvertop: [0, 528, 72, 132, 7, 7, 0, 0, false],
+    pale: [0, 660, 72, 132, 7, 7, 0, 0, false],
+    chain: [0, 792, 25, 24, 1, 1, 0, 0, false],
+  },
   bonecrypt: {
     otto: [0, 0, 34, 52, 4, 4, 18, 34],
     maestro: [137, 0, 46, 48, 4, 4, 24, 26],
