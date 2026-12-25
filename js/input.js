@@ -26,7 +26,8 @@
       lf: ['KeyA'],
       rt: ['KeyD'],
       fire: ['Mouse0'],
-      a1: ['KeyQ', 'Mouse2'],
+      alt: ['Mouse2', 'KeyC'],
+      a1: ['KeyQ'],
       a2: ['KeyE'],
       ult: ['KeyR'],
       dash: ['Space'],
@@ -42,6 +43,7 @@
       lf: ['ArrowLeft'],
       rt: ['ArrowRight'],
       fire: ['KeyK', 'Numpad0'],
+      alt: ['KeyI', 'Numpad4'],
       a1: ['KeyL', 'Numpad1'],
       a2: ['Semicolon', 'Numpad2'],
       ult: ['KeyP', 'Numpad3'],
@@ -54,10 +56,11 @@
       lf: ['B14'],
       rt: ['B15'],
       fire: ['B7'],
+      alt: ['B6'],
       a1: ['B4'],
       a2: ['B5'],
       ult: ['B3'],
-      dash: ['B0', 'B6'],
+      dash: ['B0'],
       use: ['B2'],
       map: ['B8'],
       pause: ['B9'],
@@ -69,6 +72,7 @@
     ['lf', 'Move left'],
     ['rt', 'Move right'],
     ['fire', 'Attack'],
+    ['alt', 'Second attack'],
     ['a1', 'Ability 1'],
     ['a2', 'Ability 2'],
     ['ult', 'Ultimate'],
@@ -79,7 +83,7 @@
     ['dmgUp', 'Dev: more damage'],
     ['dmgDn', 'Dev: less damage'],
   ];
-  const KEYACT = ['fire', 'a1', 'a2', 'ult', 'dash', 'use'];
+  const KEYACT = ['fire', 'alt', 'a1', 'a2', 'ult', 'dash', 'use'];
   const B = (inp.binds = {});
   let GAME = new Set();
   let KB2ACT = new Set();
@@ -92,6 +96,11 @@
       for (const a in DEFB[s]) {
         const v = sv[s] && sv[s][a];
         B[s][a] = Array.isArray(v) ? v.filter(c => typeof c === 'string').slice(0, 3) : DEFB[s][a].slice();
+      }
+      // keys somebody chose before the second attack existed stay theirs
+      if (sv[s] && !sv[s].alt) {
+        const chosen = Object.values(sv[s]).flat();
+        B[s].alt = B[s].alt.filter(c => !chosen.includes(c));
       }
     }
     derive();
@@ -517,6 +526,7 @@
       B[n] = { x: X(ax + Math.cos(a) * d * k), y: (ay + Math.sin(a) * d * k) / q, r: (r * k) / q };
     };
     arc('dash', 176, 96, 27);
+    arc('alt', 196, 156, 25);
     arc('a1', 211, 98, 25);
     arc('a2', 245, 98, 25);
     arc('ult', 279, 98, 26);
@@ -851,7 +861,7 @@
     I.tilt = 0;
     I.trig = I.cancel = I.touchUp = false;
     I.mx = I.my = 0;
-    I.fire = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
+    I.fire = I.alt = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
   };
   inp.deviceOf = p => {
     if (p.dev) return p.dev;
@@ -896,7 +906,7 @@
         I.fire = I.trig = true;
         aimed = true;
       }
-      for (const k of ['a1', 'a2', 'ult', 'dash', 'use']) {
+      for (const k of ['alt', 'a1', 'a2', 'ult', 'dash', 'use']) {
         if (dn(kb[k])) I[k] = true;
       }
       if (!auto || inp.scheme === 'kbm') {
@@ -913,7 +923,7 @@
       if (down(kb.fire)) {
         I.fire = I.trig = true;
       }
-      for (const k of ['a1', 'a2', 'ult', 'dash', 'use']) {
+      for (const k of ['alt', 'a1', 'a2', 'ult', 'dash', 'use']) {
         if (down(kb[k])) I[k] = true;
       }
       if (dev === 'kb2' || (inp.scheme === 'kb2' && !held(B.kbm.fire))) {
@@ -963,7 +973,7 @@
         I.mx += x;
         I.my += y;
       }
-      for (const k of ['a1', 'a2', 'ult', 'dash', 'use']) {
+      for (const k of ['alt', 'a1', 'a2', 'ult', 'dash', 'use']) {
         if (T.btn[k] || L['t_' + k]) I[k] = true;
         L['t_' + k] = 0;
       }

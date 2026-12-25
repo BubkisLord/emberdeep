@@ -276,6 +276,34 @@
       toss(p, { mul: 1 });
       fired(p);
     }),
+    alt: {
+      name: 'Burn a Card',
+      desc: 'Throw the top card of the deck instead of drawing it. The higher the card, the harder it lands. A good way out of a bad draw.',
+      cd: 1.7,
+      when: (p, d) => d < 150,
+      use(p) {
+        const D = p.data;
+        if (p.buffs.busted > 0) return false;
+        const card = D.next || pull();
+        const worth = card === 1 ? 14 : Math.min(10, card);
+        volley(
+          p,
+          {
+            k: 'h_gcard',
+            s: 340,
+            life: 0.6,
+            dmg: 8 + worth * 2.6,
+            kb: 40 + worth * 9,
+            pierce: worth > 9 ? 2 : 0,
+            sfx: 'page',
+          },
+          { m: 13 },
+        );
+        G.float(p.x, p.y - 30, FACE[card] || String(card), worth > 9 ? '#ffd860' : '#f6f2e6');
+        D.next = D.get ? D.get() : pull();
+        fired(p);
+      },
+    },
     a1: {
       name: 'Hit',
       desc: 'Draw a card, or two to start a hand. Over 21 is a bust: for 2s you are slow and cannot attack, and Hit is gone for 5s.',

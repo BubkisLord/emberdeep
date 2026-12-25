@@ -5,8 +5,27 @@
   const cos = Math.cos;
   const abs = Math.abs;
   const kit = G.kits.heroes;
-  const { rate, reach, fired, volley, R_, mine, landing, dest, self, ps, ultLock, M, C, def, VI, prim, at, shade } =
-    kit;
+  const {
+    rate,
+    reach,
+    more,
+    fired,
+    volley,
+    R_,
+    mine,
+    landing,
+    dest,
+    self,
+    ps,
+    ultLock,
+    M,
+    C,
+    def,
+    VI,
+    prim,
+    at,
+    shade,
+  } = kit;
 
   /** how far a blink along the aim really goes */
   const blinkLen = (p, max) => {
@@ -23,31 +42,59 @@
   def('shade', {
     name: 'Shade',
     title: 'Technically Not Here',
-    botRange: 38,
+    botRange: 24,
     stats: { maxHp: 9, speed: 90, ultGain: 0.5, crit: 0.12, dashCd: 0.85 },
     blurb: 'Faked their own death to get out of a dinner party. Has not found a good moment to mention it.',
-    primary: { name: 'Knife Fan', desc: 'A short-range fan of knives. Devastating up close.' },
+    primary: {
+      name: 'Two Knives',
+      desc: 'Very fast and very close: a cut each way, then a stab with both that reaches further and hits harder.',
+      pace: 0.21,
+    },
+    alt: {
+      name: 'Thrown Pair',
+      desc: 'Hold to throw knives two at a time, as far as the middle of a room.',
+      cd: 0.44,
+      when: (p, d) => d > 48 && d < 130,
+      use(p) {
+        p.cd.alt = 0.44 / rate(p);
+        volley(p, { k: 'h_dagger', s: 290, life: 0.5, dmg: 7.5, kb: 18, sfx: 'slash' }, { n: 2, spread: 0.08, m: 9 });
+        fired(p);
+      },
+    },
     passive: {
       name: 'Bad Manners',
       desc: 'Backstab: +50% damage to foes hit from behind, stunned, or while you are veiled.',
     },
     dashDur: 0.11,
     dashMul: 2.1,
-    dashDesc: 'Flicker: dash close past a bullet and your next fan is doubled and always backstabs.',
+    dashDesc: 'Flicker: dash close past a bullet and your next cut is doubled and always backstabs.',
     volley(p, o) {
       const sh = p.data.shave && !(o.mul < 1);
       if (sh) {
         if (!(--p.data.shaveN > 0)) p.data.shave = false;
-        p.data.shv = G.time + 0.5;
+        p.data.shv = G.time + 0.05;
       }
-      volley(
-        p,
-        { k: 'h_dagger', s: 270, life: 0.4, dmg: 4.7, kb: 18, sfx: 'slash' },
-        { ...o, n: sh ? 6 : 3, spread: sh ? 0.13 : 0.17, m: 8 },
-      );
+      const step = o.step || p.data.combo || 1;
+      const stab = step === 3;
+      ps(p, {
+        shape: 'cone',
+        ...at(p, o),
+        ang: p.aim,
+        len: (stab ? 42 : 32) * reach(p),
+        arc: stab ? 0.6 : 1.8,
+        dmg: (stab ? 13 : 8) * o.mul * more(p) * (sh ? 2 : 1),
+        kb: stab ? 70 : 14,
+        vis: 'smearslash',
+        big: step,
+        color: sh ? '#ee4ca4' : undefined,
+        sfx: 'slash',
+      });
     },
     fire(p) {
-      p.cd.fire = 0.31 / rate(p);
+      const D = p.data;
+      D.combo = G.time - (D.comboT || -9) > 0.7 ? 1 : (D.combo % 3) + 1;
+      D.comboT = G.time;
+      p.cd.fire = (D.combo === 3 ? 0.27 : 0.18) / rate(p);
       this.volley(p, { mul: 1 });
       fired(p);
     },
@@ -186,7 +233,7 @@
         p.buffs.lightsout ||
         G.time < (p.data.bstab || 0) ||
         e.flags & 8 ||
-        (o.bullet && G.time < (p.data.shv || 0)) ||
+        (o.strike && G.time < (p.data.shv || 0)) ||
         (o.ang != null && abs(cos(o.ang)) > 0.3 && cos(o.ang) * e.face > 0)
       ) {
         if (G.R.chance(0.3)) G.castFx('spark', e.x, e.y, { color: '#ee4ca4' });

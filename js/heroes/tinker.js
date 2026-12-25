@@ -10,6 +10,7 @@
     mark,
     rate,
     reach,
+    more,
     fired,
     volley,
     R_,
@@ -111,6 +112,35 @@
         heatUp(p, 0.034);
       }
       fired(p);
+    },
+    alt: {
+      name: 'Pressure Valve',
+      desc: 'Blow the heat out of the nailgun as a cone of scalding steam. The hotter it was, the worse it hurts. Also ends an overheat.',
+      cd: 2.6,
+      when: (p, d) => d < 60 && (p.buffs.mech || p.data.over > 0 || p.data.heat > 0.8),
+      free: true,
+      use(p) {
+        const D = p.data;
+        const heat = p.buffs.mech || D.over > 0 ? 1 : D.heat || 0;
+        const len = (44 + 28 * heat) * reach(p);
+        ps(p, {
+          shape: 'cone',
+          x: p.x,
+          y: p.y - 4,
+          ang: p.aim,
+          len,
+          arc: 1.15,
+          dmg: (12 + 40 * heat) * more(p),
+          kb: 70 + 110 * heat,
+          status: { burn: 1 + 2 * heat },
+          vis: 'steamcone',
+          sfx: 'steam',
+        });
+        D.heat = 0;
+        D.over = 0;
+        p.cd.fire = 0.2;
+        if (heat > 0.6) G.shake(2);
+      },
     },
     a1: {
       name: 'Nail Sentry',

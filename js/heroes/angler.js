@@ -24,6 +24,7 @@
     ultLock,
     fnPart,
     plot,
+    hoop,
     shade,
     eat,
   } = G.forge;
@@ -95,6 +96,19 @@
       G.draw(c, s.big ? 'h_b_harpoon' : 'h_lure', 0, X, Y, s.big ? { rot: s.ang || 0.001 } : null);
     });
   VIS.plop = s => splash(s.x, s.y, 7, 40);
+  /** the long cast's lead going in, a beat after it is thrown */
+  VIS.plunge = s => {
+    let wet = false;
+    fnPart(s.delay + 0.3, (c, q) => {
+      if (q.t < s.delay) return;
+      if (!wet) {
+        wet = true;
+        splash(s.x, s.y, Math.round(s.r * 0.7), 40 + s.r * 1.6);
+      }
+      const u = (q.t - s.delay) / 0.3;
+      hoop(c, s.x, s.y, s.r * (1.15 - u * 0.8), u < 0.4 ? '#dff8ff' : '#6fd0e8', 2, 0.8);
+    });
+  };
   VIS.net = s =>
     fnPart(1.3, (c, q) => {
       const k = Math.min(1, q.t * 5);
@@ -365,6 +379,39 @@
       p.cd.fire = 0.5 / rate(p);
       castLine(p, { mul: patient(p) });
       fired(p);
+    },
+    alt: {
+      name: 'Long Cast',
+      desc: 'Hold to cast further, let go to drop the lead. It lands with a splash that drags everyone close to it together.',
+      cd: 1.3,
+      when: (p, d) => d > 40 && d < 170,
+      enough: (p, d) => Math.max(0.1, (d - 45) / 120),
+      charge: 0.8,
+      spot(p, k) {
+        const far = (50 + 120 * k) * lineLen(p);
+        let d = 20;
+        while (d < far && G.shootable(G.tileAt(p.x + cos(p.aim) * (d + 6), p.y + sin(p.aim) * (d + 6)))) d += 6;
+        return { x: p.x + cos(p.aim) * d, y: p.y + sin(p.aim) * d, d, r: (20 + 14 * k) * reach(p) };
+      },
+      mark(c, p, k) {
+        const q = this.spot(p, k);
+        hoop(c, q.x, q.y, q.r, '#0b0910', 3, 0.85);
+        hoop(c, q.x, q.y, q.r, k < 1 ? '#6fd0e8' : '#fff', 1, 0.85);
+      },
+      release(p, k) {
+        const q = this.spot(p, k);
+        const FALL = 0.12;
+        const m = more(p) * patient(p);
+        ps(p, { shape: 'line', x: p.x, y: p.y - 4, ang: p.aim, len: q.d, w: 6, dmg: 0, vis: 'cast', sfx: 'shoot' });
+        ps(p, { shape: 'circle', x: q.x, y: q.y, r: q.r, delay: FALL, dmg: (14 + 36 * k) * m, kb: 0, vis: 'plunge' });
+        G.later(p, FALL + 0.03, () => {
+          G.castSfx('splash', q.x, q.y);
+          for (const e of G.enemiesIn(q.x, q.y, q.r + 16)) {
+            if (liveFoe(e) && !boatless(e)) haul(p, e, G.dist(e.x, e.y, q.x, q.y) * 0.8, G.ang(e.x, e.y, q.x, q.y));
+          }
+        });
+        fired(p);
+      },
     },
     a1: {
       name: 'Hook',

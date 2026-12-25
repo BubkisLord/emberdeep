@@ -5,7 +5,7 @@
   const { COL, bk } = G.forge;
   const kit = (G.kits.newcomers = {});
 
-  const more = p => 1 + 0.55 * Math.min(6, Math.round(p.stats.extraShots || 0)); // what extra shots are worth to something that is not a shot
+  const { more } = G.kits.heroes;
 
   // ═════════ looks ═════════
   Object.assign(COL, { gambler: '#46c98a', angler: '#ff7d6e', gravedigger: '#d6bc8c' });

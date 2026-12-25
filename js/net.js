@@ -2450,7 +2450,7 @@
   const still = p => {
     const I = p.input;
     I.mx = I.my = 0;
-    I.fire = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
+    I.fire = I.alt = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
   };
   function pump() {
     // called by a worker timer, a plain interval and every incoming packet; does nothing while the normal loop is alive

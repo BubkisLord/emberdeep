@@ -34,6 +34,23 @@
     { r: 3.5, orient: true, trail: '#8c3a44', fps: 14 },
   );
   bk(
+    'flare',
+    17,
+    17,
+    4,
+    (px, f) => {
+      px.disc(8, 8, 8, '#8c3a44');
+      px.disc(8, 8, 7, '#b4522c');
+      px.disc(8, 8, 5, '#e08a44');
+      px.disc(8 + (f === 1 ? 1 : f === 3 ? -1 : 0), 8 + (f === 0 ? 1 : f === 2 ? -1 : 0), 3, '#f6cf90');
+      for (let i = 0; i < 4; i++) {
+        const a = ((i + f / 4) / 4) * Math.PI * 2;
+        px(Math.round(7 + Math.cos(a) * 7), Math.round(7 + Math.sin(a) * 7), 2, 2, i & 1 ? '#e08a44' : '#b4522c');
+      }
+    },
+    { r: 8, trail: '#b4522c', light: '#ff9a3c', fps: 12 },
+  );
+  bk(
     'arrow',
     13,
     5,

@@ -175,7 +175,7 @@
     ctx.restore();
   };
   // ---------- particles ----------
-  /** G.part({x,y,vx,vy,life,col,size,grav,drag,shape:'px'|'ring'|'spr'|'line', spr,f, r0,r1, glow, above}) */
+  /** G.part({x,y,vx,vy,life,col,size,grav,drag,shape:'px'|'ring'|'spr'|'line', spr,f, r0,r1, glow, above}). An 'fn' with ground: true is drawn on the floor, under everybody */
   G.part = o => {
     if (G.parts.length < 900) {
       o.t = 0;
@@ -1323,6 +1323,11 @@
       }
     }
   }
+  const drawFn = (c, p) => {
+    c.save();
+    p.fn(c, p);
+    c.restore();
+  };
   G.render = (c, dt) => {
     const V = G.view;
     c.imageSmoothingEnabled = false;
@@ -1428,7 +1433,13 @@
       }
     }
     drawStrikes(c, false);
+    for (const p of G.parts) {
+      if (p.ground) drawFn(c, p);
+    }
     for (const p of G.locals()) {
+      const wound = G.chargeOf(p);
+      const A = G.classes[p.cls].alt;
+      if (wound > 0 && A.mark) A.mark(c, p, wound);
       if (p.tgt) {
         try {
           drawTarget(c, p);
@@ -1481,9 +1492,7 @@
       } else if (p.shape === 'spr') {
         G.draw(c, p.spr, p.f || 0, p.x, p.y, { alpha: 1 - k, rot: p.rot || 0 });
       } else if (p.shape === 'fn') {
-        c.save();
-        p.fn(c, p);
-        c.restore();
+        if (!p.ground) drawFn(c, p);
       } else {
         const s = p.size || 1;
         if (k > 0.7) c.globalAlpha = (1 - k) / 0.3;

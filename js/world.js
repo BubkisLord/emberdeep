@@ -294,7 +294,8 @@ G.makePlayer = c => {
     dashT: 0,
     dashCdT: 0,
     dashAng: 0,
-    cd: { fire: 0, a1: 0, a2: 0 },
+    cd: { fire: 0, alt: 0, a1: 0, a2: 0 },
+    charge: 0, // how far the second attack is wound up, 0..1
     ult: 0,
     relics: [],
     infuse: {},
@@ -305,7 +306,7 @@ G.makePlayer = c => {
     flash: 0,
     casting: 0,
     phoenix: 1,
-    input: { mx: 0, my: 0, aim: 0, fire: false, a1: false, a2: false, ult: false, dash: false, use: false },
+    input: { mx: 0, my: 0, aim: 0, fire: false, alt: false, a1: false, a2: false, ult: false, dash: false, use: false },
     prev: {},
     data: {},
     kills: 0,
@@ -660,6 +661,50 @@ function cast(p, k, A, pt) {
   }
   return true;
 }
+// ---------- the second attack (local machine only) ----------
+/** class.alt = {name, desc, cd, use(p)}: goes off while the button is held and p.cd.alt is up; use may set p.cd.alt itself, or return false if there is nothing to do.
+ *  With `charge` (seconds to full) holding winds it up and letting go calls release(p, k), k = 0..1; everyone sees G.chargeOf(p).
+ *  `again(p)`: a fresh press during the cooldown (returns nothing). `free`: does not wait for the first attack and does not hold it up. */
+const setCharge = (p, k) => {
+  p.charge = k;
+  if (p.net) p.net.wind = k;
+};
+G.chargeOf = p => (p.local ? p.charge || 0 : G.clamp(+(p.net && p.net.wind) || 0, 0, 1));
+/** would somebody sensible hold the second attack now, with a foe d away? For bots and the damage tool; class.alt.when(p, d) decides, enough(p, d) how far to wind it up */
+G.wantAlt = (p, d) => {
+  const A = G.classes[p.cls].alt;
+  if (A.charge && p.charge > 0) return p.charge < (A.enough ? A.enough(p, d) : 1);
+  return p.cd.alt <= 0 && A.when(p, d);
+};
+const ALT_REST = 0.22; // seconds before the first attack goes on
+function stepAlt(p, A, dt, fresh) {
+  const held = p.input.alt && !p.tgt;
+  const ready = p.cd.alt <= 0 && (A.free || p.cd.fire <= 0);
+  if (A.charge) {
+    if (p.tgt) {
+      setCharge(p, 0);
+    } else if (held && (p.charge > 0 || ready)) {
+      const was = p.charge;
+      setCharge(p, Math.min(1, was + dt / A.charge));
+      p.cd.fire = Math.max(p.cd.fire, 0.05);
+      if (was < 1 && p.charge >= 1) G.sfx('chime', p.x, p.y);
+    } else if (p.charge > 0) {
+      const k = p.charge;
+      setCharge(p, 0);
+      p.cd.alt = A.cd;
+      p.cd.fire = Math.max(p.cd.fire, ALT_REST);
+      A.release(p, k);
+    }
+    return;
+  }
+  if (!held) return;
+  if (ready) {
+    p.cd.alt = A.cd;
+    if (A.use(p) === false) {
+      p.cd.alt = 0.2;
+    } else if (!A.free) p.cd.fire = Math.max(p.cd.fire, ALT_REST);
+  } else if (fresh && A.again) A.again(p);
+}
 function stepTarget(p, dt, pressed) {
   const I = p.input;
   const T = p.tgt;
@@ -797,6 +842,7 @@ function stepPlayer(p, dt) {
   if (p.downed || p.dead) {
     p.vx = p.vy = 0;
     p.tgt = null;
+    setCharge(p, 0);
     p.moving = p.downed && Math.hypot(I.mx, I.my) > 0.15;
     if (p.moving && Math.abs(I.mx) > 0.1) p.face = I.mx > 0 ? 1 : -1;
     if (p.downed) {
@@ -865,7 +911,12 @@ function stepPlayer(p, dt) {
       G.hook(p, 'onDash');
       p.dashCdT = Math.max(p.dashCdT, p.iframes + 0.3);
     } // whatever the relics say, there is always a gap between dodges
-    let sp = p.stats.speed * G.MOVE * (p.slowMul == null ? 1 : p.slowMul) * (p.casting > 0 ? 0.55 : 1);
+    let sp =
+      p.stats.speed *
+      G.MOVE *
+      (p.slowMul == null ? 1 : p.slowMul) *
+      (p.casting > 0 ? 0.55 : 1) *
+      (p.charge > 0 ? 0.6 : 1);
     if (p.rooted) sp = 0;
     // theme SPEC tiles may set p.slip (0..1 inertia) / push vx,vy via theme.onTile
     const tx = mx * sp;
@@ -947,6 +998,7 @@ function stepPlayer(p, dt) {
     } else {
       stepTarget(p, dt, pressed);
     }
+    if (d.alt) safe('alt', () => stepAlt(p, d.alt, dt, pressed('alt')));
     if (I.fire && !p.tgt && !p.noFire && p.cd.fire <= 0 && F && F.fire) safe('fire', () => F.fire(p));
   }
   if (d.update) safe('update', () => d.update(p, dt));

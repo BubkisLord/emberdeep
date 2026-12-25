@@ -717,7 +717,8 @@
       const by = V.h - 24;
       const sch = watching ? null : inp.hintOf(me);
       const bx = Math.round(V.w / 2 - 33);
-      ability(c, me, 'dash', bx, by + 2, 9, true, sch);
+      ability(c, me, 'dash', bx - 22, by + 2, 9, true, sch);
+      ability(c, me, 'alt', bx, by + 2, 9, true, sch);
       ability(c, me, 'a1', bx + 23, by, 11, true, sch);
       ability(c, me, 'a2', bx + 48, by, 11, true, sch);
       ability(c, me, 'ult', bx + 74, by, 12, true, sch);

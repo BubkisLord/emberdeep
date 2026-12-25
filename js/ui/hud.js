@@ -209,7 +209,7 @@
         G.persist();
       }
     }
-    for (const n of ['dash', 'a1', 'a2', 'ult', 'use']) {
+    for (const n of ['dash', 'alt', 'a1', 'a2', 'ult', 'use']) {
       if (n === 'use' && !inp.useVisible) continue;
       const b = Y.btns[n];
       const r = Math.round(b.r);

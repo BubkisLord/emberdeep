@@ -331,6 +331,8 @@
     const aimOk = e && Math.abs(G.angDiff(I.aim, G.ang(p.x, p.y - 4, e.x, e.y))) < 0.5;
     I.fire = !!e && sight && aimOk && D < Math.max(rg * 1.9, 50);
     if (p.cls === 'warden' || p.cls === 'gravedigger') I.fire = !!e && D < 46;
+    if (p.cls === 'shade' && !(p.meta.load || {}).fire) I.fire = !!e && D < 40;
+    I.alt = !!e && sight && (aimOk || p.charge > 0) && G.wantAlt(p, D);
     if (p.cls === 'falconer' && I.fire && p.data.draw >= 0.46 && b.tshot == null) {
       b.tshot = R.f() < (s === SK.good ? 0.7 : 0.4) ? 1 : 0;
     }
@@ -581,7 +583,7 @@
   }
   function explore(p, b, s, dt) {
     const I = p.input;
-    I.fire = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
+    I.fire = I.alt = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
     I.mx = I.my = 0;
     const r = G.roomAt(p.x, p.y);
     if (r && r.type === 'puzzle' && r.state === 'active' && !r.data.sealed && !r.data.solved) {
@@ -684,13 +686,13 @@
     const s = C.sk;
     if (p.downed || p.dead) {
       I.mx = I.my = 0;
-      I.fire = false;
+      I.fire = I.alt = false;
       return;
     }
     // the others are locked in a fight: go and join them
     const mate = !G.heldIn(p) && G.alive().find(q => G.heldIn(q));
     if (mate) {
-      I.fire = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
+      I.fire = I.alt = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
       const a = follow(p, field(mate.x, mate.y, 2, false, true)) ?? G.ang(p.x, p.y, mate.x, mate.y);
       I.mx = Math.cos(a);
       I.my = Math.sin(a);

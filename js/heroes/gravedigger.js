@@ -55,28 +55,32 @@
   };
   VIS.spadeslash = s => VIS.slash({ ...s });
   VIS.crack = s => {
-    fnPart(0.45, (c, q) => {
-      const k = q.t / q.life;
-      const L = s.len * Math.min(1, k * 4);
-      const R = G.rng(Math.round(s.x * 3 + s.y));
-      const p = G.pen(c);
-      let o = 0;
-      c.globalAlpha = Math.min(1, (1 - k) * 2);
-      for (let d = 8; d < L; d += 5) {
-        const n = R.range(-5, 5);
-        p.line(
-          s.x + cos(s.ang) * d - sin(s.ang) * o,
-          s.y + sin(s.ang) * d + cos(s.ang) * o,
-          s.x + cos(s.ang) * (d + 5) - sin(s.ang) * n,
-          s.y + sin(s.ang) * (d + 5) + cos(s.ang) * n,
-          '#1a120e',
-          4,
-        );
-        plot(c, s.x + cos(s.ang) * d + n, s.y + sin(s.ang) * d - 8 * sin(k * 3.1) + n, 2, '#8a6a4a');
-        o = n;
-      }
-      c.globalAlpha = 1;
-    });
+    fnPart(
+      0.45,
+      (c, q) => {
+        const k = q.t / q.life;
+        const L = s.len * Math.min(1, k * 4);
+        const R = G.rng(Math.round(s.x * 3 + s.y));
+        const p = G.pen(c);
+        let o = 0;
+        c.globalAlpha = Math.min(1, (1 - k) * 2);
+        for (let d = 8; d < L; d += 5) {
+          const n = R.range(-5, 5);
+          p.line(
+            s.x + cos(s.ang) * d - sin(s.ang) * o,
+            s.y + sin(s.ang) * d + cos(s.ang) * o,
+            s.x + cos(s.ang) * (d + 5) - sin(s.ang) * n,
+            s.y + sin(s.ang) * (d + 5) + cos(s.ang) * n,
+            '#1a120e',
+            4,
+          );
+          plot(c, s.x + cos(s.ang) * d + n, s.y + sin(s.ang) * d - 8 * sin(k * 3.1) + n, 2, '#8a6a4a');
+          o = n;
+        }
+        c.globalAlpha = 1;
+      },
+      { ground: true },
+    );
   };
   VIS.pit = s =>
     fnPart(1.6, (c, q) => {
@@ -338,6 +342,24 @@
       });
     }
   };
+  /** a spadeful of earth on its way: clods in a widening cone */
+  VIS.spadeful = s => {
+    for (let i = 0; i < 46; i++) {
+      const a = s.ang + (Math.random() - 0.5) * s.arc;
+      const v = s.len * (0.6 + Math.random() * 2.6);
+      G.part({
+        x: s.x + cos(a) * 10,
+        y: s.y + sin(a) * 8,
+        vx: cos(a) * v,
+        vy: sin(a) * v - 22,
+        drag: 2.5,
+        grav: 90,
+        life: 0.35 + Math.random() * 0.2,
+        size: 2 + (i % 4),
+        col: ['#6a4c34', '#8a6a4a', '#3a2a20', '#a88460'][i % 4],
+      });
+    }
+  };
   def('gravedigger', {
     name: 'Gravedigger',
     title: 'Six Feet and No Further',
@@ -370,6 +392,33 @@
       mark(p.id, big ? 1 : 0);
       toil(p, t, p.x + cos(p.aim) * 24, p.y + sin(p.aim) * 24);
       fired(p, { big });
+    },
+    alt: {
+      name: 'Spadeful',
+      desc: 'Fling a load of earth in their faces: shoves foes back, slows them, and smothers bullets in front of you.',
+      cd: 2.6,
+      when: (p, d) => d < 48,
+      use(p) {
+        const len = 58 * reach(p);
+        ps(p, {
+          shape: 'cone',
+          x: p.x,
+          y: p.y - 4,
+          ang: p.aim,
+          len,
+          arc: 1.25,
+          dmg: 24 * more(p),
+          kb: 190,
+          status: { slow: 2 },
+          vis: 'spadeful',
+          sfx: 'crumble',
+        });
+        for (const d of [0.35, 0.8]) {
+          G.clearBullets(p.x + cos(p.aim) * len * d, p.y - 4 + sin(p.aim) * len * d, len * (0.2 + d * 0.3));
+        }
+        mark(p.id, 1);
+        fired(p);
+      },
     },
     a1: {
       name: 'Up You Get',

@@ -14,7 +14,7 @@ Pixel-art co-op roguelite. Plain JavaScript: classic scripts, no build step, eve
 | a biome's pits, hazards, props, scenery | `art.js`; which enemies, props and bosses it uses: `theme.js`; its special rule and usable objects: `rules.js` |
 | what the biomes of a floor share | `js/biomes/shared/floor1.js` … `floor4.js`, `floors5-6.js`; the rule engine: `shared/rules.js` |
 | how an enemy or boss looks | the picture `js/art/<biome>.png`; where each sits in it: `js/art.js` |
-| a hero (abilities, variants) | `js/heroes/<hero>.js`; shared: `toolkit.js`, `art.js`, `newcomers.js` |
+| a hero (attack, second attack `alt`, abilities, variants) | `js/heroes/<hero>.js`; shared: `toolkit.js`, `art.js`, `newcomers.js` |
 | how a hero, a weapon or somebody in the tavern looks | the pictures `js/art/heroes.png` (portraits too), `js/art/people.png`; where each sits in them: the end of `js/art.js` |
 | an ability's icon | the picture `js/art/icons.png`, 18×18 each; where each sits in it: `icons` in `js/art.js` |
 | relics, stars and fusions, upgrades | `js/relics.js`, `morerelics.js`; `build.js`; `perks.js` |

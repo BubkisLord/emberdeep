@@ -68,7 +68,7 @@ try {
       ['content'],
       ...themes.flatMap(t => (t.bosses || [t.boss]).map(b => ['boss', t.id, b])),
       ...themes.map(t => ['rooms', t.id]),
-      ...Object.keys(G.classes).flatMap(c => ['fire', 'a1', 'a2', 'ult'].map(k => ['hero', c, k])),
+      ...Object.keys(G.classes).flatMap(c => ['fire', 'alt', 'a1', 'a2', 'ult'].map(k => ['hero', c, k])),
     ];
   });
   const only = option('only', '');
@@ -140,6 +140,7 @@ try {
         G.debug.bot(p);
         if (kind === 'hero') {
           for (const k of ['a1', 'a2', 'ult']) p.input[k] = k === b && G.frame % 40 < 2;
+          p.input.alt = b === 'alt' && G.frame % 80 < 60;
         }
         if (kind === 'hero') p.ult = 100;
       };

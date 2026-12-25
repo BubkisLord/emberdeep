@@ -4,7 +4,7 @@
   const sin = Math.sin;
   const cos = Math.cos;
   const kit = G.kits.heroes;
-  const { atk, rate, reach, fired, volley, R_, landing, leap, ps, ultLock, def, VI, prim, at } = kit;
+  const { atk, rate, reach, more, fired, volley, R_, landing, leap, ps, ultLock, def, VI, prim, at } = kit;
 
   def('warden', {
     name: 'Warden',
@@ -16,6 +16,45 @@
     primary: {
       name: 'Gate Maul',
       desc: 'Sweeping arcs. Every third swing is a heavy blow that throws a shockwave and bats bullets back.',
+    },
+    alt: {
+      name: 'Demolition',
+      desc: 'Hold to haul the maul back, let go to bring it down. A full swing is enormous: it stuns, breaks bullets and cracks the floor.',
+      cd: 1.6,
+      when: (p, d) => d < 56,
+      charge: 0.9,
+      spot(p, k) {
+        const d = 24 + 10 * k;
+        return { x: p.x + cos(p.aim) * d, y: p.y + sin(p.aim) * d, r: (24 + 26 * k) * reach(p) };
+      },
+      mark(c, p, k) {
+        const q = this.spot(p, k);
+        kit.hoop(c, q.x, q.y, q.r, '#0b0910', 3, 0.85);
+        kit.hoop(c, q.x, q.y, q.r, k < 1 ? '#f0a83c' : '#fff', 1, 0.85);
+      },
+      release(p, k) {
+        const q = this.spot(p, k);
+        const full = k >= 1;
+        const FALL = 0.09;
+        ps(p, {
+          shape: 'circle',
+          ...q,
+          ang: p.aim,
+          delay: FALL,
+          dmg: (full ? 82 : 16 + 50 * k * k) * more(p),
+          kb: 90 + 160 * k,
+          status: full ? { stun: 1.1 } : k > 0.5 ? { stun: 0.4 } : undefined,
+          vis: 'mauldownslash',
+          big: 2,
+        });
+        p.cd.fire = 0.4;
+        G.later(p, FALL, () => {
+          G.castSfx(k > 0.5 ? 'explode' : 'slam', q.x, q.y);
+          G.shake(2 + 5 * k);
+          if (full) G.clearBullets(q.x, q.y, q.r);
+        });
+        fired(p, { heavy: full });
+      },
     },
     passive: {
       name: 'No Entry',

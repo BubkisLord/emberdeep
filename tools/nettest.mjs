@@ -288,7 +288,7 @@ try {
           G.bot = q => {
             const I = q.input;
             I.mx = I.my = 0;
-            I.fire = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
+            I.fire = I.alt = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
           };
         }),
       ),

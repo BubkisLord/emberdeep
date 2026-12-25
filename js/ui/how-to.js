@@ -23,6 +23,7 @@
       const act = (q, x = {}) =>
         [
           ['fire', x.fire || 'Attack'],
+          ['alt', 'Second attack. Some want holding: let go to strike'],
           ['a1', 'First ability. ' + put],
           ['a2', 'Second ability'],
           ['ult', 'Ultimate, when the meter is full'],
@@ -51,7 +52,7 @@
         touch: [
           ['Left thumb', 'Move. The stick appears where you touch'],
           ['Right thumb', 'Hold to fire at the nearest foe. Drag to aim yourself'],
-          ['Buttons', 'Dash, two abilities and the ultimate, around the fire stick'],
+          ['Buttons', 'Dash, second attack, two abilities and the ultimate, around the fire stick'],
           ['Abilities', 'Pull the button towards where it should land and let go. Back to the middle calls it off'],
           ['Hand button', 'Appears near things you can use. Hold it to revive a friend'],
           ['Minimap', 'Tap it for the full map. Pick a room to travel there'],

@@ -85,6 +85,23 @@
       }
       fired(p, { perf });
     },
+    alt: {
+      name: 'Parting Shot',
+      desc: 'Hop backwards and loose three arrows at whatever was too close. Your next draw is instant.',
+      cd: 2.4,
+      when: (p, d) => d < 46,
+      free: true,
+      use(p) {
+        let hop = 0;
+        while (hop < 40 && !G.blocked(p.x - cos(p.aim) * (hop + 4), p.y - sin(p.aim) * (hop + 4), 4, false)) hop += 4;
+        volley(p, { k: 'h_arrow', s: 330, life: 0.4, dmg: 13, kb: 90, sfx: 'arrow' }, { n: 3, spread: 0.2, m: 12 });
+        G.castFx('h_thud', p.x, p.y, {});
+        p.slide = { x: p.x - cos(p.aim) * hop, y: p.y - sin(p.aim) * hop, t: 0.15 };
+        p.data.draw = 0;
+        p.data.quick = true;
+        fired(p);
+      },
+    },
     a1: {
       name: 'Biscuit, Fetch!',
       desc: 'Biscuit dives on your target: damage, a brief stun, and a 5s Mark (+25% damage from everyone).',

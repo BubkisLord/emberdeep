@@ -76,6 +76,33 @@
       name: 'Refrain',
       desc: 'Hold to sing. Notes leap to two more foes, softer each time; every fourth is a heavy chord that leaps to four.',
     },
+    alt: {
+      name: 'Grace Note',
+      desc: 'Sing to the friend you point at: for 5s you both hit 20% harder and move faster, and they get a shield. Alone, you sing it to yourself.',
+      cd: 8,
+      when: (p, d) => d < 160,
+      free: true,
+      use(p) {
+        let friend = null;
+        let best = 0.7;
+        for (const q of G.alive()) {
+          if (q === p || q.downed || G.dist(p.x, p.y, q.x, q.y) > 220) continue;
+          const off = Math.abs(G.angDiff(p.aim, G.ang(p.x, p.y, q.x, q.y)));
+          if (off < best) {
+            best = off;
+            friend = q;
+          }
+        }
+        const to = friend || p;
+        song(p, G.inKey('h', 2));
+        G.castFx('h_grace', p.x, p.y - 8, { x: Math.round(to.x), y: Math.round(to.y - 8) });
+        G.buffPlayer(p, 'grace', 5);
+        G.later(p, friend ? 0.22 : 0, () => {
+          if (friend) G.buffPlayer(friend, 'grace', 5);
+          G.shieldPlayer(to, 1, 2);
+        });
+      },
+    },
     passive: { name: 'Harmony', desc: 'Dealing damage slowly stores up to 3 Harmony. Sanctuary spends it to heal.' },
     dashDur: 0.3,
     dashMul: 0.78,

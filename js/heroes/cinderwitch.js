@@ -5,7 +5,8 @@
   const sin = Math.sin;
   const cos = Math.cos;
   const kit = G.kits.heroes;
-  const { rate, reach, fired, volley, R_, landing, dest, self, spot, ps, ultLock, fnPart, def, VI, prim, at } = kit;
+  const { rate, reach, more, fired, volley, R_, landing, dest, self, spot, ps, ultLock, fnPart, def, VI, prim, at } =
+    kit;
 
   const kindle = (p, e, n) => {
     const D = p.data;
@@ -53,6 +54,13 @@
       });
     }
   };
+  /** the slow fireball goes off now, on every screen */
+  G.rpc.h_snuff = pid => {
+    for (const b of G.bullets) {
+      if (b.pid === pid && b.k === 'h_flare') b.life = 0;
+    }
+  };
+  G.rpc.h_snuff.guest = (a, pid) => a[0] === pid;
   def('cinderwitch', {
     name: 'Cinderwitch',
     title: 'Struck Off the Coven Register',
@@ -61,6 +69,50 @@
     blurb:
       'Expelled for burning down the coven kitchen. Twice. Carries the last good match in the kingdom and is not saving it.',
     primary: { name: 'Struck Match', desc: 'Ember bolts that set foes alight and stack Kindling.' },
+    alt: {
+      name: 'Slow Burn',
+      desc: 'Send off a big, lazy fireball. It bursts on whatever it meets, or when you press again. Adds 3 Kindling.',
+      cd: 2.4,
+      when: (p, d) => d < 140,
+      use(p) {
+        G.fire(
+          {
+            p,
+            k: 'h_flare',
+            x: p.x + cos(p.aim) * 14,
+            y: p.y - 5 + sin(p.aim) * 14,
+            a: p.aim,
+            s: 115,
+            life: 1.35,
+            dmg: 6,
+            pierce: -p.stats.pierce,
+            sfx: 'fireball',
+          },
+          {
+            end: b => {
+              p.data.waveF = G.frame;
+              ps(p, {
+                shape: 'circle',
+                x: b.x,
+                y: b.y,
+                r: 34 * reach(p),
+                dmg: 23 * more(p),
+                kb: 110,
+                status: { burn: 3 },
+                style: 'blast',
+                color: '#ff9a3c',
+                sfx: 'explode',
+              });
+              G.shake(2);
+            },
+          },
+        );
+        fired(p);
+      },
+      again(p) {
+        if (G.bullets.some(b => b.mine && b.k === 'h_flare' && b.t > 0.12)) G.cast('h_snuff', p.id);
+      },
+    },
     passive: {
       name: 'Kindling',
       desc: 'Each burning hit adds Kindling. At 6 the target erupts. Any ally shot that crosses your flames catches fire.',

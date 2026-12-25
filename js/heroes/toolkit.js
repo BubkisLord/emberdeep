@@ -60,6 +60,8 @@
   }; // attack speed: diminishing returns past +60%
   /** extra projectiles thin the volley: each adds 55% of a shot's damage, not 100% */
   const thin = (n, x) => (x > 0 ? (n + 0.55 * x) / (n + x) : 1);
+  /** what extra shots are worth to something that is not a shot */
+  const more = p => 1 + 0.55 * Math.min(6, Math.round(p.stats.extraShots || 0));
   const reach = p => 1 + (p.stats.range - 1) * 0.5 + (p.stats.size - 1) * 0.5;
   const fired = (p, info = {}) => {
     G.hook(p, 'onFire', info);
@@ -295,6 +297,141 @@
       }
     });
   };
+  /** Pim's knives, drawn as three smear frames: a fat blur behind the blade, the full stroke, then what is left of it. s.big: 1 and 2 cut across, 3 stabs */
+  VIS.smearslash = s => {
+    const { x, y, len, ang, arc } = s;
+    const cols = s.color ? ['#fff', '#ffc4e2', '#ee4ca4', '#8a2468'] : ['#fff', '#d9d3ea', '#8f86b8', '#4a4170'];
+    const shade4 = d => cols[d < 0.14 ? 0 : d < 0.5 ? 1 : d < 0.8 ? 2 : 3];
+    const FRAME = 0.05;
+    if (s.big === 3) {
+      fnPart(FRAME * 3, (c, q) => {
+        const f = Math.min(2, Math.floor(q.t / FRAME));
+        const from = [6, 10, len * 0.45][f];
+        const to = [len * 0.75, len + 4, len + 6][f];
+        const wide = [9, 7, 3][f];
+        along(c, x, y, ang, to, 14, (z, p, mid) => {
+          for (let d = Math.ceil(from); d < to; d++) {
+            const u = (d - from) / (to - from);
+            const h = Math.round(wide * Math.min(1, u * 2.2) * Math.min(1, (1 - u) * 3));
+            if (f === 2) {
+              if (d % 9 < 6) p(d, mid - 3, 1, 1, cols[2]);
+              if ((d + 4) % 11 < 7) p(d, mid + 2, 1, 1, cols[3]);
+            }
+            if (h < 1) continue;
+            p(d, mid - Math.ceil(h / 2), 1, h, cols[2]);
+            p(d, mid - Math.ceil(h / 2), 1, Math.ceil(h * 0.6), cols[1]);
+            p(d, mid - 1, 1, 1, cols[0]);
+          }
+        });
+      });
+      return;
+    }
+    const dir = s.big === 2 ? -1 : 1;
+    fnPart(FRAME * 3, (c, q) => {
+      const f = Math.min(2, Math.floor(q.t / FRAME));
+      const from = [0, 0.18, 0.5][f];
+      const to = [0.7, 1, 1][f];
+      const N = Math.ceil(arc * len * 1.3);
+      for (let i = Math.ceil(from * N); i <= to * N; i++) {
+        const u = (i / N - from) / (to - from);
+        const thick = [15 * u ** 1.3, 15 * sin(Math.PI * Math.min(1, u * 0.86 + 0.1)), 6 * sin(Math.PI * u)][f];
+        const a = ang + (i / N - 0.5) * arc * dir;
+        for (let r = 0; r < thick; r++) {
+          // the tail comes apart into streaks
+          if (u < 0.3 + 0.25 * f && (r * 7) % 5 < 2 + f) continue;
+          plot(c, x + cos(a) * (len - r), y + sin(a) * (len - r) * 0.94, 1, shade4(r / 15));
+        }
+      }
+    });
+  };
+  /** the maul coming down out of the air: a smear, then cracks running out from where it lands */
+  VIS.mauldownslash = s => {
+    const full = s.r > 40;
+    const R = G.rng(Math.round(s.x * 7 + s.y * 3));
+    const cracks = [];
+    const n = full ? 9 : 5;
+    for (let i = 0; i < n; i++) {
+      let a = (i / n) * TAU + R.range(-0.25, 0.25);
+      const pts = [[s.x, s.y]];
+      for (let d = 0; d < s.r * R.range(0.7, 1); d += 7) {
+        a += R.range(-0.5, 0.5);
+        const [X, Y] = pts[pts.length - 1];
+        pts.push([X + cos(a) * 7, Y + sin(a) * 5.6]);
+      }
+      cracks.push(pts);
+    }
+    let landed = false;
+    // the head falling, in the air: a smear from over the shoulder to the ground
+    fnPart(s.delay, (c, q) => {
+      const p = G.pen(c);
+      const u = q.t / s.delay;
+      const side = cos(s.ang || 0) < 0 ? -1 : 1;
+      for (let i = 0; i < 60; i++) {
+        const v = i / 59;
+        if (v > u + 0.25) break;
+        const a = -Math.PI * 0.62 + v * Math.PI * 0.62;
+        const h = Math.round(4 + 8 * v);
+        const X = s.x - side * 24 + side * cos(a) * 24;
+        const Y = s.y - 2 + sin(a) * 34;
+        p(X - h / 2, Y - h / 2, h, h, v > u ? '#fff' : v > u - 0.4 ? '#ffe9a0' : '#a87838');
+      }
+    });
+    // what it does to the floor
+    const onFloor = (c, q) => {
+      if (q.t < s.delay) return;
+      const p = G.pen(c);
+      if (!landed) {
+        landed = true;
+        for (let i = 0; i < (full ? 22 : 9); i++) {
+          const a = Math.random() * TAU;
+          const v = 30 + Math.random() * s.r * 1.6;
+          G.part({
+            x: s.x + cos(a) * 6,
+            y: s.y + sin(a) * 4,
+            vx: cos(a) * v,
+            vy: sin(a) * v * 0.7 - 50,
+            grav: 260,
+            life: 0.55,
+            size: 2 + (i % 2),
+            col: ['#6b6474', '#8f8798', '#454050'][i % 3],
+          });
+        }
+      }
+      const t = q.t - s.delay;
+      const k = t / (q.life - s.delay);
+      // two frames of a ragged burst, then a wall of dust running outwards
+      if (t < 0.09) {
+        const big = t < 0.045 ? 0.42 : 0.62;
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * TAU + 0.2;
+          const far = s.r * big * (i % 2 ? 1 : 0.62);
+          for (let d = 4; d < far; d += 2) {
+            const h = Math.max(1, Math.round(7 * (1 - d / far)));
+            p(s.x + cos(a) * d - h / 2, s.y + sin(a) * d * 0.8 - h / 2, h, h, d < far * 0.45 ? '#fff' : '#ffe9a0');
+          }
+        }
+      }
+      if (t < 0.3) {
+        const out = s.r * Math.min(1, 0.35 + t * 3.2);
+        const m = Math.ceil(out * 0.9);
+        for (let i = 0; i < m; i++) {
+          const a = (i / m) * TAU;
+          const h = Math.max(1, Math.round((3 + ((i * 7) % 5)) * (1 - t / 0.3)));
+          p(s.x + cos(a) * out - 1, s.y + sin(a) * out * 0.8 - h, 3, h, i % 3 ? '#8f8798' : '#c9c2d0');
+        }
+      }
+      c.globalAlpha = Math.min(1, (1 - k) * 2);
+      const grown = Math.min(1, t / 0.1);
+      for (const pts of cracks) {
+        for (let i = 1; i < pts.length * grown; i++) {
+          p.line(pts[i - 1][0], pts[i - 1][1] + 1, pts[i][0], pts[i][1] + 1, '#17121f', i < 3 ? 3 : 2);
+          p.line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], k < 0.35 ? '#ffe9a0' : '#a86a30', 1);
+        }
+      }
+      c.globalAlpha = 1;
+    };
+    fnPart(s.delay + (full ? 0.75 : 0.4), onFloor, { ground: true });
+  };
   VIS.cut = s => {
     const { x, y, len, ang } = s;
     fnPart(0.3, (c, q) => {
@@ -333,6 +470,23 @@
         life: 0.3 + Math.random() * 0.3,
         size: 2 + ((Math.random() * 2) | 0),
         col: ['#ffe08a', '#ff9a3c', '#c8602c', '#8c3a44'][i & 3],
+      });
+    }
+  };
+  VIS.steamcone = s => {
+    const n = Math.round(s.len * 1.1);
+    for (let i = 0; i < n; i++) {
+      const a = s.ang + (Math.random() - 0.5) * s.arc;
+      const v = s.len * (0.7 + Math.random() * 2.9);
+      G.part({
+        x: s.x + cos(a) * 14,
+        y: s.y + sin(a) * 12,
+        vx: cos(a) * v,
+        vy: sin(a) * v - 8,
+        drag: 2.8,
+        life: 0.35 + Math.random() * 0.3,
+        size: 2 + (i % 4),
+        col: ['#ffffff', '#e8eef4', '#b8c4d0', '#8a93a4'][i % 4],
       });
     }
   };
@@ -584,6 +738,28 @@
     }
     G.part({ x, y, shape: 'ring', r0: 6, r1: o.r || 50, life: 0.45, col: o.color || '#62dfe4', size: 2 });
   };
+  /** a note on its way to a friend, and the light it leaves on them */
+  FX.h_grace = (x, y, o) => {
+    const T = 0.22;
+    const far = G.dist(x, y, o.x, o.y) > 6;
+    fnPart(T + 0.5, (c, q) => {
+      if (far && q.t < T) {
+        const u = q.t / T;
+        for (let i = 3; i >= 0; i--) {
+          const v = Math.max(0, u - i * 0.09);
+          const X = x + (o.x - x) * v;
+          const Y = y + (o.y - y) * v - sin(v * Math.PI) * 16;
+          if (i) plot(c, X - 1, Y - 1, 4 - i, '#ffe9a0');
+          else G.draw(c, 'h_b_chord', 0, X, Y, null);
+        }
+        return;
+      }
+      const k = far ? (q.t - T) / 0.5 : q.t / (T + 0.5);
+      c.globalAlpha = Math.min(1, (1 - k) * 2);
+      for (let i = 0; i < 3; i++) hoop(c, o.x, o.y + 8 - k * 22 - i * 5, 11 - i * 2, i ? '#e8b850' : '#fff6d0', 1, 0.4);
+      c.globalAlpha = 1;
+    });
+  };
   FX.h_discord = (x, y, o) => {
     fnPart(0.4, (c, q) => {
       const k = q.t / q.life;
@@ -627,6 +803,7 @@
         op.flip = p.local && da != null ? cos(da) < 0 : face < 0;
       }
       const back = sin(aim) < -0.35;
+      const wound = o.alpha == null && !o.ghost ? G.chargeOf(p) : 0;
       const w = s => {
         if (weapon) {
           const oa = c.globalAlpha;
@@ -656,6 +833,13 @@
         G.draw(c, 'h_' + id + (p.moving ? '_run' : '_idle'), p.moving ? at * 12 : at * 2, x, y, op);
       }
       if (!back) w('front');
+      if (wound > 0) {
+        const X = Math.round(x) - 9;
+        const Y = Math.round(y) + 4;
+        const lit = wound < 1 ? '#f0a83c' : G.frame & 4 ? '#fff' : '#ffe9a0';
+        G.pen(c)(X, Y, 18, 4, '#0b0910');
+        G.pen(c)(X + 1, Y + 1, Math.round(16 * wound), 2, lit);
+      }
     };
   const W = {
     warden(c, p, x, y, a, s, age, o) {
@@ -685,7 +869,17 @@
       if (s === 'behind' && up) door();
       if (!(s === 'under')) {
         const sw = age < dur + 0.12 ? (A.h ? 1.7 : 1.15) * dir * (ease * 2 - 1) : (p.face || 1) * -0.55;
-        const ra = a + sw;
+        let ra = a + sw;
+        const wound = o.alpha == null ? G.chargeOf(p) : 0;
+        const side = cos(a) < 0 ? -1 : 1;
+        const over = -Math.PI / 2 - side * 0.75; // hauled back over the shoulder
+        if (wound > 0) {
+          const shake = wound >= 1 ? sin(G.time * 60) * 0.06 : 0;
+          ra = -Math.PI / 2 + side * 0.5 + (over + Math.PI / 2 - side * 0.5) * Math.min(1, wound * 2.5) + shake;
+        } else if (A.h === 2 && age < 0.4) {
+          const fall = Math.min(1, age / 0.09);
+          ra = over + G.angDiff(over, a) * fall * fall;
+        }
         wpn(
           c,
           ((p.meta && p.meta.load) || {}).fire === 'bell' ? 'bell' : 'maul',
@@ -735,6 +929,22 @@
       const k = Math.max(0, 1 - age / 0.16);
       const A = atk[p.id] || { n: 0 };
       const l = A.n & 1;
+      if (A.h && age < 0.2) {
+        // a knife across, the other across, then both forward
+        const u = Math.min(1, age / 0.1);
+        const knife = (r, d) => wpn(c, 'dagger', 0, x + cos(r) * d, y + 2 + sin(r) * d * 0.85, r, { flash: o.flash });
+        if (A.h === 3) {
+          if (s !== 'under') {
+            knife(a - 0.12, 7 + 9 * sin(u * Math.PI * 0.75));
+            knife(a + 0.3, 6 + 6 * sin(u * Math.PI * 0.75));
+          }
+          return;
+        }
+        const dir = A.h === 2 ? -1 : 1;
+        if (s === 'under') knife(a - dir * 0.9, 5);
+        else knife(a + dir * (u * 2.3 - 1.15), 10);
+        return;
+      }
       const one = (q, z) =>
         wpn(
           c,
@@ -851,6 +1061,7 @@
         p.data.enc = false;
       },
     },
+    grace: { name: 'Grace Note', mul: { dmg: 1.2, speed: 1.1 }, color: '#ffe9a0' },
     harmony: { name: 'Harmony', mul: { rate: 1.2 }, color: '#62dfe4' },
     bulwark: { name: 'Bulwark', mul: { speed: 0.72 }, color: '#8fb4d8' },
     mech: {
@@ -1034,7 +1245,7 @@
         if (up) up.call(C[id], p, dt);
       },
     };
-    for (const k of ['primary', 'a1', 'a2', 'ult']) C[id][k].icon = 'h_' + id + '_' + k;
+    for (const k of ['primary', 'alt', 'a1', 'a2', 'ult']) C[id][k].icon = 'h_' + id + '_' + k;
   };
   FX.h_cut = (x, y, o) => VIS.cut({ x, y, len: Math.max(6, G.dist(x, y, o.x, o.y)), ang: G.ang(x, y, o.x, o.y) });
 
@@ -1539,6 +1750,7 @@
     VIS,
     rate,
     thin,
+    more,
     reach,
     fired,
     volley,

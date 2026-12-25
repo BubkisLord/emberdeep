@@ -30,7 +30,7 @@
   } = shared;
 
   // ---------- loadout ----------
-  const SLOTN = { fire: 'Attack', a1: 'Ability 1', a2: 'Ability 2', ult: 'Ultimate' };
+  const SLOTN = { fire: 'Attack', alt: 'Second attack', a1: 'Ability 1', a2: 'Ability 2', ult: 'Ultimate' };
   const SLOTS = ['fire', 'a1', 'a2', 'ult'];
   const variantsOf = (cls, k) => (hero(cls).variants || {})[k] || {};
   const hasVariants = cls => SLOTS.some(k => Object.keys(variantsOf(cls, k)).length);
@@ -247,7 +247,7 @@
     const L = k => (tch ? SLOTN[k] : inp.label(k, S) + ' · ' + SLOTN[k]);
     return h(
       'ul.abil',
-      SLOTS.map(k => row(kitOf(id, k), L(k), null, k)),
+      ['fire', 'alt', 'a1', 'a2', 'ult'].map(k => row(kitOf(id, k), L(k), null, k)),
       d.passive ? row({ ...d.passive, icon: d.passive.icon || 'u_ember' }, 'Passive') : null,
     );
   }

@@ -48,7 +48,7 @@ try {
     },
     [pick, kits],
   );
-  console.log('hero                      primary 1/4/8 foes    whole kit 1/4/8 foes   heals/min');
+  console.log('hero                      primary 1/4/8 foes  both attacks       whole kit 1/4/8 foes   heals/min');
   for (const [id, load] of list) {
     const r = await p.evaluate(
       async ([id, load, sec]) => {
@@ -100,12 +100,14 @@ try {
             I.mx = I.my = 0;
             I.dash = I.use = false;
             I.aim = G.ang(z.x, z.y - 4, at(0)[0] + (n > 1 ? 8 : 0), c.y - 4);
+            const far = G.dist(z.x, z.y, ...at(0)) - 5;
+            I.alt = kit > 0 && G.wantAlt(z, far);
             I.fire = !(id === 'falconer' && z.data.draw >= 0.46);
             const K = G.classes[id];
             const may = k => !K.botOk || K.botOk(z, k);
-            I.a1 = kit && may('a1') && z.cd.a1 <= 0 && G.frame % 6 < 3;
-            I.a2 = kit && may('a2') && z.cd.a2 <= 0 && G.frame % 6 >= 3;
-            I.ult = kit && z.ult >= 100 && G.frame % 4 < 2;
+            I.a1 = kit > 1 && may('a1') && z.cd.a1 <= 0 && G.frame % 6 < 3;
+            I.a2 = kit > 1 && may('a2') && z.cd.a2 <= 0 && G.frame % 6 >= 3;
+            I.ult = kit > 1 && z.ult >= 100 && G.frame % 4 < 2;
           };
           const B = G.bot;
           G.bot = bot;
@@ -136,8 +138,9 @@ try {
         };
         const out = {
           a: [1, 4, 8].map(n => Math.round(one(n, 0)[0])),
-          k: [1, 4, 8].map(n => Math.round(one(n, 1)[0])),
-          h: [1, 4].map(n => +one(n, 1, 1)[1].toFixed(1)),
+          b: [1, 4, 8].map(n => Math.round(one(n, 1)[0])),
+          k: [1, 4, 8].map(n => Math.round(one(n, 2)[0])),
+          h: [1, 4].map(n => +one(n, 2, 1)[1].toFixed(1)),
         };
         return { ...out, err: G.errors.splice(0).slice(0, 2) };
       },
@@ -147,6 +150,7 @@ try {
     console.log(
       (id + ' ' + Object.values(load).join('')).padEnd(24),
       r.a.join(' / ').padStart(18),
+      r.b.join(' / ').padStart(18),
       r.k.join(' / ').padStart(22),
       '    ',
       r.h.join(' / '),

@@ -243,6 +243,38 @@ try {
     return bad;
   });
   ok(!out.length, 'nobody is locked out of a room they stepped back out of ' + out.join(' | '));
+
+  // the second attack, with a real mouse: every hero has one, and one that charges waits for the button to come up
+  const q = await b.newPage();
+  q.on('pageerror', e => ok(false, 'second attack: ' + e.message));
+  await q.goto(`http://localhost:${srv.address().port}/`);
+  await q.waitForTimeout(400);
+  await q.mouse.move(700, 300);
+  for (const cls of await q.evaluate(() => Object.keys(G.classes))) {
+    await q.evaluate(cls => {
+      G.manual = true;
+      G.debug.start({ cls, theme: 'sewers', seed: 3 });
+      G.god = true;
+      G.debug.run(0.5);
+    }, cls);
+    const step = () =>
+      q.evaluate(() => {
+        for (let i = 0; i < 20; i++) {
+          G.input.poll(G.players[0]);
+          G.update(G.DT);
+        }
+        const p = G.players[0];
+        return { wound: p.charge, cd: p.cd.alt, charges: !!G.classes[p.cls].alt.charge };
+      });
+    await q.mouse.down({ button: 'right' });
+    const held = await step();
+    await q.mouse.up({ button: 'right' });
+    const after = await step();
+    ok(
+      held.charges ? held.wound > 0.2 && !(held.cd > 0) && !after.wound && after.cd > 0 : held.cd > 0,
+      `${cls}: right click ${JSON.stringify([held, after])}`,
+    );
+  }
 } finally {
   await b.close();
   srv.close();

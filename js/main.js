@@ -41,7 +41,8 @@
         I.my = (K.KeyS ? 1 : 0) - (K.KeyW ? 1 : 0);
         I.aim = G.ang(p.x, p.y - 4, M.x + (G.cam.ox || 0), M.y + (G.cam.oy || 0));
         I.fire = !!M.b0;
-        I.a1 = !!M.b2;
+        I.alt = !!M.b2;
+        I.a1 = !!K.KeyQ;
         I.a2 = !!K.KeyE;
         I.ult = !!K.KeyR;
         I.dash = !!K.Space;
@@ -195,6 +196,7 @@
       I.mx = mx / m;
       I.my = my / m;
       I.dash = th > 0 && G.frame % 7 === 0;
+      I.alt = !!e && G.wantAlt(p, G.dist(p.x, p.y, e.x, e.y));
       I.a1 = !!e && G.frame % 40 === 0;
       I.a2 = !!e && G.frame % 40 === 20;
       I.ult = !!e && G.frame % 60 === 0;
