@@ -28,7 +28,16 @@
     juiceUnder,
     juiceOver,
     H,
-    hearts,
+    lifeBar,
+    smallPlate,
+    leftSide,
+    friendList,
+    statusRows,
+    purse,
+    purseWidth,
+    keyCount,
+    relicIcons,
+    PLATE_W,
     ability,
     touchPad,
     pauseDisc,
@@ -241,17 +250,17 @@
       S.next();
     }
   };
-  function watchBar(c, p, touch) {
+  function watchBar(c, p, touch, midX) {
     const V = G.view;
     const t = 'Watching ' + p.name;
     const sm = 'You join on the next run';
     const w = Math.max(G.textW(t), G.textW(sm)) + 16;
     const many = G.players.filter(q => !q.dead).length > 1;
     const y = V.h - 68;
-    const x = Math.round(V.w / 2 - w / 2);
+    const x = Math.round(midX - w / 2);
     plate(c, x, y, w, 27, 0.92, col(p.slot));
-    G.text(c, t, V.w / 2, y + 5, col(p.slot), 'c');
-    G.text(c, sm, V.w / 2, y + 15, C.dim, 'c');
+    G.text(c, t, midX, y + 5, col(p.slot), 'c');
+    G.text(c, sm, midX, y + 15, C.dim, 'c');
     H.watch = many
       ? [
           [x - 25, y, 23, 27, -1],
@@ -442,108 +451,32 @@
     if (H.hurt > 0 || low) {
       vignette(c, Math.max(H.hurt * 1.1, low ? (calm() ? 0.24 : 0.12 + 0.22 * bt) : 0));
     }
-    // left column
+    // With room for it, everything of yours is on one iron plate at the bottom left, and what you carry is under the map.
+    // Narrow and touch screens have a small plate at the top left instead, and the abilities elsewhere.
+    const wide = !multi && !touch && !port && !(watching && inp.touchOn);
     const x0 = Math.round(4 + S.l);
     const y0 = Math.round(4 + S.t);
     let y = y0;
-    if (!multi) y += hearts(c, me, x0, y, 8) + 1;
-    let gx = x0;
-    if (!multi) {
-      spr(c, 'u_coin', H.goldT > 0 ? H.ph * 14 : 0, x0, y);
-      if (H.gold !== me.gold) {
-        H.gold += Math.sign(me.gold - H.gold) * Math.max(1, Math.ceil(Math.abs(me.gold - H.gold) * 0.15));
-        H.goldT = 0.4;
-        J.tick -= dt;
-        if (J.tick <= 0) {
-          J.tick = 0.06;
-          G.sfx('tick', null, null, 1.5);
-        }
-      } else {
-        H.goldT -= dt;
-      }
-      G.text(c, H.gold, x0 + 9, y - (H.goldT > 0.3 && !calm() ? 2 : 0), H.goldT > 0.3 ? '#fff' : C.glow);
-      gx = x0 + 15 + G.textW(H.gold);
-    }
-    spr(c, 'u_key', 0, gx, y);
-    G.text(c, run.keys, gx + 11, y, C.parch);
-    y += 11;
-    if (!multi && me.relics.length) {
+    if (multi) {
+      keyCount(c, run.keys, x0, y);
+      y += 11;
+    } else if (wide) {
+      leftSide(c, me, x0 + 1, V.h - 5 - S.b, watching ? null : sch);
+    } else {
+      smallPlate(c, me, x0 + 1, y + 1, port ? Math.min(122, V.w - 78) : 122, true);
+      y += 25;
+      purse(c, me, run.keys, x0, y);
+      y += 11;
       const per = port ? 6 : 8;
-      const rows = port ? 1 : 2;
-      const mx = per * rows;
-      const all = G.shown(me);
-      const rl = all.slice(-mx);
-      rl.forEach((id, i) => {
-        const X = x0 + 7 + (i % per) * 15;
-        const Y = y + 7 + ((i / per) | 0) * 15;
-        const n = G.lvOf(me, id);
-        cIcon(c, iconOf((G.relics[id] || {}).icon), X, Y, '?', { alpha: 0.92 });
-        for (let k = 0; n > 1 && k < n; k++) {
-          c.fillStyle = C.ink;
-          c.fillRect(X - n * 2 + k * 4, Y + 4, 5, 4);
-          c.fillStyle = '#ffd860';
-          c.fillRect(X - n * 2 + 1 + k * 4, Y + 5, 3, 2);
-        }
-      });
-      if (all.length > mx) G.text(c, '+' + (all.length - mx), x0 + per * 15 + 2, y + 4, C.dim);
-      y += Math.ceil(rl.length / per) * 15 + 2;
-    }
-    if (!multi) {
-      let by = y;
-      const bs = Object.keys(me.buffs)
-        .filter(b => G.buffs[b] && G.buffs[b].name)
-        .sort((a, b) => !!G.buffs[b].debuff - !!G.buffs[a].debuff)
-        .slice(0, 3);
-      const mx = H.bmax || (H.bmax = {});
-      for (const k in mx) {
-        if (!(k in me.buffs)) delete mx[k];
-      }
-      for (const b of bs) {
-        const q = G.buffs[b];
-        const left = me.buffs[b];
-        const col2 = q.debuff ? C.red : q.color || C.green;
-        if (!(left <= mx[b])) mx[b] = left;
-        const sec = Math.ceil(left) + 's';
-        const w = G.textW(q.name) + G.textW(sec) + 15;
-        const k = clamp(left / (mx[b] || 1), 0, 1);
-        const fade = left < 1.5 && !calm() && Math.floor(left * 6) % 2;
-        plate(c, x0, by, w, 14, 0.85, q.debuff ? '#8a1f38' : C.s4);
-        c.fillStyle = col2;
-        c.fillRect(x0 + 2, by + 2, 2, 10);
-        G.text(c, q.name, x0 + 7, by + 2, fade ? C.dim : col2);
-        G.text(c, sec, x0 + w - 4, by + 2, C.dim, 'r');
-        c.fillStyle = C.s3;
-        c.fillRect(x0 + 6, by + 11, w - 10, 1);
-        c.fillStyle = col2;
-        c.fillRect(x0 + 6, by + 11, Math.round((w - 10) * k), 1);
-        by += 16;
-      }
-      y = by;
-    }
-    if (!multi && G.players.length > 1) {
-      for (const p of G.players) {
-        if (!p.local && p !== me) {
-          const w = Math.max(62, G.textW(String(p.name)) + 9);
-          c.fillStyle = C.ink;
-          c.fillRect(x0, y, w, 14);
-          c.fillStyle = col(p.slot);
-          c.fillRect(x0, y, 2, 14);
-          G.text(c, String(p.name), x0 + 5, y + 1, p.downed ? C.red : C.parch);
-          c.fillStyle = C.s2;
-          c.fillRect(x0 + 4, y + 10, w - 6, 3);
-          c.fillStyle = p.downed ? '#8a1f38' : '#e8404a';
-          c.fillRect(x0 + 4, y + 10, Math.round((w - 6) * clamp(p.hp / p.maxHp, 0, 1)), 3);
-          if (p.shield > 0) {
-            c.fillStyle = C.blue;
-            c.fillRect(x0 + 4, y + 9, Math.min(w - 6, p.shield * 6), 1);
-          }
-          if (p.ult >= 100) {
-            c.fillStyle = C.glow;
-            c.fillRect(x0 + w - 4, y + 3, 2, 4);
-          }
-          y += 16;
-        }
-      }
+      const left = x0 + 7;
+      const top = y + 7;
+      const shown = relicIcons(c, me, port ? per : per * 2, i => [
+        left + (i % per) * 15,
+        top + Math.floor(i / per) * 15,
+      ]);
+      if (shown) y += Math.ceil(shown / per) * 15 + 2;
+      y = statusRows(c, me, x0, y, port ? V.w - 78 : 150, 14, 4) + 1;
+      y = friendList(c, me, x0, y);
     }
     if (!multi) {
       const cb = J.combo;
@@ -574,6 +507,7 @@
       H.mbox = null;
       mh = 20;
     }
+    const mapY = y0 + mh + 2;
     G.text(
       c,
       (run.loop ? 'L' + (run.loop + 1) + ' ' : '') + 'Floor ' + run.floorN,
@@ -585,6 +519,13 @@
     if (G.dev.on()) G.text(c, 'DEV dmg x' + G.dev.mult(), Math.round(mR), y0 + mh + 12, C.glow, 'r');
     if (H.mbox && !touch && !wt9 && inp.label('map', sch === 'kb2' ? 'kbm' : sch)) {
       G.text(c, inp.label('map', sch === 'kb2' ? 'kbm' : sch), Math.round(mR - mw) + 1, y0 + mh + 2, C.glow);
+    }
+    if (wide) {
+      const purseY = mapY + (G.dev.on() ? 21 : 11);
+      purse(c, me, run.keys, Math.round(mR - purseWidth(run.keys)), purseY);
+      const top = purseY + 20;
+      const per = Math.max(1, Math.floor((V.h - 22 - top) / 16));
+      relicIcons(c, me, per * 2, i => [Math.round(mR) - 8 - Math.floor(i / per) * 17, top + (i % per) * 16]);
     }
     // boss bars
     let ty = port ? y0 + mh + 16 : y0 + 2;
@@ -621,7 +562,7 @@
       ck.t += dt;
       H.bossLag[e.id] = L < k ? Math.min(k, L + dt * 0.95) : L + (k - L) * Math.min(1, dt * 2.5);
       const jx = ck.t < 0.3 ? off() : 0;
-      const lx = port ? 10 : x0 + 128;
+      const lx = port ? 10 : wide ? V.w - (mR - mw - 14) : x0 + 128;
       const rx = port ? V.w - 10 : mR - mw - 14;
       const w = Math.min(230, rx - lx);
       const bx = Math.round((lx + rx) / 2 - w / 2) + jx;
@@ -687,6 +628,8 @@
     }
     if (!bosses.length && !port) ty = y0 + 2;
     if (port) ty = Math.max(ty, y + 2);
+    // the middle of what the plate leaves free
+    const restX = wide ? Math.round((V.w + x0 + PLATE_W) / 2) : V.w / 2;
     // bottom: abilities
     if (multi) {
       const n = Ls.length;
@@ -707,25 +650,22 @@
         if (p.downed) G.text(c, 'DOWN', X + pw - 4, Y + 4, C.red, 'r');
         spr(c, 'u_coin', 0, X + 4, Y + 27);
         G.text(c, p.gold, X + 13, Y + 27, C.glow);
-        hearts(c, p, X + 3, Y + 13, Math.max(5, ((pw - 56) / 8) | 0));
-        ['a1', 'a2', 'ult'].forEach((k, j) => ability(c, p, k, X + pw - 46 + j * 18, Y + 13, 8, true, null));
+        lifeBar(c, p, X + 5, Y + 15, pw - 65, 8, true);
+        ['a1', 'a2', 'ult'].forEach((k, j) => ability(c, p, k, X + pw - 46 + j * 18, Y + 13, 8, null));
         const ls = ['a1', 'a2', 'ult'];
         ls.forEach((k, j) => G.text(c, inp.label(k, sc), X + pw - 46 + j * 18, Y + 24, C.dim, 'c'));
         placeHint(c, p, X + pw / 2, Y - 14);
       });
     } else if (!touch) {
-      const by = V.h - 24;
-      const sch = watching ? null : inp.hintOf(me);
-      const bx = Math.round(V.w / 2 - 33);
-      ability(c, me, 'dash', bx - 22, by + 2, 9, true, sch);
-      ability(c, me, 'alt', bx, by + 2, 9, true, sch);
-      ability(c, me, 'a1', bx + 23, by, 11, true, sch);
-      ability(c, me, 'a2', bx + 48, by, 11, true, sch);
-      ability(c, me, 'ult', bx + 74, by, 12, true, sch);
-      if (!watching) placeHint(c, me, V.w / 2, V.h - 58);
+      if (!wide) {
+        const by = V.h - 22;
+        const slots = ['dash', 'alt', 'a1', 'a2', 'ult'];
+        slots.forEach((k, i) => ability(c, me, k, Math.round(V.w / 2) + (i - 2) * 24, by, 10, watching ? null : sch));
+      }
+      if (!watching) placeHint(c, me, restX, wide ? V.h - 18 : V.h - 58);
     }
     if (watching) {
-      watchBar(c, me, wt9);
+      watchBar(c, me, wt9, restX);
       if (wt9) pauseDisc(c, lay);
     }
     if (touch && tp && !ui.blocking()) {

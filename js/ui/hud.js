@@ -3,8 +3,7 @@
 {
   const MAPT = G.T;
   const shared = G.kits.ui;
-  const { ui, inp, clamp, C, RAR, col, kit, spr, iconOf, cIcon, pie, disc, plate, calm, J, shards, popOf, popFx } =
-    shared;
+  const { ui, inp, clamp, C, RAR, col, kit, spr, iconOf, cIcon, disc, plate, calm, popOf, popFx } = shared;
 
   // ================= HUD state =================
   const H = {
@@ -67,87 +66,116 @@
     H.bossT = 0;
   });
   // ================= HUD drawing =================
-  function hearts(c, p, x, y, wrap) {
-    const n = Math.ceil(p.maxHp / 2);
-    const low = p.hp <= Math.max(2, p.maxHp * 0.25);
-    let X = x;
-    let Y = y;
-    const was = J.hpv[p.id];
-    const hv = (J.hpv[p.id] = was || { hp: p.hp, t: 9, up: 9 });
-    hv.t += J.dt;
-    hv.up += J.dt;
-    if (p.hp < hv.hp) {
-      hv.t = 0;
-      for (let q = Math.max(0, p.hp); q < hv.hp; q++) {
-        const i = q >> 1;
-        const X = x + (i % wrap) * 8 + (q & 1 ? 5 : 2);
-        const Y = y + ((i / wrap) | 0) * 8 + 3;
-        shards(X, Y, 6, ['#ff8a7a', '#e8404a', '#fff'], 75, { life: 0.5 });
-      }
-      if (!calm()) G.sfx('crack');
-      hv.from = p.hp;
-      hv.to = hv.hp;
-    } else if (p.hp > hv.hp) hv.up = 0;
-    hv.hp = p.hp;
-    const put = (s, f, i) => {
-      if (i && i % wrap === 0) {
-        X = x;
-        Y += 8;
-      }
-      const b = low && p.hp > 0 && s === 'u_heart' ? (Math.sin(H.ph * 9 + i) > 0.4 ? -1 : 0) : 0;
-      const jx = hv.t < 0.28 && !calm() ? (Math.floor(hv.t * 40) % 2 ? 1 : -1) : 0;
-      const hit = hv.t < 0.14 && s === 'u_heart' && i >= hv.from >> 1 && i <= (hv.to - 1) >> 1;
-      const up = hv.up < 0.16 ? -2 : hv.up < 0.24 ? 1 : 0;
-      G.draw(c, s, f, X + jx, Y + b + up, hit ? { flash: true } : null);
-      X += 8;
-    };
-    let i = 0;
-    for (; i < n; i++) put('u_heart', clamp(p.hp - i * 2, 0, 2), i);
-    for (let s = p.shield; s > 0; s -= 2) put('u_shield', s >= 2 ? 1 : 0, i++);
-    return Y + 9 - y;
+  // an icon with the life gone out of it, for an ability that is not ready
+  const deadIcons = {};
+  function deadIcon(name, letter) {
+    const key = name || letter;
+    if (deadIcons[key]) return deadIcons[key];
+    const im = (deadIcons[key] = G.canvas(20, 20));
+    const x = im.getContext('2d');
+    cIcon(x, name, 10, 10, letter);
+    const px = x.getImageData(0, 0, 20, 20);
+    const d = px.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const grey = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) * 0.42;
+      d[i] = grey * 0.95 + 8;
+      d[i + 1] = grey * 0.92 + 7;
+      d[i + 2] = grey * 1.1 + 12;
+    }
+    x.putImageData(px, 0, 0);
+    return im;
   }
-  function ability(c, p, key, x, y, r, sq, scheme) {
-    // one square ability tile centred at x,y
+  /** an ember that burns round a square tile, clockwise from the middle of its top; done: 0..1 */
+  function burningRim(c, x, y, size, done, outer, inner) {
+    const half = size / 2;
+    let left = Math.round(size * 4 * done);
+    let tip = null;
+    for (const [side, long] of [
+      ['top', half],
+      ['right', size],
+      ['bottom', size],
+      ['left', size],
+      ['top2', half],
+    ]) {
+      const n = Math.min(left, long);
+      if (n <= 0) break;
+      left -= n;
+      for (const [depth, colour] of [
+        [1, inner],
+        [0, outer],
+      ]) {
+        c.fillStyle = colour;
+        if (side === 'top') c.fillRect(x + half, y + depth, n, 1);
+        else if (side === 'top2') c.fillRect(x, y + depth, n, 1);
+        else if (side === 'right') c.fillRect(x + size - 1 - depth, y, 1, n);
+        else if (side === 'bottom') c.fillRect(x + size - n, y + size - 1 - depth, n, 1);
+        else c.fillRect(x + depth, y + size - n, 1, n);
+      }
+      if (side === 'top') tip = [x + half + n - 2, y];
+      else if (side === 'top2') tip = [x + n - 2, y];
+      else if (side === 'right') tip = [x + size - 2, y + n - 2];
+      else if (side === 'bottom') tip = [x + size - n, y + size - 2];
+      else tip = [x, y + size - n];
+    }
+    if (tip && done < 1) {
+      c.fillStyle = '#fff2c0';
+      c.fillRect(tip[0], tip[1], 2, 2);
+    }
+  }
+  // the same round a touch button: its rim's pixels in the order they catch fire
+  const rounds = {};
+  function burningRing(c, x, y, r, done, outer, inner) {
+    let ring = rounds[r];
+    if (!ring) {
+      ring = rounds[r] = [];
+      for (let dy = -r; dy < r; dy++) {
+        for (let dx = -r; dx < r; dx++) {
+          const far = Math.hypot(dx + 0.5, dy + 0.5);
+          if (far > r || far <= r - 2) continue;
+          const turn = Math.atan2(dx + 0.5, -dy - 0.5) / (Math.PI * 2);
+          ring.push({ dx, dy, inside: far <= r - 1, at: turn < 0 ? turn + 1 : turn });
+        }
+      }
+    }
+    for (const q of ring) {
+      if (q.at > done) continue;
+      c.fillStyle = done < 1 && q.at > done - 0.03 ? '#fff2c0' : q.inside ? inner : outer;
+      c.fillRect(x + q.dx, y + q.dy, 1, 1);
+    }
+  }
+  /** one ability tile centred at x,y: grey while it recharges, with an ember burning round it until it is ready */
+  function ability(c, p, key, x, y, r, scheme) {
     const A = key === 'dash' ? { icon: 'u_dash', name: 'Dash' } : kit(p, key);
     const max = key === 'dash' ? p.stats.dashCd : (A.cd || 1) * ((G.infusionOf(p, key) || {}).cd || 1);
     const cd = key === 'dash' ? p.dashCdT : key === 'ult' ? 0 : p.cd[key];
     const ready = key === 'ult' ? p.ult >= 100 : !(cd > 0);
-    const k = key === 'ult' ? 1 - p.ult / 100 : clamp(cd / max, 0, 1);
+    const done = key === 'ult' ? clamp(p.ult / 100, 0, 1) : 1 - clamp(cd / max, 0, 1);
     const pq = popOf(p, key, ready);
-    if (pq.t < 0.16 && !calm()) y -= pq.t < 0.08 ? 3 : 1;
+    const placing = p.tgt && p.tgt.slot === key;
+    const keyY = Math.round(y - r) + r * 2 + 1;
+    if (pq.t < 0.16 && !calm()) y -= pq.t < 0.08 ? 2 : 1;
     const x0 = Math.round(x - r);
     const y0 = Math.round(y - r);
-    const pulse = key === 'ult' && ready && Math.sin(H.ph * 7) > 0;
+    const size = r * 2;
+    const letter = (A.name || key)[0];
     c.fillStyle = C.ink;
-    c.fillRect(x0 - 1, y0, r * 2 + 2, r * 2);
-    c.fillRect(x0, y0 - 1, r * 2, r * 2 + 2);
-    c.fillStyle =
-      p.tgt && p.tgt.slot === key
-        ? H.ph % 0.3 < 0.15
-          ? '#fff'
-          : C.glow
-        : pulse
-          ? C.glow
-          : ready
-            ? key === 'ult'
-              ? C.ember
-              : C.s4
-            : C.s2;
-    c.fillRect(x0, y0, r * 2, r * 2);
+    c.fillRect(x0 - 1, y0, size + 2, size);
+    c.fillRect(x0, y0 - 1, size, size + 2);
     c.fillStyle = C.s1;
-    c.fillRect(x0 + 1, y0 + 1, r * 2 - 2, r * 2 - 2);
-    cIcon(c, iconOf(A.icon), x, y, (A.name || key)[0]);
-    if (k > 0) c.drawImage(pie(r - 1, true, k), x0 + 1, y0 + 1);
-    if (key !== 'ult' && cd > 0.95 && r > 7) {
-      G.text(c, Math.ceil(cd), x + 1, y - 3, '#fff', 'c');
-    } else if (key === 'ult' && !ready && r > 7 && !p.tgt) {
-      const pc = clamp(Math.floor(p.ult), 0, 99) + '%';
-      c.fillStyle = C.ink;
-      c.globalAlpha = 0.7;
-      c.fillRect(Math.round(x - G.textW(pc) / 2) - 1, Math.round(y) - 4, G.textW(pc) + 3, 9);
-      c.globalAlpha = 1;
-      G.text(c, pc, x + 1, y - 3, p.ult >= 75 ? C.glow : '#fff', 'c');
-    }
+    c.fillRect(x0, y0, size, size);
+    c.save();
+    c.beginPath();
+    c.rect(x0, y0, size, size);
+    c.clip();
+    if (ready) cIcon(c, iconOf(A.icon), x, y, letter);
+    else c.drawImage(deadIcon(iconOf(A.icon), letter), Math.round(x) - 10, Math.round(y) - 10);
+    c.restore();
+    c.strokeStyle = '#262231';
+    c.strokeRect(x0 + 0.5, y0 + 0.5, size - 1, size - 1);
+    if (placing) burningRim(c, x0, y0, size, 1, H.ph % 0.3 < 0.15 ? '#fff' : C.glow, C.ember);
+    else if (ready && key === 'ult') {
+      burningRim(c, x0, y0, size, 1, Math.sin(H.ph * 7) > 0 && !calm() ? '#fff2c0' : C.glow, C.ember);
+    } else burningRim(c, x0, y0, size, done, ready ? '#ffd060' : '#ff9a3c', ready ? '#b8862c' : '#a8481f');
     const IN = G.infusionOf(p, key);
     if (IN) {
       c.fillStyle = C.ink;
@@ -159,7 +187,7 @@
     }
     popFx(c, pq, Math.round(x), Math.round(y), r, true, key === 'ult');
     const lb = inp.label(key, scheme);
-    if (lb && r > 7) G.text(c, lb, x + 0.5, y0 + r * 2 + 1, ready ? C.glow : C.dim, 'c');
+    if (lb && r > 7) G.text(c, lb, x + 0.5, keyY, ready ? C.glow : C.dim, 'c');
   }
   function touchPad(c, p) {
     const Y = inp.touch.lay || inp.layout();
@@ -226,9 +254,13 @@
         Math.round(b.x - r - 2),
         Math.round(b.y - r - 2),
       );
-      cIcon(c, iconOf(A.icon), b.x, b.y, (A.name || n)[0].toUpperCase());
-      if (k > 0) c.drawImage(pie(r - 1, false, k), Math.round(b.x - r + 1), Math.round(b.y - r + 1));
-      if (cd > 0.95) G.text(c, Math.ceil(cd), b.x + 1, b.y - 3, '#fff', 'c');
+      const letter = (A.name || n)[0].toUpperCase();
+      if (rdy) cIcon(c, iconOf(A.icon), b.x, b.y, letter);
+      else c.drawImage(deadIcon(iconOf(A.icon), letter), Math.round(b.x) - 10, Math.round(b.y) - 10);
+      if (n !== 'use') {
+        const colours = rdy ? ['#ffd060', '#b8862c'] : ['#ff9a3c', '#a8481f'];
+        burningRing(c, Math.round(b.x), Math.round(b.y), r, 1 - k, ...colours);
+      }
       c.globalAlpha = 1;
       if (pq) popFx(c, pq, Math.round(b.x), Math.round(b.y), r, false, n === 'ult');
     }
@@ -457,5 +489,5 @@
   }
 
   // used by the other files of this group
-  Object.assign(shared, { H, hearts, ability, touchPad, pauseDisc, minimap, vignette, prompt });
+  Object.assign(shared, { H, ability, touchPad, pauseDisc, minimap, vignette, prompt });
 }

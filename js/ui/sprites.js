@@ -223,32 +223,6 @@
       G.text(c, letter || '?', x + 1, y - 3, C.parch, 'c');
     }
   };
-  // cooldown wipe sprites: 24 steps, disc or square, no antialiasing
-  const pies = {};
-  function pie(r, sq, k) {
-    const key = r + (sq ? 's' : 'c');
-    let P = pies[key];
-    if (!P) {
-      P = pies[key] = [];
-      for (let i = 0; i <= 24; i++) {
-        const cv = G.canvas(r * 2, r * 2);
-        const x = cv.getContext('2d');
-        x.fillStyle = 'rgba(8,5,18,.74)';
-        for (let yy = 0; yy < r * 2; yy++) {
-          for (let xx = 0; xx < r * 2; xx++) {
-            const dx = xx - r + 0.5;
-            const dy = yy - r + 0.5;
-            if (!sq && dx * dx + dy * dy > r * r) continue;
-            let a = Math.atan2(dx, -dy);
-            if (a < 0) a += TAU;
-            if (a >= (1 - i / 24) * TAU) x.fillRect(xx, yy, 1, 1);
-          }
-        }
-        P.push(cv);
-      }
-    }
-    return P[clamp(Math.ceil(k * 24), 0, 24)];
-  }
   const discs = {};
   function disc(r, st) {
     const k = r + st;
@@ -307,7 +281,6 @@
     spr,
     iconOf,
     cIcon,
-    pie,
     disc,
     plate,
   });
