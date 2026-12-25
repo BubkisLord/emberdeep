@@ -5,8 +5,6 @@
   const { sin, cos, abs, floor, round, min, max, hypot } = Math;
   const kit = G.kits.floor4;
   const {
-    paint,
-    poly,
     area,
     live,
     someone,
@@ -41,50 +39,6 @@
   // She plays off her own reflections. BEAMS: she fires into a twin; the twin throws it out along the way it is FACING, in one ray, then three, and any
   // other twin it touches throws it on again. Twins turn to look at you, and every hit you land on one shoves its face along your shot.
   // COUNTER: get Oneira between a twin and where it is looking, and her own light comes back. Also: strike the true one in the hall of mirrors.
-
-  paint(
-    'crystal_pillar',
-    14,
-    34,
-    1,
-    px => {
-      for (const [p, c] of [
-        [
-          [
-            [7, 0],
-            [1, 7],
-            [1, 28],
-            [7, 33],
-          ],
-          '#ffd0f0',
-        ],
-        [
-          [
-            [7, 0],
-            [13, 7],
-            [13, 28],
-            [7, 33],
-          ],
-          '#e060b0',
-        ],
-        [
-          [
-            [7, 0],
-            [4, 8],
-            [4, 28],
-            [7, 33],
-            [10, 28],
-            [10, 8],
-          ],
-          '#ff9ad8',
-        ],
-      ]) {
-        poly(px.x, p, c);
-      }
-      px(4, 9, 1, 16, '#fff');
-    },
-    { oy: 24, outline: '#5a1a58' },
-  );
 
   const twins = () => G.enemyList.filter(q => q.type === 'crystal_twin' && !q.dead).sort((a, b) => a.id - b.id);
   const RAYC = ['#ff3a6a', '#ffffff', '#3a8aff', '#2ae07a', '#ffd84a'];
@@ -685,20 +639,6 @@
       for (let i = 0; i < 6; i++) {
         const s = sh(i);
         if (s[2] >= 0) G.draw(c, 'crystal_sh' + i, 0, s[0], s[1]);
-      }
-      if (ph < 2 && G.frame % 70 === 0) {
-        G.part({
-          x: e.x + 12,
-          y: y - 34,
-          vx: 7,
-          vy: -11,
-          life: 1.6,
-          shape: 'fn',
-          fn: (q, p) => {
-            q.globalAlpha = 1 - p.t / p.life;
-            G.text(q, 'z', round(p.x + sin(p.t * 3) * 3), round(p.y), '#fff', 'c', 2);
-          },
-        });
       }
       if (G.frame % 7 === 0) {
         G.part({ x: e.x + rf(-24, 24), y: y + rf(-40, 24), vy: -8, life: 0.8, col: G.R.pick(RAIN), size: 2 });

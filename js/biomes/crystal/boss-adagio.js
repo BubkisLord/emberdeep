@@ -7,8 +7,6 @@
   const { sin, cos, abs, floor, round, min, max, hypot } = Math;
   const kit = G.kits.floor4;
   const {
-    paint,
-    oval,
     kind,
     area,
     someone,
@@ -77,32 +75,6 @@
     { r: 3 },
   );
 
-  paint(
-    'crystal_shine',
-    60,
-    58,
-    3,
-    (px, f) => {
-      oval(px, 30, 29, 23, 23, '#ffffff', 0, 2, PI * 1.05, PI * 1.42);
-      px(16, 13, 3, 3, '#fff');
-      oval(px, 30, 29, 24, 24, '#a8f0ff', 0, 1, 0.2, 0.9);
-      px(10, 34, 1, 5, '#ffd0f0');
-      const L = f
-        ? [
-            [41, 5, 36, 16],
-            [36, 16, 44, 23],
-            [36, 16, 29, 14],
-            [44, 23, 41, 30],
-          ]
-        : [];
-      if (f > 1) {
-        L.push([10, 22, 19, 27], [19, 27, 15, 38], [19, 27, 26, 25], [48, 40, 40, 44], [29, 14, 24, 19]);
-      }
-      for (const l of L) px.line(...l, '#fff');
-    },
-    { outline: false },
-  );
-
   const tempo = e => 1.2 - 0.55 * e.aux;
   const dens = (e, lo, hi) => round(lo + (hi - lo) * e.aux);
   const busy = e => e.dead || e.data.stag || e.flags & INV;
@@ -121,27 +93,6 @@
     });
   };
 
-  // moves: pirouettes in on a spiral, leaps on the beat, rolls the pinned cylinder over the floor, is shaken so that everyone slides, throws her own key and waits for it, asks someone to dance.
-  // COUNTER: leave her unwound. While the key is in the air nothing winds her at all.
-  paint(
-    'crystal_bigkey',
-    31,
-    21,
-    1,
-    px => {
-      px(12, 8, 18, 5, '#b07a2a');
-      px(12, 8, 18, 2, '#fff0a0');
-      px(24, 13, 3, 5, '#c8902e');
-      px(28, 13, 2, 4, '#c8902e');
-      px.disc(6.5, 5.5, 5, '#e8b84a');
-      px.disc(6.5, 15, 5, '#c8902e');
-      px.disc(6.5, 5.5, 2.4, '#4a2a88');
-      px.disc(6.5, 15, 2.4, '#4a2a88');
-      px(10, 7, 4, 7, '#fff0a0');
-      px(3, 2, 3, 1, '#fff');
-    },
-    { outline: '#3a1a50' },
-  );
   /** the pinned cylinder: eight tracks; the smooth ones pass over you, the pinned ones do not */
   SET.roller = {
     x: q =>
@@ -182,17 +133,17 @@
       c.fillStyle = 'rgba(30,10,60,.35)';
       c.fillRect(x - 11, q.y0 + 5, 26, q.y1 - q.y0);
       for (const [a, w, col] of [
-        [-12, 24, '#3a1a50'],
-        [-11, 22, '#c8902e'],
-        [-11, 14, '#e8b84a'],
-        [-9, 4, '#fff0a0'],
+        [-12, 24, '#1c1418'],
+        [-11, 22, '#7f6141'],
+        [-11, 14, '#a88a59'],
+        [-9, 4, '#cbb482'],
       ]) {
         c.fillStyle = col;
         c.fillRect(x + a, round(q.y0), w, round(q.y1 - q.y0));
       }
       for (let i = 0; i < n; i++) {
         const y = round(q.y0 + i * h);
-        c.fillStyle = '#8a5a1e';
+        c.fillStyle = '#4c3a2c';
         c.fillRect(x - 11, y, 22, 1);
         if (q.pins[i]) {
           for (let r = 0; r < 3; r++) {
@@ -204,7 +155,7 @@
               const X = round(x + u * 12);
               c.fillStyle = '#3a0a30';
               G.dot(c, X - 2, Y - 2, 5);
-              c.fillStyle = '#ff3a8a';
+              c.fillStyle = '#e0506e';
               G.dot(c, X - 1, Y - 1, 3);
               c.fillStyle = '#fff';
               c.fillRect(X - 1, Y - 1, 1, 1);

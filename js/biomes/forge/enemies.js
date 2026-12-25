@@ -262,6 +262,10 @@
       const m = e.face;
       const w = e.anim === 1;
       const k = w ? Math.abs(sin((e.at * PI) / 0.34)) : 0;
+      const mallet = (dx, rot) =>
+        S(c, 'forge_mallet', 0, e.x + dx * m, e.y - 1, { sx: 0.7, sy: 0.7, rot: rot * m, flash: o.flash });
+      // at rest the mallet hangs behind, so that it does not cover the face
+      if (!w) mallet(-5, -0.4);
       S(c, 'forge_appr', w ? 0 : e.t * 7, e.x, e.y, o);
       if (w) {
         S(c, 'forge_anvil', 0, e.x + 14 * m, e.y + 3);
@@ -271,12 +275,7 @@
           G.burst(e.x + 14 * m, e.y - 6, 5, ['#ffd84a', '#fff', '#ff8a1e'], 80, 0.3);
         }
       }
-      S(c, 'forge_mallet', 0, e.x + 6 * m, e.y - 1, {
-        sx: 0.7,
-        sy: 0.7,
-        rot: (w ? 1.5 - k * 2 : -0.4) * m,
-        flash: o.flash,
-      });
+      if (w) mallet(6, 1.5 - k * 2);
     },
     *brain(e) {
       G.setAnim(e, 0);

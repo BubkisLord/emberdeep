@@ -7,7 +7,6 @@
   const kit = G.kits.floor3;
   const {
     rnd,
-    art,
     box,
     inB,
     P,
@@ -34,43 +33,9 @@
   // ############ FORGE, second boss: The Hound ############
 
   const S = G.draw;
-  const IR = ['#241f2e', '#453d55', '#716888', '#aca4bc', '#ebe7f2'];
 
   // the collar, and two links of a chain
 
-  art(
-    'forge_trough',
-    54,
-    28,
-    2,
-    (px, f, x) => {
-      px(0, 5, 54, 21, '#4a2822');
-      px(0, 5, 54, 3, '#8a5a3a');
-      px(0, 23, 54, 3, '#2c1618');
-      px(3, 8, 48, 14, '#0f2a40');
-      if (!f) {
-        px(3, 9, 48, 13, '#2a6a8a');
-        px(3, 9, 48, 2, '#17405c');
-        for (const [a, b, w] of [
-          [7, 13, 9],
-          [22, 16, 12],
-          [38, 12, 8],
-          [12, 19, 7],
-          [35, 19, 11],
-        ]) {
-          px(a, b, w, 1, '#8fdcf0');
-        }
-      } else {
-        px(8, 19, 12, 2, '#2a6a8a');
-        px(30, 20, 9, 1, '#2a6a8a');
-      }
-      for (const X of [9, 42]) {
-        px(X, 4, 4, 23, IR[2]);
-        px(X, 4, 1, 23, IR[3]);
-      }
-    },
-    { ox: 28, oy: 16 },
-  );
   const Q = { src: 'The Hound' };
   const ham = () => G.objs.find(o => o.type === 'forge_fetch');
   G.objTypes.forge_trough = {

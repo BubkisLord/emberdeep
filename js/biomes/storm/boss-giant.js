@@ -38,7 +38,12 @@
 
   // ---------- BOSS: Big Weather. He leans over the room and hits it. What comes down stays down a moment: that is when you hit back
 
-  const ARM = Array(3).fill(['#0c1420', '#12263a', '#1a3c4c', '#24565e', '#357470']); // the sleeve
+  // the sleeve, one per phase
+  const ARM = [
+    ['#15242f', '#1f3943', '#2f5358', '#48716f', '#6c928a'],
+    ['#17222f', '#233544', '#364d59', '#516a70', '#758a89'],
+    ['#1d1c2b', '#2f2c3f', '#484355', '#675f6d', '#8c8286'],
+  ];
   const big = () => find(BIG);
   const fists = () => G.enemyList.filter(m => m.type === FIST && !m.dead).sort((a, b) => a.aux2 - b.aux2);
   const rodsOf = A =>

@@ -26,82 +26,10 @@
     disc,
     dial,
     since,
-    P,
-    bx,
     LOWT,
     laneWarn,
   } = kit;
 
-  // ============================================================ THE LAST CARNIVAL — step right up
-  const TENT = ['#8a1a2a', '#d8303a', '#ff8a7a'];
-  const GOLDY = ['#8a5a1a', '#e8a82a', '#ffe89a'];
-  P(
-    'cannon',
-    26,
-    18,
-    1,
-    px => {
-      bx(px, 5, 5, 20, 9, TENT);
-      px(22, 4, 4, 11, GOLDY[1]);
-      px(22, 4, 1, 11, GOLDY[2]);
-      px(10, 5, 2, 9, GOLDY[1]);
-      px(16, 5, 2, 9, GOLDY[1]);
-      px.disc(5, 9.5, 5, TENT[0]);
-      px.disc(5, 9, 4, TENT[1]);
-      px.disc(1, 9.5, 1.6, GOLDY[1]);
-    },
-    { ox: 9, oy: 9, outline: true },
-  );
-  P(
-    'wheels',
-    20,
-    11,
-    1,
-    px => {
-      px.disc(5, 5.5, 5, GOLDY[0]);
-      px.disc(5, 5.5, 3.4, GOLDY[1]);
-      px.disc(15, 5.5, 5, GOLDY[0]);
-      px.disc(15, 5.5, 3.4, GOLDY[1]);
-      px(4, 2, 2, 7, GOLDY[0]);
-      px(14, 2, 2, 7, GOLDY[0]);
-    },
-    { oy: 5 },
-  );
-  P(
-    'striker',
-    18,
-    48,
-    1,
-    px => {
-      bx(px, 5, 7, 8, 36, ['#2a4a9a', '#4a7ae0', '#a8d0ff']);
-      px(7, 9, 4, 32, '#1a1a3a');
-      for (let i = 0; i < 6; i++) {
-        px(8, 11 + i * 5, 2, 2, ['#ff4a5a', '#ff8a3a', '#ffc83a', '#c8e05a', '#6ad86a', '#4ac8ff'][i]);
-      }
-      px.disc(9, 5, 5, GOLDY[0]);
-      px.disc(8.7, 4.7, 4, GOLDY[1]);
-      px(7, 2, 2, 2, GOLDY[2]);
-      bx(px, 1, 42, 16, 5, TENT);
-    },
-    { oy: 42 },
-  );
-  P(
-    'pinata',
-    22,
-    20,
-    2,
-    (px, f) => {
-      const C = ['#ff6ab0', '#ffc83a', '#4ac8ff', '#8ae05a'];
-      for (let i = 0; i < 6; i++) px(4, (6 + i * 1.5) | 0, 12, 2, C[(i + f) % 4]);
-      for (const x of [4, 7, 12, 15]) px(x, 14, 2, 5, C[x % 4]);
-      px(15, 2, 5, 7, C[0]);
-      px(18, 5, 4, 4, C[1]);
-      px(15, 0, 2, 3, C[2]);
-      px(18, 4, 1, 2, '#1a0a20');
-      px(1, 7, 3, 2, C[3]);
-    },
-    { oy: 15 },
-  );
   def('cannon', {
     nm: 'Circus Cannon',
     tip: 'Fire it: a very hard ball flies the way you hit it',

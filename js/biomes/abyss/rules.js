@@ -1,7 +1,6 @@
 // abyss — the rule of the biome, its usable objects and its events.
 'use strict';
 {
-  const PI = Math.PI;
   const { min, max, round, abs, sin, cos } = Math;
   const kit = G.kits.rules;
   const {
@@ -28,53 +27,8 @@
     laneWarn,
   } = kit;
 
-  // ============================================================ SUNKEN TRENCH — the water is thick down here
-  const SHEL = ['#7a4a6a', '#c88aa8', '#ffd8e4'];
   const DEEP = ['#1c2436', '#3c4a66', '#7a8cae'];
   const KELP = ['#125a4a', '#2a9a6a', '#8af0b0'];
-  P(
-    'clam',
-    26,
-    20,
-    2,
-    (px, f) => {
-      if (f) {
-        px.ell(13, 15, 12, 4, SHEL[0]);
-        px.ell(13, 12, 11, 5, SHEL[1]);
-        for (let i = 0; i < 6; i++) px(3 + i * 4, 8 + abs(i - 2.5), 1, 7, SHEL[0]);
-        px.ell(12, 10, 8, 2, SHEL[2]);
-      } else {
-        px.ell(13, 6, 11, 6, SHEL[0]);
-        px.ell(13, 6, 10, 5, SHEL[1]);
-        for (let i = 0; i < 5; i++) px(5 + i * 4, 2, 1, 7, SHEL[2]);
-        px.ell(13, 12, 10, 3.4, '#4a1a3a');
-        px.ell(13, 15, 12, 4, SHEL[0]);
-        px.ell(13, 15, 11, 3, SHEL[1]);
-        px.ell(13, 13, 8, 2, '#ff9ab8');
-        px.disc(13, 11, 3, '#bfe8f0');
-        px.disc(12.6, 10.6, 2, '#fff');
-      }
-    },
-    { oy: 14 },
-  );
-  P(
-    'mine',
-    18,
-    18,
-    1,
-    px => {
-      for (let i = 0; i < 8; i++) {
-        const a = (i * PI) / 4;
-        px.line(9, 9, 9 + cos(a) * 8, 9 + sin(a) * 8, DEEP[2], 2);
-      }
-      px.disc(9, 9, 6, DEEP[0]);
-      px.disc(8.6, 8.6, 5, DEEP[1]);
-      px.disc(7, 7, 1.8, DEEP[2]);
-      px(9, 9, 3, 3, '#ff4a5a');
-      px(9, 9, 1, 1, '#ffd0d0');
-    },
-    { oy: 11 },
-  );
   P(
     'vent',
     20,
@@ -119,7 +73,7 @@
     draw(c, o, x, y, k) {
       shade(c, x, y + 4, 12);
       G.draw(c, 'bm_clam', o.s.cd && k > 0.6 ? 1 : 0, x + (o.s.cd && k < 0.6 ? sin(o.t * 60) : 0), y);
-      dial(c, o, x, y + 9, 8, '#ff9ab8');
+      dial(c, o, x, y + 9, 8, '#c4aab0');
     },
   });
   slider('mine', {

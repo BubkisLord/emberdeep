@@ -406,20 +406,4 @@
   // Anvil Guard — brings the anvil to work
 
   // Apprentice Smith — still on probation
-
-  art(
-    'forge_anvil',
-    20,
-    13,
-    1,
-    (px, f, x) => {
-      px(4, 0, 13, 4, IR[2]);
-      px(0, 0, 5, 2, IR[2]);
-      px(1, 0, 16, 1, IR[4]);
-      px(7, 4, 7, 4, IR[1]);
-      px(4, 8, 13, 5, IR[1]);
-      px(4, 8, 13, 1, IR[2]);
-    },
-    { oy: 8 },
-  );
 }

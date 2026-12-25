@@ -2,12 +2,11 @@
 'use strict';
 {
   const T = G.T;
-  const PI = Math.PI;
   const { sin, cos, floor } = Math;
   const kit = G.kits.floor6;
-  const { paint, oval, poly, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
+  const { oval, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
   const shared = G.kits.carnival;
-  const { N, CONF } = shared;
+  const { CONF } = shared;
 
   const night = wrapCanvas(256, (x, n) => {
     const R = G.rng('midway');
@@ -110,37 +109,5 @@
     },
     lights: () => [],
   };
-  paint(
-    'carnival_emblem',
-    200,
-    200,
-    1,
-    px => {
-      const O = 100;
-      px.disc(O, O, 99, '#a8784e');
-      px.disc(O, O, 96, '#8e5a44');
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * TAU;
-        poly(
-          px.x,
-          [
-            [O, O],
-            [O + cos(a) * 92, O + sin(a) * 92],
-            [O + cos(a + PI / 16) * 95, O + sin(a + PI / 16) * 95],
-            [O + cos(a + PI / 8) * 92, O + sin(a + PI / 8) * 92],
-          ],
-          i % 2 ? '#8a2a3a' : '#c0a070',
-        );
-      }
-      oval(px, O, O, 96, 96, N.go, 0, 3);
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * TAU;
-        px.disc(O + cos(a) * 92, O + sin(a) * 92, 2, i % 2 ? '#fff6c8' : '#ffb03a');
-      }
-      px.disc(O, O, 28, N.go);
-      px.disc(O, O, 25, '#8a2a3a');
-    },
-    { outline: false },
-  );
   hook('carnival');
 }

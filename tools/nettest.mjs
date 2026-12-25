@@ -156,15 +156,24 @@ try {
       return false;
     }
   };
+  // the peer behind a name, found and read in one step: on a busy machine a guest can drop and return between two
+  const peerOf = async name => {
+    const found = await H.waitForFunction(n => (G.net.lobby.players.find(p => p.name === n) || {}).peer, name, {
+      timeout: 20000,
+      polling: 50,
+    });
+    return found.jsonValue();
+  };
   const world = () => ({
     n: G.floor.n,
     th: G.floor.theme.id,
     state: G.state,
     objs: G.objs.length,
     objH: G.objs
-      .map(o => o.id + o.type + Math.round(o.x) + ',' + Math.round(o.y) + JSON.stringify(Object.entries(o.s).sort()))
+      .map(o => o.id + o.type + JSON.stringify(Object.entries(o.s).sort()))
       .sort()
       .join(),
+    objPos: G.objs.map(o => [o.id, o.x, o.y]),
     tiles: G.hash(Array.from(G.floor.tiles).join() + Array.from(G.floor.meta).join()),
     rooms: G.floor.rooms.map(r => r.state + (r.seen ? '+' : '-')).join(),
     money: [G.players.map(p => p.gold).join('/'), G.run.keys, G.run.kills].join(),
@@ -200,13 +209,28 @@ try {
       .join(' ')
       .slice(0, 300);
   };
+  // how far apart the same things stand on two machines at most
+  const apart = (one, other) =>
+    Math.max(
+      0,
+      ...one.map(([id, x, y]) => {
+        const twin = other.find(q => q[0] === id);
+        return twin ? Math.hypot(twin[1] - x, twin[2] - y) : 0;
+      }),
+    );
+  // some objects never stop drifting, and the machines are not looked at in the same instant
+  const OBJECT_SLACK = 4;
   const agree = async (what, P, strikes) => {
     let W; // biome objects keep moving, so machines sampled mid-change get a few chances to agree; print only what still differs
     for (let k = 0; k < 6; k++) {
       W = await Promise.all(P.map(p => p.evaluate(world)));
       if (
-        W.every(w =>
-          ['tiles', 'objH', 'rooms', 'money', 'enemies', ...(strikes ? ['strikes'] : [])].every(q => w[q] === W[0][q]),
+        W.every(
+          w =>
+            apart(w.objPos, W[0].objPos) <= OBJECT_SLACK &&
+            ['tiles', 'objH', 'rooms', 'money', 'enemies', ...(strikes ? ['strikes'] : [])].every(
+              q => w[q] === W[0][q],
+            ),
         )
       ) {
         break;
@@ -236,13 +260,9 @@ try {
         !d.length,
         `${what} #${i + 1}: same world (${H.th}, ${H.objs} objects, ${H.foes} foes, gold,keys,kills ${H.money})${d.length ? ' DIFFERS ' + d.map(k => k + ' ' + only(H[k], w[k]) + ' | ' + only(w[k], H[k])) : ''}`,
       );
-      const far = Math.max(
-        0,
-        ...w.pos.map(([id, x, y]) => {
-          const e = H.pos.find(q => q[0] === id);
-          return e ? Math.hypot(e[1] - x, e[2] - y) : 0;
-        }),
-      );
+      const far = apart(w.pos, H.pos);
+      const drift = apart(w.objPos, H.objPos);
+      ok(drift <= OBJECT_SLACK, `${what} #${i + 1}: objects within ${drift.toFixed(1)} px`);
       const bad =
         H.players.length !== w.players.length ||
         w.players.some(p => {
@@ -298,6 +318,9 @@ try {
     G.net.setMe({ cls: 'warden', meta: m });
     return G.net.host({ name: 'Host<b>' });
   }, meta);
+  await A.evaluate(() => {
+    G.save.name = 'Anna';
+  });
   await A.evaluate(
     ([c, m]) =>
       G.net
@@ -601,8 +624,7 @@ try {
   ok(o2.every(Boolean), 'guest walks in through the shut door: ' + o2);
   // sent home mid-run
   // on a busy machine somebody can be on their way back in at this moment
-  await until(H, () => G.net.lobby.players.some(p => p.name === 'Anna'), 10000);
-  const who = await H.evaluate(() => G.net.lobby.players.find(p => p.name === 'Anna').peer);
+  const who = await peerOf('Anna');
   ok(!(await A.evaluate(() => G.net.kick(G.net.lobby.players[0].peer))), 'a guest has no kick');
   ok(await H.evaluate(w => G.net.kick(w), who), 'host kicks Anna');
   ok(await until(A, () => __ev.length && !G.net.role, 3000), 'told: ' + (await A.evaluate(() => __ev.join())));
@@ -757,7 +779,11 @@ try {
   const E = await page('fourth');
   await E.evaluate(c => G.net.join({ code: c, name: 'Eve' }), code);
   ok(await until(E, () => G.net.spectating, 6000), 'a stranger only watches');
-  await S.evaluate(c => G.net.join({ code: c, name: 'Late' }), code);
+  // after a lost connection the page comes back by itself, under the saved name
+  await S.evaluate(c => {
+    G.save.name = 'Late';
+    return G.net.join({ code: c, name: 'Late' });
+  }, code);
   ok(await until(S, inRun, 6000, 3), 'back on the next floor');
   ok(await until(E, () => G.net.spectating && G.players.length === 3, 3000), 'the stranger still watches');
   ok(
@@ -774,8 +800,7 @@ try {
   await agree('on floor two', [H, S, D, E]);
   // sent home means home: nothing is kept
   // on a busy machine somebody can be on their way back in at this moment
-  await until(H, () => G.net.lobby.players.some(p => p.name === 'Late'), 10000);
-  const late = await H.evaluate(() => G.net.lobby.players.find(p => p.name === 'Late').peer);
+  const late = await peerOf('Late');
   await H.evaluate(w => G.net.kick(w), late);
   ok(await until(S, () => !G.net.role, 3000), 'sent home');
   await sleep(1500);

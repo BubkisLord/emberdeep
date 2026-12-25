@@ -57,7 +57,7 @@
     cost: 2,
     color: N.go,
     draw(c, e, o) {
-      G.draw(c, 'carnival_juggler', (e.t * 6) % 2, e.x, e.y, o);
+      G.draw(c, 'carnival_juggler', e.anim === 1 ? 2 : e.anim === 2 ? 3 : (e.t * 6) % 2, e.x, e.y, o);
       if (e.anim !== 2) {
         for (let i = 0; i < 3; i++) {
           const u = (e.t * (e.anim ? 2 : 1.1) + i / 3) % 1;
