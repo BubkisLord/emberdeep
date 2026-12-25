@@ -364,7 +364,8 @@
       K[c] = 1;
       if (!blocked()) L[c] = 1;
     }
-    if (inp.touchOn && !e.repeat) inp.touchOn = false;
+    // not for volume keys and the like: a phone has those too
+    if (inp.touchOn && !e.repeat && GAME.has(c)) inp.touchOn = false;
     if (GAME.has(c)) {
       setScheme(KB2ACT.has(c) ? 'kb2' : KB2MOVE.has(c) && inp.scheme === 'kb2' ? 'kb2' : 'kbm');
     }
@@ -387,6 +388,11 @@
   addEventListener('mousemove', e => {
     if (ghost()) return;
     mpos(e);
+    // a menu that came and went while the button was held down: go on firing
+    if (M.kept && !blocked()) {
+      M.kept = false;
+      if (e.buttons & 1) K.Mouse0 = 1;
+    }
     if (Math.abs(e.movementX) + Math.abs(e.movementY) > 1 && !blocked()) {
       inp.touchOn = false;
       setScheme('kbm');
@@ -486,6 +492,7 @@
   addEventListener('mouseup', e => {
     M['b' + e.button] = 0;
     K['Mouse' + e.button] = 0;
+    if (e.button === 0) M.kept = false;
     if (e.button > 2) e.preventDefault();
   });
   addEventListener('contextmenu', e => {
@@ -551,9 +558,31 @@
     const r = cv.getBoundingClientRect();
     return [(t.clientX - r.left) / G.view.scale, (t.clientY - r.top) / G.view.scale];
   };
+  /** Lets go of fingers whose end the browser never told us about; otherwise they would hold their stick or button for good. */
+  function dropLost(e) {
+    const there = new Set(Array.from(e.touches, t => String(t.identifier)));
+    for (const id in ids) {
+      if (there.has(id)) continue;
+      const held = ids[id];
+      delete ids[id];
+      if (held === 'move') {
+        T.move = null;
+      } else if (held === 'aim') {
+        T.aim = null;
+      } else {
+        const name = held.slice(2);
+        T.btn[name] = 0;
+        if (T.drag && T.drag.n === name) {
+          if (T.drag.on) T.drop = 2;
+          T.drag = null;
+        }
+      }
+    }
+  }
   function tstart(e) {
     lastTouch = performance.now();
     inp.touchSeen = true;
+    dropLost(e);
     const room = !!(G.ui && G.ui.walking && G.ui.walking());
     if (blocked() || (G.state !== 'play' && !room)) return;
     e.preventDefault();
@@ -700,6 +729,7 @@
   }
   // ---------- release everything ----------
   inp.release = () => {
+    M.kept = M.kept || !!K.Mouse0;
     for (const k in K) K[k] = 0;
     for (const k in L) L[k] = 0;
     M.b0 = M.b1 = M.b2 = 0;
@@ -845,10 +875,37 @@
     sticky[p.id] = b ? b.id : 0;
     return b;
   };
+  const aimAt = (p, e) => G.ang(p.x, p.y - 4, e.x + (e.vx || 0) * 0.1, e.y);
+  /** where a shot can reach it, or null; the middle of something big may be over a wall while its side is not */
+  const openSide = (p, e) => {
+    const side = e.r < 12 ? 0 : e.r * 0.8;
+    const spots = [[0, 0]];
+    if (side) spots.push([-side, 0], [side, 0], [0, -side], [0, side]);
+    const spot = spots.find(([dx, dy]) => G.los(p.x, p.y - 3, e.x + dx, e.y + dy));
+    return spot ? { x: e.x + spot[0], y: e.y + spot[1], vx: e.vx } : null;
+  };
+  /** what auto-fire shoots at: the nearest foe on the screen with nothing in between */
+  const inSight = p => {
+    let best = null;
+    let least = 1e9;
+    for (const e of G.enemyList) {
+      if (e.dead || e.flags & 32 || e.spawnT > 0) continue;
+      const x = e.x - G.cam.ox;
+      const y = e.y - G.cam.oy;
+      if (x < -e.r || y < -e.r || x > G.view.w + e.r || y > G.view.h + e.r) continue;
+      const cost = G.dist(p.x, p.y, e.x, e.y) - e.r + (e.flags & 16 ? 120 : 0) - (sticky[p.id] === e.id ? 26 : 0);
+      const spot = cost < least && openSide(p, e);
+      if (!spot) continue;
+      least = cost;
+      best = spot;
+      sticky[p.id] = e.id;
+    }
+    return best;
+  };
   const aimAuto = (p, I, st) => {
     const t = G.settings.autoaim !== false ? inp.target(p) : null;
     if (t) {
-      st.a = G.ang(p.x, p.y - 4, t.x + (t.vx || 0) * 0.1, t.y);
+      st.a = aimAt(p, t);
       return true;
     }
     if (Math.hypot(I.mx, I.my) > 0.25) st.a = Math.atan2(I.my, I.mx);
@@ -859,7 +916,7 @@
   const zero = I => {
     I.tx = I.ty = null;
     I.tilt = 0;
-    I.trig = I.cancel = I.touchUp = false;
+    I.trig = I.cancel = I.touchUp = I.auto = false;
     I.mx = I.my = 0;
     I.fire = I.alt = I.a1 = I.a2 = I.ult = I.dash = I.use = false;
   };
@@ -1019,10 +1076,12 @@
         T.drop = 0;
       }
       if (!aimed) {
-        const t = aimAuto(p, I, st);
-        if (t && !a && G.settings.autofire) {
-          const e = inp.target(p);
-          I.fire = !!e && G.los(p.x, p.y - 3, e.x, e.y);
+        const foe = !a && G.settings.autofire ? inSight(p) : null;
+        if (foe) {
+          I.fire = I.auto = true;
+          st.a = aimAt(p, foe);
+        } else {
+          aimAuto(p, I, st);
         }
         aimed = true;
       }

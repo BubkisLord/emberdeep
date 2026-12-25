@@ -715,7 +715,6 @@ function stepTarget(p, dt, pressed) {
   T.t += dt;
   if (!S || T.t > 8 || pressed('dash') || pressed('cancel') || !ready(p, T.slot)) {
     p.tgt = null;
-    p.noFire = true;
     return;
   }
   for (const k of SLOTS) {
@@ -799,7 +798,8 @@ function stepTarget(p, dt, pressed) {
   }
   const rel = T.let && castMode(p) === 'release';
   T.let = false;
-  const go = rel || pressed('trig') || (!T.held && pressed(T.slot)) || I.touchUp;
+  const clicked = pressed('trig');
+  const go = rel || clicked || (!T.held && pressed(T.slot)) || I.touchUp;
   if (go) {
     if (!T.ok) {
       G.sfx('deny');
@@ -807,7 +807,8 @@ function stepTarget(p, dt, pressed) {
       return;
     }
     p.tgt = null;
-    p.noFire = true;
+    // a click that placed it should not also shoot; anybody who was firing all along goes on
+    if (clicked) p.noFire = true;
     cast(p, T.slot, A, { x, y, e });
   }
 }
@@ -1001,7 +1002,8 @@ function stepPlayer(p, dt) {
       stepTarget(p, dt, pressed);
     }
     if (d.alt) safe('alt', () => stepAlt(p, d.alt, dt, pressed('alt')));
-    if (I.fire && !p.tgt && !p.noFire && p.cd.fire <= 0 && F && F.fire) safe('fire', () => F.fire(p));
+    // auto-fire goes on while an ability is being placed: it cannot be mistaken for the click that places it
+    if (I.fire && (!p.tgt || I.auto) && !p.noFire && p.cd.fire <= 0 && F && F.fire) safe('fire', () => F.fire(p));
   }
   if (d.update) safe('update', () => d.update(p, dt));
   for (const [k] of perksOf(p)) {
