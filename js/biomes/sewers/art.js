@@ -2,139 +2,29 @@
 'use strict';
 {
   const TAU = Math.PI * 2;
-  const { sin, cos, min, max, floor, PI } = Math;
+  const { sin, cos, min, floor, PI } = Math;
   const kit = G.kits.floor1;
   const {
     ball,
     tile,
-    vary,
-    speck,
+
     enemyBullet,
     crackArt,
-    decor,
-    cover,
+
     breakable,
     fixture,
     inView,
     spotInView,
-    drawCover,
+
     stillWall,
     M,
     carryActs,
   } = kit;
 
-  // ============================================================ SEWERS tiles
-  tile('sewers_floor', 7, (px, f, R) => {
-    px(0, 0, 16, 16, '#16302f');
-    for (let j = 0; j < 4; j++) {
-      for (let i = -1; i < 2; i++) {
-        const x = i * 8 + (j % 2) * 4;
-        const c = ['#254946', '#28504b', '#224340'][(i + j * 2 + f + 4) % 3];
-        px(max(0, x), j * 4, min(7, x + 7) - (x < 0 ? 0 : 0) > 0 ? (x < 0 ? x + 7 : min(7, 16 - x)) : 0, 3, c);
-        if (x >= 0) px(x, j * 4, min(5, 16 - x), 1, '#32605a');
-      }
-    }
-    if (f === 2 || f === 5) {
-      px.ell(8, 9, 6, 4, '#1b5450');
-      px.ell(7, 8, 5, 3, '#267068');
-      px(4, 7, 4, 1, '#69c4ae');
-      px(9, 10, 2, 1, '#48a090');
-    }
-    if (f === 3) {
-      px(2, 2, 12, 12, '#0c1a1b');
-      for (let i = 0; i < 4; i++) {
-        px(3 + i * 3, 3, 2, 10, '#4c6a68');
-        px(3 + i * 3, 3, 1, 10, '#7a9a92');
-      }
-      px(2, 2, 12, 1, '#5c7c78');
-      px(2, 13, 12, 1, '#304846');
-    }
-    if (f === 4) {
-      px(R.i(2, 6), 6, 4, 2, '#4e7e3a');
-      px(9, 10, 4, 2, '#4e7e3a');
-      px(10, 10, 2, 1, '#7cb04a');
-    }
-    if (f === 6) speck(px, R, 10, ['#4e7e3a', '#3c6438', '#16302f']);
-  });
-  vary('sewers_floor', [0, 1, 4, 0, 2, 1, 6, 0, 1, 4, 3, 0, 1, 5, 6, 0, 1]);
-  tile('sewers_top', 4, (px, f) => {
-    px(0, 0, 16, 16, '#081716');
-    px(0, 0, 16, 1, '#0d2120');
-    px(0, 8, 16, 1, '#0d2120');
-    px(4, 0, 1, 8, '#0d2120');
-    px(12, 8, 1, 8, '#0d2120');
-    if (f === 2) {
-      px(0, 4, 16, 4, '#1f3a38');
-      px(0, 4, 16, 1, '#3a605a');
-      px(6, 3, 3, 6, '#2c4e4a');
-      px(6, 3, 1, 6, '#4a7870');
-    }
-  });
-  tile('sewers_face', 6, (px, f, R) => {
-    px(0, 0, 16, 16, '#1a3b3b');
-    for (let j = 0; j < 3; j++) {
-      for (let i = -1; i < 2; i++) {
-        const x = i * 8 + (j % 2) * 4;
-        for (let k = 0; k < 7; k++) {
-          if (x + k >= 0 && x + k < 16) {
-            px(x + k, 1 + j * 5, 1, 4, ['#3c7470', '#35686a', '#417c70'][(i + j + f + 3) % 3]);
-            px(x + k, 1 + j * 5, 1, 1, '#5a9a8c');
-          }
-        }
-      }
-    }
-    if (f === 2) {
-      px.disc(8, 8, 6, '#7a5a3c');
-      px.disc(8, 8, 5, '#a87848');
-      px.disc(8, 8, 4, '#081312');
-      px(6, 9, 4, 7, '#68b83e');
-      px(6, 9, 1, 7, '#b0ec5c');
-      px(9, 10, 1, 6, '#3f8030');
-    } else if (f === 4) {
-      px(3, 4, 10, 11, '#081312');
-      px(4, 3, 8, 1, '#081312');
-      for (let i = 0; i < 3; i++) {
-        px(4 + i * 3, 4, 2, 11, '#547472');
-        px(4 + i * 3, 4, 1, 11, '#88aaa2');
-      }
-    } else {
-      for (let i = 0; i < 16; i++) {
-        if (R.chance(0.4)) {
-          const h = R.i(1, f === 0 ? 3 : 6);
-          px(i, 0, 1, h, '#58a03a');
-          px(i, h, 1, 1, '#92d84e');
-        }
-      }
-    }
-    px(0, 14, 16, 2, '#24524a');
-    px(0, 14, 16, 1, '#6aa84a');
-  });
   tile('sewers_pit', 3, (px, f, R) => {
     px(0, 0, 16, 16, '#03110f');
     px(R.i(0, 10), R.i(2, 14), 5, 1, '#0a2a27');
     px(R.i(0, 10), R.i(2, 14), 3, 1, '#0f3a34');
-  });
-  tile('sewers_low', 2, (px, f) => {
-    if (f) {
-      px(1, 2, 14, 13, '#0b1a1a');
-      px(2, 2, 12, 12, '#7a5638');
-      px(2, 2, 12, 1, '#b8885a');
-      px(2, 6, 12, 1, '#4e3424');
-      px(2, 10, 12, 1, '#4e3424');
-      px(4, 2, 1, 12, '#a87848');
-      px(11, 2, 1, 12, '#5e4028');
-      px(2, 13, 12, 1, '#3f2a1e');
-    } else {
-      px(0, 4, 16, 10, '#0b1a1a');
-      px(0, 5, 16, 8, '#7e6a46');
-      px(0, 5, 16, 1, '#c0a468');
-      px(0, 6, 16, 2, '#a08852');
-      px(0, 11, 16, 2, '#4e4230');
-      px(6, 3, 5, 11, '#94794c');
-      px(6, 3, 1, 11, '#d0b478');
-      px(10, 4, 1, 10, '#54452f');
-      px(7, 12, 1, 2, '#7ed44a');
-    }
   });
   tile('sewers_crack', 1, crackArt('#061211', '#a4e0c0'));
   tile('sewers_door', 1, px => {
@@ -205,46 +95,6 @@
     },
     { fps: 14 },
   );
-  cover('sewers_cover', ['#1c453c', '#235446', null], ['#3c7a44', '#4c8a48']);
-  const sewersDecor = decor('sewers', [
-    px => {
-      px.ell(8, 9, 6, 4, '#1b5450');
-      px.ell(8, 9, 5, 3, '#2a7a70');
-      px(5, 8, 4, 1, '#82dcc4');
-    },
-    px => {
-      px(4, 9, 6, 1, '#cfe0c8');
-      for (let i = 0; i < 3; i++) px(5 + i * 2, 7, 1, 5, '#a8bca4');
-      px(10, 8, 3, 3, '#cfe0c8');
-      px(11, 9, 1, 1, '#0b1a1a');
-      px(3, 7, 1, 5, '#cfe0c8');
-    },
-    px => {
-      px(5, 7, 5, 6, '#4f7a4a');
-      px(5, 7, 1, 6, '#9cd08a');
-      px(6, 5, 2, 2, '#4f7a4a');
-      px(6, 4, 2, 1, '#b08a5a');
-      px(7, 9, 2, 2, '#d8d0a8');
-    },
-    px => {
-      px.ell(8, 10, 6, 3, '#3f7a30');
-      px.ell(7, 9, 4, 2, '#6cb83e');
-      px(5, 8, 2, 1, '#c4f05c');
-    },
-    px => {
-      px(3, 11, 9, 2, '#6a5236');
-      px(3, 11, 9, 1, '#94754c');
-      px(8, 9, 2, 2, '#6a5236');
-    },
-    px => {
-      px(5, 10, 6, 3, '#e0b83a');
-      px(5, 10, 6, 1, '#ffe27a');
-      px(4, 7, 4, 4, '#e8c042');
-      px(5, 8, 1, 1, '#1a0a14');
-      px(2, 9, 2, 1, '#f08030');
-      px(4, 13, 8, 1, '#14302e');
-    },
-  ]);
   G.paint(
     'sewers_lamp',
     9,
@@ -563,7 +413,6 @@
       }
     },
     drawUnder(c) {
-      drawCover(c, 'sewers_cover');
       for (const q of kit.FIX) {
         if (stillWall(q) && inView(q.x * 16, q.y * 16)) {
           if (q.k === 1) {
@@ -597,5 +446,5 @@
   carryActs('sewers');
 
   // used by the other files of this group
-  Object.assign(kit, { sewersDecor });
+  Object.assign(kit, {});
 }

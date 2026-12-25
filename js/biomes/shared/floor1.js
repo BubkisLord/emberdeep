@@ -3,7 +3,6 @@
 {
   const TAU = Math.PI * 2;
   const { sin, cos, abs, min, max, floor, PI } = Math;
-  const PAD = 48;
   const INV = 16;
   const HID = 32;
   const COVER = 'bonecrypt_chair';
@@ -18,7 +17,6 @@
   const flat = { outline: false, ox: 0, oy: 0 };
   const tile = (name, n, fn, o) =>
     G.paint(name, 16, 16, n, (px, f, x) => fn(px, f, G.rng(name + f), x), { ...flat, ...o });
-  const vary = G.arrange;
   const speck = (px, R, n, cols) => {
     for (let i = 0; i < n; i++) px(R.i(0, 15), R.i(0, 15), 1, 1, R.pick(cols));
   };
@@ -43,46 +41,6 @@
       px(a + w, b, 1, 1, lite);
     }
     px(6, 7, 3, 2, '#050308');
-  };
-  const decor = (name, art) =>
-    art.map((fn, i) => {
-      tile(name + '_dec' + i, 1, fn);
-      return name + '_dec' + i;
-    });
-  // ground cover: noise-placed blobs drawn over plain floor so rooms read as places, not grids (3 sizes × 2)
-  const cover = (name, cols, sp) => {
-    const blob = (px, f, R, r, k, c) => {
-      for (let i = 0; i < 8; i++) {
-        const a = R.range(0, TAU);
-        const d = R.range(0, r * 0.6);
-        px.ell(15 + cos(a) * d, 15 + sin(a) * d, r * k, r * k * 0.8, c);
-      }
-    };
-    G.paint(name + '0', 30, 30, 6, (px, f) => blob(px, f, G.rng(name + f), [7, 9, 12][f >> 1], 0.5, cols[0]), {
-      outline: false,
-      ox: 15,
-      oy: 15,
-    });
-    G.paint(
-      name + '1',
-      30,
-      30,
-      6,
-      (px, f) => {
-        const R = G.rng(name + 'b' + f);
-        const r = [4, 7, 10][f >> 1];
-        if (cols[1]) blob(px, f, R, r, 0.42, cols[1]);
-        if (cols[2]) {
-          for (let i = 0; i < 3; i++) {
-            px.ell(15 + R.range(-r, r) * 0.7, 15 + R.range(-r, r) * 0.6, 2.4, 1.6, cols[2]);
-          }
-        }
-        for (let i = 0; i < 2 + (f >> 1); i++) {
-          px(15 + R.range(-r, r) * 0.9, 15 + R.range(-r, r) * 0.8, 1, R.i(1, 2), R.pick(sp));
-        }
-      },
-      { outline: false, ox: 15, oy: 15 },
-    );
   };
   // King Bulgor
 
@@ -129,9 +87,6 @@
     const f = G.floor;
     return G.walkable(G.tile(tx, ty)) && f.seen && f.seen[ty * f.w + tx] ? { x, y } : null;
   };
-  kit.COV = null;
-  let flats = new Set();
-  let flatT = 0;
   kit.FIX = [];
   kit.LIT = [];
   kit.drips = [];
@@ -148,80 +103,6 @@
       }
     }
     return kit.LIT;
-  };
-  let covC = null;
-  let covX = 0;
-  let covY = 0;
-  kit.covDirty = true;
-  kit.flatKey = '';
-  G.on('tile', () => {
-    kit.covDirty = true;
-  });
-  const drawCover = (c, name) => {
-    const f = G.floor;
-    const vw = G.view.w + PAD * 2;
-    const vh = G.view.h + PAD * 2;
-    const L = Math.round(G.cam.x - vw / 2);
-    const U = Math.round(G.cam.y - vh / 2);
-    if (G.time - flatT > 0.5 || G.time < flatT) {
-      flatT = G.time;
-      const S = new Set();
-      for (const o of G.objs) {
-        const d = G.objTypes[o.type];
-        if (d && d.flat) {
-          for (let j = -1; j < 2; j++) {
-            for (let i = -1; i < 2; i++) S.add((floor(o.y / 16) + j) * f.w + floor(o.x / 16) + i);
-          }
-        }
-      }
-      const k = [...S].join();
-      if (k !== kit.flatKey) {
-        kit.flatKey = k;
-        flats = S;
-        kit.covDirty = true;
-      }
-    }
-    if (!covC || covC.width !== vw || covC.height !== vh) {
-      covC = G.canvas(vw, vh);
-      kit.covDirty = true;
-    }
-    if (kit.covDirty || abs(L - covX) > PAD - 12 || abs(U - covY) > PAD - 12) {
-      kit.covDirty = false;
-      covX = L;
-      covY = U;
-      const q = covC.getContext('2d');
-      q.setTransform(1, 0, 0, 1, 0, 0);
-      q.clearRect(0, 0, vw, vh);
-      q.translate(-L, -U);
-      const x0 = max(1, floor(L / 16) - 1);
-      const y0 = max(1, floor(U / 16) - 1);
-      const x1 = min(f.w - 1, x0 + vw / 16 + 3);
-      const y1 = min(f.h - 1, y0 + vh / 16 + 3);
-      for (let p = 0; p < 2; p++) {
-        for (let y = y0; y < y1; y++) {
-          for (let x = x0; x < x1; x++) {
-            const i = y * f.w + x;
-            const v = kit.COV[i];
-            if (v && f.tiles[i] === T.FLOOR && !flats.has(i)) {
-              const ok =
-                f.tiles[i - 1] === T.FLOOR &&
-                f.tiles[i + 1] === T.FLOOR &&
-                f.tiles[i - f.w] === T.FLOOR &&
-                f.tiles[i + f.w] === T.FLOOR;
-              const h = hsh(x * 3, y * 5);
-              G.draw(
-                q,
-                name + p,
-                ok ? v - 1 : (v - 1) & 1,
-                x * 16 + 8 + (ok ? (h % 9) - 4 : 0),
-                y * 16 + 8 + (ok ? ((h >> 5) % 7) - 3 : 0),
-              );
-            }
-          }
-        }
-      }
-    }
-    c.drawImage(covC, covX, covY);
   };
   const stillWall = q => q.g || G.tile(q.x, q.y) === T.WALL;
   // -- snare roots: touched → stirs .55s → snaps
@@ -1220,30 +1101,17 @@
     special('f1_shape', e, { ...b, pts: pts.map(p => p.map(v => Math.round(v * 100) / 100)) });
 
   // ============================================================ themes
-  const tiles = (id, haz, spec) => ({
-    floor: id + '_floor',
-    wallTop: id + '_top',
-    wallFace: id + '_face',
-    pit: id + '_pit',
-    low: id + '_low',
-    crack: id + '_crack',
-    door: id + '_door',
-    haz,
-    spec,
-  });
+  const tiles = (id, haz, spec) => ({ pit: id + '_pit', crack: id + '_crack', door: id + '_door', haz, spec });
 
   // used by the other files of this group
   Object.assign(kit, {
     carryActs,
     ball,
     tile,
-    vary,
     speck,
     hsh,
     enemyBullet,
     crackArt,
-    decor,
-    cover,
     SEASON,
     breakable,
     fixture,
@@ -1252,7 +1120,6 @@
     snares,
     seenT,
     fixLights,
-    drawCover,
     stillWall,
     M,
     rm,

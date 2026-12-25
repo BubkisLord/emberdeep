@@ -143,41 +143,13 @@
     };
   }
   if (!Object.keys(G.themes).length) {
-    G.paint(
-      'st_floor',
-      16,
-      16,
-      3,
-      (px, f) => {
-        px(0, 0, 16, 16, '#3a3648');
-        px(0, 0, 16, 1, '#444056');
-        px(0, 0, 1, 16, '#444056');
-        if (f) px(4 + f * 3, 6, 2, 1, '#2e2a3a');
-      },
-      { outline: false, ox: 0, oy: 0 },
-    );
-    G.paint('st_top', 16, 16, 1, px => px(0, 0, 16, 16, '#1c1828'), { outline: false, ox: 0, oy: 0 });
-    G.paint(
-      'st_face',
-      16,
-      16,
-      1,
-      px => {
-        px(0, 0, 16, 16, '#5a5470');
-        for (let j = 0; j < 4; j++) {
-          px(0, j * 4 + 3, 16, 1, '#3a3650');
-          px((j % 2) * 8, j * 4, 1, 4, '#3a3650');
-        }
-      },
-      { outline: false, ox: 0, oy: 0 },
-    );
     for (let n = 1; n <= 4; n++) {
       G.themes['stub' + n] = {
         id: 'stub' + n,
         name: 'Stub Halls ' + n,
         floor: n,
         dark: 0.4,
-        tiles: { floor: 'st_floor', wallTop: 'st_top', wallFace: 'st_face' },
+        tiles: {},
         enemies: Object.keys(G.enemies),
         boss: null,
       };

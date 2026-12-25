@@ -5,7 +5,7 @@
   const kit = G.kits.floor2;
   const { hsh, mask, tileDraw, motes, rug, drawActs, drawGrabs, stepActs } = kit;
   const shared = G.kits.fungal;
-  const { DEC, drawMarks, glows, squish, isCap } = shared;
+  const { drawMarks, glows, squish, isCap } = shared;
 
   G.themes.fungal = {
     id: 'fungal',
@@ -13,24 +13,10 @@
     subtitle: 'It heard you three rooms ago.',
     floor: 2,
     void: '#08040f',
-    edge: 'rgba(110,220,220,.28)',
-    pitEdge: '#04020a',
     dark: 0.56,
     darkCol: '#0a0420',
     sight: 112,
-    tiles: {
-      floor: 'fungal_floor',
-      wallTop: 'fungal_top',
-      wallFace: 'fungal_face',
-      pit: 'fungal_pit',
-      haz: 'fungal_mire',
-      spec: 'fungal_bounce',
-      low: 'fungal_low',
-      crack: 'fungal_crack',
-      door: 'fungal_door',
-    },
-    decor: DEC.map((_, i) => 'fungal_decor' + i),
-    decorDensity: 20,
+    tiles: { pit: 'fungal_pit', haz: 'fungal_mire', spec: 'fungal_bounce', crack: 'fungal_crack', door: 'fungal_door' },
     props: [
       { type: 'fungal_puff', weight: 3 },
       { type: 'fungal_sac', weight: 3 },

@@ -6,57 +6,10 @@
   const PI = Math.PI;
   const { sin, cos, abs, floor, round, min } = Math;
   const kit = G.kits.floor4;
-  const { paint, TILE, hsh, oval, poly, deco4, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } =
-    kit;
+  const { paint, TILE, hsh, oval, poly, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
   const shared = G.kits.crimson;
-  const { C, cLip } = shared;
+  const { C } = shared;
 
-  const cDecor = deco4('crimson_dec', [
-    px => {
-      px(4, 9, 2, 1, C.r3);
-      px(5, 8, 1, 1, C.r2);
-      px(10, 5, 2, 1, C.r2);
-      px(11, 6, 1, 1, C.r1);
-      px(8, 12, 1, 1, C.r3);
-    },
-    px => {
-      px.ell(8, 9, 5, 3, C.w0);
-      px.ell(8, 8.5, 4, 2.4, C.w1);
-      px(7, 4, 3, 5, C.w2);
-      px(7, 4, 1, 5, C.w3);
-      px(8, 3, 1, 1, '#2a1010');
-    },
-    px => {
-      poly(
-        px.x,
-        [
-          [3, 5],
-          [12, 3],
-          [14, 11],
-          [5, 13],
-        ],
-        '#d8c8a0',
-      );
-      for (let i = 0; i < 3; i++) px(5 + (i % 2), 6 + i * 2, 6, 1, '#8a7a60');
-      px(8, 5, 1, 3, C.r2);
-      px(5, 13, 9, 1, '#140a12');
-    },
-    px => {
-      oval(px, 8, 8, 6, 6, C.g0);
-      for (let i = 0; i < 6; i++) {
-        const a = (i * PI) / 3;
-        px.disc(8 + cos(a) * 3.4, 8 + sin(a) * 3.4, 1.6, '#5a2030');
-      }
-      px(7, 7, 2, 2, C.g1);
-    },
-    px => {
-      px(5, 3, 7, 10, '#1a0d16');
-      px(4, 3, 7, 9, C.r1);
-      px(4, 3, 1, 9, C.r2);
-      px(7, 4, 1, 2, C.g2);
-      px(6, 6, 3, 2, C.g2);
-    },
-  ]);
   const abyss = wrapCanvas(256, (x, n) => {
     const R = G.rng('abyss');
     const px = G.pen(x);
@@ -108,24 +61,17 @@
     subtitle: 'The candles are still lit.',
     floor: 4,
     void: '#0a0409',
-    edge: '#7a4c20',
     dark: 0.38,
     darkCol: '#12020a',
     sight: 128,
     tiles: {
-      floor: 'crimson_floor',
-      wallTop: 'crimson_top',
-      wallFace: 'crimson_face',
       pit: 'crimson_pit',
       haz: 'crimson_haz',
       spec: 'crimson_spec',
-      low: 'crimson_low',
       crack: 'crimson_crack',
       door: 'crimson_door',
     },
     specDir: true,
-    decor: cDecor,
-    decorDensity: 9,
     props: [
       { type: 'crimson_candles', weight: 5 },
       { type: 'crimson_urn', weight: 3 },
@@ -191,7 +137,7 @@
     },
     drawUnder(c) {
       emblem(c, 'crimson_emblem', 0.5);
-      blitPit(c, [[abyss, 0.6, 0, -1.5]], cLip);
+      blitPit(c, [[abyss, 0.6, 0, -1.5]]);
       c.save();
       c.globalCompositeOperation = 'lighter';
       for (const [x, y, i] of shared.panes) {

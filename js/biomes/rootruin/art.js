@@ -7,173 +7,29 @@
   const {
     ball,
     tile,
-    vary,
+
     speck,
     hsh,
     enemyBullet,
     crackArt,
-    decor,
-    cover,
+
     SEASON,
     breakable,
     fixture,
     inView,
     spotInView,
     snares,
-    drawCover,
+
     stillWall,
     M,
     carryActs,
   } = kit;
 
-  cover('rootruin_cover', ['#566e2c', '#688634', '#7c9c3c'], ['#a8c850', '#4a6428', '#ffd45a', '#c8dc6a']);
-
-  // ============================================================ ROOTRUIN tiles
-  tile('rootruin_floor', 8, (px, f, R) => {
-    px(0, 0, 16, 16, '#54492a');
-    const sl = (x, y, w, h, c) => {
-      px(x, y, w, h, c);
-      px(x, y, w, 1, '#b0935a');
-      px(x, y, 1, h, '#9c824e');
-      px(x + w - 1, y + 1, 1, h - 1, '#836e42');
-      px(x, y + h - 1, w, 1, '#675632');
-    };
-    if (f === 1 || f === 6) {
-      sl(0, 0, 9, 15, '#8a7446');
-      sl(10, 0, 6, 7, '#836e42');
-      sl(10, 8, 6, 7, '#8f7849');
-    } else if (f === 2) {
-      sl(0, 0, 15, 7, '#836e42');
-      sl(0, 8, 7, 7, '#8c7647');
-      sl(8, 8, 7, 7, '#866f43');
-    } else {
-      sl(0, 0, 15, 15, '#877144');
-    }
-    speck(px, R, 8, ['#a08a58', '#75633a', '#6a7234']);
-    if (f === 3 || f === 6) {
-      px.ell(3, 13, 6, 4, '#4a6428');
-      px.ell(2, 13, 4, 3, '#5f7e30');
-      px(1, 11, 2, 1, '#8aa83e');
-      px(5, 12, 1, 1, '#8aa83e');
-    }
-    if (f === 4) {
-      px.ell(8, 8, 5, 5, '#675632');
-      px.ell(8, 8, 4, 4, '#9c824e');
-      px(7, 4, 2, 8, '#675632');
-      px(5, 6, 6, 1, '#675632');
-      px(6, 9, 4, 1, '#675632');
-    }
-    if (f === 5) {
-      px.line(0, 10, 6, 8, '#4c3820', 2);
-      px.line(6, 8, 15, 12, '#4c3820', 2);
-      px.line(0, 9, 6, 7, '#7a5c34');
-      px.line(6, 7, 15, 11, '#7a5c34');
-    }
-    if (f === 7) {
-      px.ell(11, 4, 5, 4, '#4a6428');
-      px.ell(12, 3, 4, 3, '#6a8a36');
-      px(10, 2, 2, 1, '#9cba48');
-    }
-  });
-  vary('rootruin_floor', [0, 1, 2, 0, 1, 0, 2, 1, 2, 3, 4, 7, 0, 1, 5, 6, 2, 0, 1]);
-  tile('rootruin_top', 4, (px, f, R) => {
-    px(0, 0, 16, 16, '#16280f');
-    const Q = G.rng('canopy');
-    for (let k = 0; k < 3; k++) {
-      for (let i = 0; i < 9; i++) {
-        const x = Q.i(0, 15);
-        const y = Q.i(0, 15);
-        for (const [ox, oy] of [
-          [0, 0],
-          [-16, 0],
-          [16, 0],
-          [0, -16],
-          [0, 16],
-        ]) {
-          px.ell(x + ox, y + oy - k, 3 - k * 0.7, 2.4 - k * 0.6, ['#1d3614', '#294a1a', '#3b6424'][k]);
-        }
-      }
-    }
-    if (f) {
-      for (let i = 0; i < 3; i++) px(R.i(2, 13), R.i(2, 13), 2, 1, f === 2 ? '#e8b848' : '#6f9a34');
-    }
-  });
-  tile('rootruin_face', 7, (px, f, R) => {
-    px(0, 0, 16, 16, '#5a4426');
-    const bl = (x, y, w, h, c) => {
-      px(x, y, w, h, c);
-      px(x, y, w, 1, '#d0a45a');
-      px(x, y, 1, h, '#b88e4c');
-      px(x, y + h - 1, w, 1, '#765a30');
-    };
-    if (f === 3) {
-      bl(1, 0, 14, 14, '#a07c42');
-      px(4, 5, 3, 3, '#4a3620');
-      px(9, 5, 3, 3, '#4a3620');
-      px(5, 6, 1, 1, '#ffc24a');
-      px(10, 6, 1, 1, '#ffc24a');
-      px(7, 7, 2, 3, '#765a30');
-      px(5, 11, 6, 1, '#4a3620');
-      px(4, 10, 1, 1, '#4a3620');
-      px(11, 10, 1, 1, '#4a3620');
-    } else if (f === 5) {
-      bl(0, 0, 16, 14, '#987540');
-      for (let i = 0; i < 2; i++) {
-        px.ell(4 + i * 8, 7, 3, 3, '#765a30');
-        px.ell(4 + i * 8, 7, 2, 2, '#b88e4c');
-        px(3 + i * 8, 6, 2, 2, '#765a30');
-      }
-    } else {
-      bl(0, 0, 9, 7, '#a07c42');
-      bl(10, 0, 6, 7, '#94713c');
-      bl(0, 8, 5, 6, '#94713c');
-      bl(6, 8, 10, 6, '#9c783f');
-    }
-    for (let i = 0; i < 16; i++) {
-      const h = 1 + ((i * 7 + f * 5) % 4 === 0 ? 3 : (i * 5 + f) % 3);
-      px(i, 0, 1, h, '#41641f');
-      px(i, 0, 1, 1, '#6c9430');
-      px(i, h, 1, 1, '#2c4818');
-    }
-    if (f === 2 || f === 4) {
-      for (const x of [4, 11]) {
-        for (let j = 0; j < 12; j++) {
-          px(x + (sin(j * 0.9 + x) > 0 ? 1 : 0), j, 1, 1, '#355a1c');
-          if (j % 3 === 1) px(x + (j % 2 ? -1 : 2), j, 1, 2, '#7ba63a');
-        }
-      }
-    }
-    px(0, 14, 16, 2, '#41552a');
-    px(0, 14, 16, 1, '#5f7e30');
-  });
   tile('rootruin_pit', 3, (px, f, R) => {
     px(0, 0, 16, 16, '#080a05');
     px.line(R.i(0, 6), 0, R.i(4, 12), 15, '#171a0c');
     px.line(R.i(8, 14), 0, R.i(4, 12), 12, '#12160a');
     speck(px, R, 2, ['#3a4a1c']);
-  });
-  tile('rootruin_low', 2, (px, f) => {
-    if (f) {
-      px(1, 4, 14, 11, '#1c1a0e');
-      px.ell(8, 7, 7, 5, '#5c4426');
-      px(1, 7, 14, 6, '#5c4426');
-      px(2, 8, 2, 6, '#7a5c34');
-      px(11, 8, 2, 6, '#46321c');
-      px.ell(8, 6, 6, 4, '#c09a5c');
-      px.ell(8, 6, 4, 2.6, '#a07c46');
-      px.ell(8, 6, 2, 1.4, '#c8a468');
-      px(1, 10, 3, 2, '#5f7e30');
-    } else {
-      px(1, 2, 14, 13, '#1c1a0e');
-      px(2, 2, 12, 8, '#a5834a');
-      px(2, 2, 12, 1, '#d8b068');
-      px(2, 10, 12, 4, '#6c5230');
-      px(2, 10, 12, 1, '#4c3a22');
-      px(2, 2, 7, 2, '#5f7e30');
-      px(2, 4, 3, 1, '#5f7e30');
-      px(3, 2, 3, 1, '#9cba48');
-      px(8, 6, 3, 2, '#765a30');
-    }
   });
   tile('rootruin_crack', 1, crackArt('#22180c', '#f0cc80'));
   tile('rootruin_door', 1, px => {
@@ -245,61 +101,6 @@
     },
     { fps: 5 },
   );
-  const rootruinDecor = decor('rootruin', [
-    px => {
-      for (const [x, h] of [
-        [4, 5],
-        [6, 7],
-        [8, 4],
-        [10, 6],
-      ]) {
-        px(x, 13 - h, 1, h, '#6f9a34');
-        px(x + (h % 2 ? 1 : -1), 13 - h, 1, 2, '#9cc848');
-      }
-    },
-    px => {
-      for (const [x, y, c] of [
-        [4, 8, '#ffd45a'],
-        [10, 6, '#ff9ab0'],
-        [9, 11, '#fff0c0'],
-      ]) {
-        px(x, y + 1, 1, 4, '#4a7a28');
-        px(x - 1, y, 3, 1, c);
-        px(x, y - 1, 1, 3, c);
-        px(x, y, 1, 1, '#c07020');
-      }
-    },
-    px => {
-      px.ell(8, 9, 5, 4, '#4a6428');
-      px.ell(7, 8, 4, 3, '#6a8a36');
-      px(4, 6, 3, 1, '#a8c850');
-    },
-    px => {
-      px(3, 9, 5, 4, '#a08450');
-      px(3, 9, 5, 1, '#d0ac68');
-      px(9, 11, 4, 2, '#8c7044');
-      px(9, 11, 4, 1, '#c09a5c');
-      px(3, 13, 10, 1, '#3c4224');
-    },
-    px => {
-      for (const [x, y, c] of [
-        [3, 6, '#c86a2a'],
-        [8, 10, '#e0a03a'],
-        [11, 5, '#a8482a'],
-      ]) {
-        px(x, y, 3, 1, c);
-        px(x + 1, y - 1, 2, 1, c);
-        px(x - 1, y + 1, 1, 1, '#5a3a1c');
-      }
-    },
-    px => {
-      px.line(1, 12, 7, 7, '#4c3820', 2);
-      px.line(7, 7, 14, 4, '#4c3820', 2);
-      px.line(1, 11, 7, 6, '#8c6636');
-      px.line(7, 6, 14, 3, '#8c6636');
-      px(9, 8, 1, 3, '#5a4022');
-    },
-  ]);
   G.paint(
     'rootruin_vine',
     11,
@@ -557,7 +358,6 @@
       }
     },
     drawUnder(c) {
-      drawCover(c, 'rootruin_cover');
       for (const q of kit.FIX) {
         if (stillWall(q) && inView(q.x * 16, q.y * 16)) {
           G.draw(c, 'rootruin_vine', G.time * 1.5 + q.k, q.x * 16 + 8, q.y * 16 + 5);
@@ -596,5 +396,5 @@
   carryActs('rootruin');
 
   // used by the other files of this group
-  Object.assign(kit, { rootruinDecor });
+  Object.assign(kit, {});
 }

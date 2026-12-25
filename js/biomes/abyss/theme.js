@@ -2,55 +2,12 @@
 'use strict';
 {
   const T = G.T;
-  const PI = Math.PI;
   const { sin, cos, min } = Math;
   const kit = G.kits.floor5;
-  const { paint, oval, poly, deco4, find, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
+  const { paint, oval, poly, find, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
   const shared = G.kits.abyss;
-  const { N, lip } = shared;
+  const { N } = shared;
 
-  const dec = deco4('abyss_dec', [
-    px => {
-      px.ell(8, 9, 5, 3, '#0d2832');
-      poly(
-        px.x,
-        [
-          [8, 4],
-          [13, 11],
-          [3, 11],
-        ],
-        '#d89a7a',
-      );
-      px(8, 5, 1, 6, '#a05a4a');
-      px(6, 8, 1, 3, '#a05a4a');
-      px(10, 8, 1, 3, '#a05a4a');
-    },
-    px => {
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * TAU - PI / 2;
-        px.line(8, 8, 8 + cos(a) * 5, 8 + sin(a) * 5, '#e07a4a', 2);
-      }
-      px(7, 7, 2, 2, '#ffc890');
-    },
-    px => {
-      px(3, 6, 1, 8, '#2a7a5a');
-      px(5, 3, 1, 11, '#3a9a6a');
-      px(7, 7, 1, 7, '#2a7a5a');
-      px(6, 5, 1, 2, '#3a9a6a');
-    },
-    px => {
-      px(3, 9, 9, 3, '#5a3a2a');
-      px(3, 9, 9, 1, '#8a5a3a');
-      px(5, 7, 1, 2, '#5a3a2a');
-      px(12, 10, 2, 1, '#5a3a2a');
-    },
-    px => {
-      px(5, 10, 2, 2, '#ffd86a');
-      px(8, 11, 2, 1, '#c08a2a');
-      px(9, 8, 2, 2, '#ffd86a');
-      px(6, 7, 1, 1, '#fff');
-    },
-  ]);
   const deep = wrapCanvas(256, (x, n) => {
     const R = G.rng('trench');
     const px = G.pen(x);
@@ -85,23 +42,10 @@
     subtitle: 'No light has reached this far.',
     floor: 5,
     void: '#020a12',
-    edge: '#2a6472',
     dark: 0.5,
     darkCol: '#01060f',
     sight: 116,
-    tiles: {
-      floor: 'abyss_floor',
-      wallTop: 'abyss_top',
-      wallFace: 'abyss_face',
-      pit: 'abyss_pit',
-      haz: 'abyss_haz',
-      spec: 'abyss_spec',
-      low: 'abyss_low',
-      crack: 'abyss_crack',
-      door: 'abyss_door',
-    },
-    decor: dec,
-    decorDensity: 9,
+    tiles: { pit: 'abyss_pit', haz: 'abyss_haz', spec: 'abyss_spec', crack: 'abyss_crack', door: 'abyss_door' },
     props: [
       { type: 'abyss_glow', weight: 5 },
       { type: 'abyss_amph', weight: 4 },
@@ -120,14 +64,10 @@
     },
     drawUnder(c) {
       emblem(c, 'abyss_emblem', 0.75);
-      blitPit(
-        c,
-        [
-          [deep, 0.75, 2, -1],
-          [glows, 0.5, 6, 0],
-        ],
-        lip,
-      );
+      blitPit(c, [
+        [deep, 0.75, 2, -1],
+        [glows, 0.5, 6, 0],
+      ]);
     },
     update(dt) {
       camStep(dt);

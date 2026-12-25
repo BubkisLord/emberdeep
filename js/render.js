@@ -9,105 +9,21 @@
   let light = null;
   let lx = null;
   let seen = null;
-  const isW = t => t === T.WALL || t === T.CRACK || t === T.ILLUS || t === T.VOID;
   const hsh = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
   const frame = (name, i) => {
     const s = G.sprites[name];
     return s ? s.frames[i % s.frames.length] : null;
   };
   function paintTile(x, y) {
-    const f = G.floor;
-    const th = f.theme;
-    const ts = th.tiles || {};
-    const t = G.tile(x, y);
-    const X = x * 16;
-    const Y = y * 16;
-    const h = hsh(x, y);
-    const put = (n, i) => {
-      const im = n && frame(n, i);
-      if (im) bx.drawImage(im, X, Y);
-      return !!im;
-    };
-    bx.clearRect(X, Y, 16, 16);
-    if (t === T.VOID) return;
-    if (t === T.WALL || t === T.CRACK || t === T.ILLUS) {
-      const below = G.tile(x, y + 1);
-      const face = !isW(below);
-      if (face) {
-        if (!put(ts.wallFace, h % 7 < 4 ? 0 : h)) {
-          bx.fillStyle = '#445';
-          bx.fillRect(X, Y, 16, 16);
-        }
-      } else {
-        if (!put(ts.wallTop, h % 5 < 3 ? 0 : h)) {
-          bx.fillStyle = '#223';
-          bx.fillRect(X, Y, 16, 16);
-        }
-      }
-      if (!face) {
-        bx.fillStyle = th.edge || 'rgba(255,255,255,.14)';
-        if (!isW(G.tile(x - 1, y))) bx.fillRect(X, Y, 1, 16);
-        if (!isW(G.tile(x + 1, y))) bx.fillRect(X + 15, Y, 1, 16);
-        if (!isW(G.tile(x, y - 1))) bx.fillRect(X, Y, 16, 2);
-      }
-      if (t === T.CRACK) {
-        if (!put(ts.crack, 0)) {
-          bx.fillStyle = 'rgba(0,0,0,.55)';
-          for (const [a, b, w, q] of [
-            [7, 1, 1, 4],
-            [8, 4, 1, 3],
-            [6, 7, 2, 1],
-            [5, 8, 1, 4],
-            [9, 7, 3, 1],
-            [12, 8, 1, 3],
-            [8, 11, 1, 4],
-          ]) {
-            bx.fillRect(X + a, Y + b, w, q);
-          }
-        }
-      }
-      if (t === T.ILLUS && h) {
-        bx.fillStyle = 'rgba(255,255,255,.05)';
-        bx.fillRect(X + 3, Y + 5, 10, 1);
-      } // faint tell
-      return;
-    }
-    if (t === T.PIT) {
-      if (!put(ts.pit, h)) {
-        bx.fillStyle = '#050308';
-        bx.fillRect(X, Y, 16, 16);
-      }
-      if (G.tile(x, y - 1) !== T.PIT) {
-        bx.fillStyle = th.pitEdge || 'rgba(0,0,0,.6)';
-        bx.fillRect(X, Y, 16, 5);
-        const im = frame(ts.floor, 0);
-        if (im) {
-          bx.globalAlpha = 0.45;
-          bx.drawImage(im, 0, 10, 16, 5, X, Y, 16, 5);
-          bx.globalAlpha = 1;
-        }
-      }
-      return;
-    }
-    if (!put(ts.floor, h % 9 < 5 ? 0 : h)) {
-      bx.fillStyle = '#334';
-      bx.fillRect(X, Y, 16, 16);
-    }
-    if (t === T.LOW) {
-      if (!put(ts.low, h)) {
-        bx.fillStyle = '#667';
-        bx.fillRect(X + 2, Y + 3, 12, 11);
-      }
-    } else if (t === T.FLOOR && th.decor && h % 100 < (th.decorDensity || 9)) {
-      put(th.decor[(h >>> 7) % th.decor.length], h >>> 5);
-    }
-    if (t !== T.HAZ && isW(G.tile(x, y - 1))) {
-      bx.fillStyle = 'rgba(0,0,0,.28)';
-      bx.fillRect(X, Y, 16, 4);
-      bx.fillStyle = 'rgba(0,0,0,.14)';
-      bx.fillRect(X, Y + 4, 16, 3);
-    }
+    bx.clearRect(x * 16, y * 16, 16, 16);
+    G.ground.paint(bx, x, y);
   }
+  const paintFloor = () => {
+    G.ground.lay();
+    for (let y = 0; y < G.floor.h; y++) {
+      for (let x = 0; x < G.floor.w; x++) paintTile(x, y);
+    }
+  };
   G.on('floor', f => {
     fading.length = 0;
     bake = G.canvas(f.w * 16, f.h * 16);
@@ -117,9 +33,11 @@
     seen = f.seen = new Uint8Array(f.w * f.h);
     fx2.fillStyle = f.theme.void || '#07060b';
     fx2.fillRect(0, 0, f.w, f.h);
-    for (let y = 0; y < f.h; y++) {
-      for (let x = 0; x < f.w; x++) paintTile(x, y);
-    }
+    paintFloor();
+  });
+  // the picture came after the floor was already laid
+  G.on('art', sheet => {
+    if (bake && G.floor && sheet === 'ground_' + G.floor.theme.id) paintFloor();
   });
   G.on('tile', (x, y) => {
     if (bx) {
@@ -128,6 +46,7 @@
           if (x + i >= 0 && y + j >= 0 && x + i < G.floor.w && y + j < G.floor.h) paintTile(x + i, y + j);
         }
       }
+      for (const [a, b] of G.ground.changed(x, y)) paintTile(a, b);
     }
   });
   const fading = [];

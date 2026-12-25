@@ -9,7 +9,6 @@
   const HALF = PI / 2;
   const NOOUT = { outline: false, ox: 0, oy: 0 };
   const hsh = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0; // same hash as render.js so glows sit on baked decor
-  const isW = t => t === T.WALL || t === T.CRACK || t === T.ILLUS || t === T.VOID;
   // ---------- paint helpers. ramp = [dark, mid, light, highlight] ----------
   const ball = (px, cx, cy, rx, ry, r) => {
     px.ell(cx, cy, rx, ry, r[0]);
@@ -180,7 +179,7 @@
     G.bulletKinds[id] = { sprite: 'bk_' + id, ...o };
   };
   // ---------- shared theme tools ----------
-  /** tiles with glowing baked art near the camera, refreshed a few times a second. spec: {decor:{i:[r,col,dx,dy,alpha]}, face:{…}, haz:[…]} */
+  /** tiles with glowing baked art near the camera, refreshed a few times a second. spec: {face:{what hangs there:[r,col,dx,dy,alpha]}, haz:[…]} */
   const glowList = (id, spec) => {
     let list = [];
     let at = -1;
@@ -195,7 +194,6 @@
       if (th.id !== id || !f.seen) return list;
       const X0 = Math.floor(G.cam.x / 16) - 22;
       const Y0 = Math.floor(G.cam.y / 16) - 13;
-      const nf = G.sprites[th.tiles.wallFace].frames.length;
       for (let y = Y0; y < Y0 + 27; y++) {
         for (let x = X0; x < X0 + 45; x++) {
           const t = G.tile(x, y);
@@ -203,9 +201,7 @@
           const h = hsh(x, y);
           let g = null;
           if (t === T.WALL) {
-            if (!isW(G.tile(x, y + 1)) && spec.face) g = spec.face[h % 7 < 4 ? 0 : h % nf];
-          } else if (t === T.FLOOR) {
-            if (spec.decor && h % 100 < th.decorDensity) g = spec.decor[(h >>> 7) % th.decor.length];
+            if (spec.face) g = spec.face[G.ground.hung(x, y)];
           } else if (t === T.HAZ && (x + y) % 2 === 0) {
             g = spec.haz;
           } else if (t === T.SPEC) g = spec.spec;

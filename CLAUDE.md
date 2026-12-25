@@ -10,7 +10,8 @@ Pixel-art co-op roguelite. Plain JavaScript: classic scripts, no build step, eve
 |---|---|
 | a boss | `js/biomes/<biome>/boss-<name>.js`: helpers and art first, the boss definition with its phases and moves last |
 | an enemy or miniboss | `js/biomes/<biome>/enemies.js`, `miniboss.js` (floor 1 has both in `enemies.js`) |
-| a biome's tiles, props, scenery | `art.js`; which enemies, props and bosses it uses: `theme.js`; its special rule and usable objects: `rules.js` |
+| a biome's floor, walls, barriers, big floor pieces | the picture `js/art/ground_<biome>.png`; where each sits in it: `js/ground-art.js`; how they are laid: `js/ground.js` |
+| a biome's pits, hazards, props, scenery | `art.js`; which enemies, props and bosses it uses: `theme.js`; its special rule and usable objects: `rules.js` |
 | what the biomes of a floor share | `js/biomes/shared/floor1.js` … `floor4.js`, `floors5-6.js`; the rule engine: `shared/rules.js` |
 | how an enemy or boss looks | the picture `js/art/<biome>.png`; where each sits in it: `js/art.js` |
 | a hero (abilities, variants) | `js/heroes/<hero>.js`; shared: `toolkit.js`, `art.js`, `newcomers.js` |

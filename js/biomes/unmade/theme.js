@@ -4,37 +4,10 @@
   const T = G.T;
   const { sin, cos } = Math;
   const kit = G.kits.floor6;
-  const { paint, oval, deco4, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
+  const { paint, oval, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
   const shared = G.kits.unmade;
-  const { N, lip } = shared;
+  const { N } = shared;
 
-  const dec = deco4('unmade_dec', [
-    px => {
-      oval(px, 8, 8, 5, 5, N.i3);
-      px(6, 6, 1, 1, N.i3);
-      px(10, 6, 1, 1, N.i3);
-      px.line(6, 10, 10, 10, N.i3);
-    },
-    px => {
-      for (let i = 0; i < 4; i++) px(4 + i * 2, 7 + (i % 2) * 2, 3, 1, N.pk);
-      px(6, 11, 2, 1, '#c86a80');
-    },
-    px => {
-      px.line(3, 8, 12, 8, N.red);
-      px.line(9, 5, 12, 8, N.red);
-      px.line(9, 11, 12, 8, N.red);
-    },
-    px => {
-      px.ell(8, 8, 4, 3, '#2a2c4c');
-      px(12, 5, 1, 1, '#2a2c4c');
-      px(4, 12, 2, 1, '#2a2c4c');
-    },
-    px => {
-      px(4, 11, 8, 1, N.i3);
-      px.line(4, 11, 8, 4, N.i3);
-      px.line(8, 4, 12, 11, N.i3);
-    },
-  ]);
   const blankPg = wrapCanvas(256, (x, n) => {
     const R = G.rng('blank');
     const px = G.pen(x);
@@ -56,23 +29,10 @@
     subtitle: 'The world stops here.',
     floor: 6,
     void: '#232130',
-    edge: '#1c1a2a',
     dark: 0.16,
     darkCol: '#1a1626',
     sight: 150,
-    tiles: {
-      floor: 'unmade_floor',
-      wallTop: 'unmade_top',
-      wallFace: 'unmade_face',
-      pit: 'unmade_pit',
-      haz: 'unmade_haz',
-      spec: 'unmade_spec',
-      low: 'unmade_low',
-      crack: 'unmade_crack',
-      door: 'unmade_door',
-    },
-    decor: dec,
-    decorDensity: 9,
+    tiles: { pit: 'unmade_pit', haz: 'unmade_haz', spec: 'unmade_spec', crack: 'unmade_crack', door: 'unmade_door' },
     props: [
       { type: 'unmade_well', weight: 4 },
       { type: 'unmade_ball', weight: 5 },
@@ -91,7 +51,7 @@
     },
     drawUnder(c) {
       emblem(c, 'unmade_emblem', 0.8);
-      blitPit(c, [[blankPg, 0.8, 0, 0]], lip);
+      blitPit(c, [[blankPg, 0.8, 0, 0]]);
     },
     update(dt) {
       camStep(dt);

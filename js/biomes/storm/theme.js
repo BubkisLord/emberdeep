@@ -5,47 +5,10 @@
   const PI = Math.PI;
   const { sin, cos, floor } = Math;
   const kit = G.kits.floor5;
-  const { paint, oval, poly, deco4, area, drawTalk, camStep, ringLine, blitPit, emblem, wrapCanvas, ambient, hook } =
-    kit;
+  const { paint, oval, poly, area, drawTalk, camStep, ringLine, blitPit, emblem, wrapCanvas, ambient, hook } = kit;
   const shared = G.kits.storm;
-  const { N, lip, big, rodsOf, loomShade, loom, flash } = shared;
+  const { N, big, rodsOf, loomShade, loom, flash } = shared;
 
-  const dec = deco4('storm_dec', [
-    px => {
-      px.ell(8, 9, 6, 3, '#26324f');
-      px.ell(7, 8.6, 4, 2, '#3f5a8a');
-      px(6, 8, 2, 1, '#c8e4ff');
-    },
-    px => {
-      poly(
-        px.x,
-        [
-          [4, 12],
-          [10, 5],
-          [13, 7],
-          [8, 13],
-        ],
-        '#4a1a2a',
-      );
-      px.line(4, 12, 12, 5, '#c8b8a0');
-      px(3, 12, 2, 2, '#c8b8a0');
-      px.line(8, 7, 11, 10, '#8a2a3a');
-    },
-    px => {
-      for (let i = 0; i < 6; i++) px(3 + i * 2, 8 + (i % 2), 2, 1, N.cu);
-      px(3, 9, 1, 2, N.cl);
-    },
-    px => {
-      px(4, 8, 7, 3, '#1c1a2c');
-      px(5, 7, 5, 1, '#1c1a2c');
-      px(9, 5, 1, 2, '#3a3a4a');
-    },
-    px => {
-      px(5, 6, 1, 4, '#c8b04a');
-      px(6, 9, 2, 1, '#c8b04a');
-      px(8, 9, 1, 4, '#c8b04a');
-    },
-  ]);
   const murk = wrapCanvas(256, (x, n) => {
     const R = G.rng('murk');
     const px = G.pen(x);
@@ -67,23 +30,10 @@
     subtitle: 'The storm was buried alive.',
     floor: 5,
     void: '#0c0a16',
-    edge: '#b8643a',
     dark: 0.42,
     darkCol: '#07041a',
     sight: 122,
-    tiles: {
-      floor: 'storm_floor',
-      wallTop: 'storm_top',
-      wallFace: 'storm_face',
-      pit: 'storm_pit',
-      haz: 'storm_haz',
-      spec: 'storm_spec',
-      low: 'storm_low',
-      crack: 'storm_crack',
-      door: 'storm_door',
-    },
-    decor: dec,
-    decorDensity: 8,
+    tiles: { pit: 'storm_pit', haz: 'storm_haz', spec: 'storm_spec', crack: 'storm_crack', door: 'storm_door' },
     props: [
       { type: 'storm_jar', weight: 5 },
       { type: 'storm_crate', weight: 3 },
@@ -108,7 +58,7 @@
     },
     drawUnder(c) {
       emblem(c, 'storm_emblem', 0.7);
-      blitPit(c, [[murk, 0.7, 9, 2]], lip);
+      blitPit(c, [[murk, 0.7, 9, 2]]);
       const b = big();
       loomShade(c);
       if (b) {

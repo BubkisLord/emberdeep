@@ -1,10 +1,9 @@
 // Crimson Cathedral — tiles, props, bullets and scenery.
 'use strict';
 {
-  const T = G.T;
   const { sin } = Math;
   const kit = G.kits.floor4;
-  const { paint, TILE, hsh, isW, poly, kind, prop } = kit;
+  const { paint, TILE, poly, kind, prop } = kit;
   const shared = (G.kits.crimson = {});
 
   // ====================================================================== CRIMSON CATHEDRAL
@@ -109,153 +108,6 @@
     },
     { r: 4.6 },
   );
-  // ---------- tiles
-  paint(
-    'crimson_floor',
-    16,
-    16,
-    10,
-    (px, f) => {
-      px(0, 0, 16, 16, C.s2);
-      poly(
-        px.x,
-        [
-          [8, 0],
-          [16, 8],
-          [8, 16],
-          [0, 8],
-        ],
-        '#3a1624',
-      );
-      for (let i = 0; i < 8; i++) {
-        px(8 + i, i, 1, 1, '#4c2030');
-        px(7 - i, i, 1, 1, '#4c2030');
-        px(i, 8 + i, 1, 1, '#1a0d16');
-        px(15 - i, 8 + i, 1, 1, '#1a0d16');
-      }
-      if (f === 5) {
-        px(7, 7, 2, 2, C.g0);
-        px(7, 7, 1, 1, C.g1);
-      }
-      if (f === 6) {
-        px(5, 6, 1, 3, '#240e18');
-        px(6, 9, 3, 1, '#240e18');
-      }
-      if (f === 7) {
-        px(3, 2, 2, 1, '#38222f');
-        px(12, 13, 2, 1, '#38222f');
-      }
-      if (f === 8) {
-        px(6, 7, 4, 1, '#46202e');
-      }
-      if (f === 9) {
-        px(7, 5, 2, 6, '#481c2a');
-        px(5, 7, 6, 2, '#481c2a');
-      }
-    },
-    TILE,
-  );
-  paint(
-    'crimson_top',
-    16,
-    16,
-    6,
-    (px, f) => {
-      px(0, 0, 16, 16, '#140a12');
-      px(0, 7, 16, 1, '#1e1019');
-      px(f % 2 ? 4 : 11, 0, 1, 7, '#1e1019');
-      px(f % 2 ? 11 : 4, 8, 1, 8, '#1e1019');
-      if (f === 5) {
-        px(7, 3, 2, 2, C.g0);
-      }
-    },
-    TILE,
-  );
-  const win = (px, i) => {
-    px(2, 2, 12, 12, '#0c0610');
-    px.ell(8, 6, 6, 5, '#0c0610');
-    const P5 = [0, 1, 2, 3].map(k => (i + k) % 5);
-    px.ell(8, 6, 5, 4, GL[P5[0]]);
-    px(3, 6, 10, 7, GL[P5[1]]);
-    px(6, 3, 4, 10, GL[P5[2]]);
-    px(6, 7, 4, 3, GLh[P5[3]]);
-    px(4, 6, 1, 3, GLh[P5[1]]);
-    px(6, 4, 1, 2, GLh[P5[2]]);
-    px(5, 3, 1, 10, '#0c0610');
-    px(10, 3, 1, 10, '#0c0610');
-    px(3, 6, 10, 1, '#0c0610');
-    px(3, 10, 10, 1, '#0c0610');
-    px(2, 13, 12, 1, C.g1);
-  };
-  paint(
-    'crimson_face',
-    16,
-    16,
-    9,
-    (px, f) => {
-      px(0, 0, 16, 16, C.s3);
-      for (let j = 0; j < 4; j++) {
-        px(0, j * 4 + 3, 16, 1, C.s2);
-        px((j % 2) * 8 + 3, j * 4, 1, 3, C.s2);
-        px((j % 2) * 8 + 4, j * 4, 3, 1, C.s4);
-      }
-      px(0, 0, 16, 1, C.g1);
-      px(0, 1, 16, 1, C.g0);
-      px(0, 14, 16, 2, C.s1);
-      if (f >= 4 && f <= 6) win(px, f - 4);
-      if (f === 7) {
-        for (let i = 0; i < 5; i++) {
-          const h = [9, 11, 12, 11, 9][i];
-          px(1 + i * 3, 14 - h, 2, h, C.g1);
-          px(1 + i * 3, 14 - h, 1, h, C.g2);
-          px(1 + i * 3, 11, 2, 1, '#2a1408');
-        }
-        px(0, 13, 16, 2, C.g0);
-      }
-      if (f === 8) {
-        px(3, 0, 10, 13, C.r1);
-        px(3, 0, 3, 13, C.r2);
-        px(11, 0, 2, 13, C.r0);
-        px(7, 3, 2, 3, C.g3);
-        px(6, 5, 4, 4, C.g2);
-        px(7, 9, 2, 1, C.g2);
-        px(7, 6, 2, 2, C.r1);
-        px(3, 12, 2, 2, C.r2);
-        px(7, 12, 2, 2, C.r1);
-        px(11, 12, 2, 2, C.r0);
-      }
-      if (f === 1) {
-        px(5, 4, 6, 8, C.s1);
-        px.ell(8, 5, 3, 3, C.s1);
-        px(7, 8, 2, 4, C.w2);
-        px(7, 6, 2, 2, C.amb);
-        px(7, 5, 1, 1, '#fff');
-        px(5, 12, 6, 1, C.g1);
-      }
-    },
-    TILE,
-  );
-  paint(
-    'crimson_low',
-    16,
-    16,
-    2,
-    (px, f) => {
-      px(1, 6, 14, 9, '#3a1a12');
-      px(1, 3, 14, 6, f ? '#7a4224' : '#6a3820');
-      px(1, 3, 14, 1, '#b0703a');
-      px(2, 5, 12, 3, C.r1);
-      px(2, 5, 12, 1, C.r2);
-      px(2, 10, 3, 4, '#5a2e1a');
-      px(7, 10, 2, 4, '#5a2e1a');
-      px(11, 10, 3, 4, '#5a2e1a');
-      if (f) {
-        px(9, 3, 4, 3, '#e8dcb8');
-        px(9, 5, 4, 1, '#8a2030');
-      }
-    },
-    TILE,
-  );
   paint(
     'crimson_crack',
     16,
@@ -333,18 +185,6 @@
     },
     TILE,
   );
-  const cLip = G.canvas(16, 24);
-  {
-    const px = G.pen(cLip.getContext('2d'));
-    px(0, 0, 16, 5, '#341a28');
-    px(0, 0, 16, 1, C.g1);
-    px(0, 1, 16, 1, C.g0);
-    px(2, 2, 2, 3, '#1a0c14');
-    px(8, 2, 2, 3, '#1a0c14');
-    px(13, 2, 2, 3, '#1a0c14');
-    px(0, 5, 16, 2, 'rgba(8,2,6,.6)');
-    px(0, 8, 16, 16, C.g0);
-  }
   // light falling from the windows: built once per floor
   shared.panes = [];
   for (let i = 0; i < 3; i++) {
@@ -382,10 +222,9 @@
     if (f.theme.id !== 'crimson') return;
     for (let y = 1; y < f.h - 1; y++) {
       for (let x = 0; x < f.w; x++) {
-        if (f.tiles[y * f.w + x] !== T.WALL || isW(G.tile(x, y + 1))) continue;
-        const h = hsh(x, y);
-        const v = h % 7 < 4 ? 0 : h % 9;
-        if (v >= 4 && v <= 6) shared.panes.push([x * 16 + 8, y * 16 + 16, v - 4]);
+        const hung = G.ground.hung(x, y);
+        // 1 to 3 are the coloured windows
+        if (hung >= 1 && hung <= 3) shared.panes.push([x * 16 + 8, y * 16 + 16, hung - 1]);
       }
     }
   };
@@ -501,5 +340,5 @@
   prop('crimson_lectern', { sprite: 'crimson_lectern', hp: 2, cols: [C.w3, '#8a4e2a', C.r2], sfx: 'page' });
 
   // used by the other files of this group
-  Object.assign(shared, { C, GL, cLip });
+  Object.assign(shared, { C, GL });
 }

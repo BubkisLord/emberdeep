@@ -5,138 +5,19 @@
   const cos = Math.cos;
   const sin = Math.sin;
   const kit = G.kits.floor3;
-  const { rnd, pg, ball, art, tile, speck, bk, dot, held, breakable } = kit;
+  const { rnd, pg, ball, art, tile, bk, dot, held, breakable } = kit;
 
   // ############################################################ FROSTBOUND VAULT ############################################################
 
   const I = ['#1a1c52', '#2f3a86', '#4b62b4', '#7596d8', '#a9cbf0', '#e2f5ff']; // ice ramp (indigo → white)
   const N = ['#171338', '#262257', '#3a3a7c', '#5a63a8']; // indigo cloth/fur
   const SN = ['#7f9cd2', '#a9c6ea', '#d3e8f8', '#ffffff']; // snow
-  // ---------- tiles
-  tile('frost_floor', 7, (px, f, x) => {
-    const R = G.rng('ff' + f);
-    px(0, 0, 16, 16, '#5a72ac');
-    px(0, 0, 16, 1, '#7690c6');
-    px(0, 0, 1, 16, '#6c86be');
-    px(0, 15, 16, 1, '#435792');
-    px(15, 0, 1, 16, '#4a5f9b');
-    speck(px, R, 5, ['#637cb6', '#526aa3'], 2);
-    if (f === 1) {
-      px(0, 7, 16, 1, '#435792');
-      px(0, 8, 16, 1, '#6c86be');
-      px(7, 8, 1, 8, '#435792');
-    }
-    if (f === 2) {
-      px.line(3, 2, 7, 7, '#40548e');
-      px.line(7, 7, 6, 12, '#40548e');
-      px.line(7, 7, 12, 9, '#4a5f9b');
-      px(4, 2, 1, 1, '#8ba6d8');
-    }
-    if (f === 3) {
-      px.ell(10, 11, 5, 3, '#a9c6ea');
-      px.ell(9, 10, 4, 2, '#d3e8f8');
-    }
-    if (f === 4) {
-      px.ell(4, 4, 4, 3, '#a9c6ea');
-      px.ell(4, 3, 3, 2, '#e2f2fb');
-      px(12, 12, 2, 1, '#a9c6ea');
-    }
-    if (f === 5) {
-      px(3, 3, 10, 10, '#4d64a0');
-      px(4, 4, 8, 8, '#5f78b3');
-      for (const [a, b, w, h] of [
-        [7, 4, 2, 8],
-        [4, 7, 8, 2],
-      ])
-        px(a, b, w, h, '#93b2e4');
-      for (const [a, b] of [
-        [5, 5],
-        [10, 5],
-        [5, 10],
-        [10, 10],
-      ])
-        px(a, b, 1, 1, '#93b2e4');
-    }
-  });
-  tile('frost_top', 3, (px, f) => {
-    const R = G.rng('ft' + f);
-    px(0, 0, 16, 16, '#a4bfe4');
-    speck(px, R, 9, ['#b9d2ef', '#92aedb', '#c9def4'], 0);
-    if (f === 1) {
-      px.ell(8, 9, 6, 4, '#c3daf2');
-      px.ell(7, 8, 4, 2, '#dcecf9');
-    }
-    if (f === 2) px.line(3, 11, 12, 4, '#8ba7d6');
-  });
-  tile('frost_face', 4, (px, f) => {
-    px(0, 0, 16, 16, '#3a4690');
-    for (let j = 0; j < 3; j++) {
-      for (let i = -1; i < 2; i++) {
-        const X = i * 10 + (j % 2 ? 5 : 0);
-        const Y = 2 + j * 5;
-        px(X, Y, 9, 4, '#6d8fd2');
-        px(X, Y, 9, 1, '#a5c8f0');
-        px(X, Y + 3, 9, 1, '#5472b8');
-        px(X + 2, Y + 1, 2, 1, '#c8e4fa');
-      }
-    }
-    px(0, 0, 16, 3, '#e8f5ff');
-    px(0, 3, 16, 1, '#b9d6f2');
-    px(0, 14, 16, 2, '#262a66');
-    const L = [
-      [3, 5, 1, 6, 4, 3],
-      [6, 2, 4, 1, 3, 2],
-      [2, 4, 7, 3, 2, 5],
-      [1, 2, 1, 2, 1, 1],
-    ][f];
-    L.forEach((h, i) => {
-      const X = i * 3 - 1 + (f & 1);
-      px(X, 3, 2, h, '#d5edfc');
-      px(X, 3 + h, 1, 2, '#f4fcff');
-      px(X + 1, 3, 1, h, '#8fb8e6');
-    });
-    if (f === 3) {
-      px(5, 5, 6, 9, '#1c1d55');
-      px(6, 5, 4, 8, '#2a3a80');
-      px(6, 7, 3, 4, '#8fd8f0');
-      px(7, 7, 1, 2, '#e8ffff');
-      px(7, 11, 2, 2, '#b8406a');
-    } // something small, asleep in the ice
-  });
   tile('frost_pit', 2, (px, f) => {
     px(0, 0, 16, 16, '#0d0c2c');
     px(2 + f * 5, 9, 4, 1, '#191a4a');
     px(9 - f * 4, 13, 5, 1, '#151540');
     px(12, 4 + f, 1, 1, '#4b62b4');
   });
-  tile(
-    'frost_low',
-    2,
-    (px, f, x) => {
-      ball(x, 8, 10, 7.5, 5.5, SN);
-      pg(
-        x,
-        [
-          [3, 11],
-          [5, 2 + f],
-          [8, 11],
-        ],
-        I.slice(2),
-      );
-      pg(
-        x,
-        [
-          [7, 12],
-          [10, 0],
-          [13, 12],
-        ],
-        I.slice(2),
-      );
-      px(10, 2, 1, 6, '#fff');
-      px(1, 14, 14, 1, '#435792');
-    },
-    {},
-  );
   tile('frost_ice', 4, (px, f, x) => {
     px(0, 0, 16, 16, '#8fd0ee');
     const R = G.rng('fi' + f);
@@ -225,61 +106,6 @@
     px(0, 6, 16, 3, '#3a4690');
     px(6, 5, 4, 5, '#e2f5ff');
     px(7, 6, 2, 3, '#ff6aa8');
-  });
-  tile('frost_dec', 6, (px, f, x) => {
-    if (f === 0) {
-      px.ell(8, 9, 6, 3, '#a9c6ea');
-      px.ell(7, 8, 4, 2, '#eef8ff');
-    }
-    if (f === 1) {
-      pg(
-        x,
-        [
-          [5, 13],
-          [7, 5],
-          [9, 13],
-        ],
-        I.slice(2),
-      );
-      pg(
-        x,
-        [
-          [9, 13],
-          [11, 8],
-          [13, 13],
-        ],
-        I.slice(2),
-      );
-    }
-    if (f === 2) {
-      for (const [a, b] of [
-        [4, 11],
-        [7, 8],
-        [11, 7],
-        [13, 4],
-      ]) {
-        px(a, b, 2, 1, '#40548e');
-        px(a, b + 1, 1, 1, '#40548e');
-      }
-    } // tiny footprints
-    if (f === 3) {
-      px(4, 7, 7, 2, '#d8d0e8');
-      px(3, 6, 2, 1, '#d8d0e8');
-      px(3, 9, 2, 1, '#d8d0e8');
-      px(11, 5, 3, 4, '#d8d0e8');
-      px(12, 6, 1, 1, '#262257');
-    }
-    if (f === 4) {
-      px.line(8, 3, 8, 13, '#93b2e4');
-      px.line(3, 8, 13, 8, '#93b2e4');
-      px.line(5, 5, 11, 11, '#7e9ed6');
-      px.line(11, 5, 5, 11, '#7e9ed6');
-    }
-    if (f === 5) {
-      px(5, 10, 6, 3, '#c04a6a');
-      px(5, 10, 6, 1, '#f08aa0');
-      px(8, 9, 1, 1, '#fff');
-    } // lost mitten
   });
   // ---------- props
   art('frost_icicle', 11, 26, 1, (px, f, x) => {

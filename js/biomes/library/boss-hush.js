@@ -7,7 +7,7 @@
   const kit = G.kits.floor2;
   const {
     HALF,
-    hsh,
+
     ball,
     box,
     during,
@@ -359,13 +359,15 @@
       },
       { outline: false },
     );
-    const im = G.sprites.library_case.frames[0].getContext('2d');
-    for (let y = 0; y < 21; y++) {
-      for (let x = 0; x < 16; x++) {
-        const h = hsh(x + 3, y + 9);
-        im.drawImage(G.sprites.library_face.frames[h % 7 < 4 ? h % 3 : [1, 2, 4, 5, 7][h % 5]], x * 16, y * 16);
+    G.artReady.then(() => {
+      const pen = G.sprites.library_case.frames[0].getContext('2d');
+      const shelves = G.sprites.ground_library_face.frames;
+      for (let y = 0; y < 21; y++) {
+        // every row starts somewhere else, so the books do not stand in columns
+        const from = -((y * 48) % 240);
+        for (let x = from; x < 256; x += 240) pen.drawImage(shelves[y % 2], x, y * 16);
       }
-    }
+    });
   }
   ACT.doors = {
     init(a) {

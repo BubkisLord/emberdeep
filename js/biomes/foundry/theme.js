@@ -17,25 +17,17 @@
     subtitle: 'The machines never stopped.',
     floor: 2,
     void: '#0b0706',
-    edge: 'rgba(232,168,80,.4)',
-    pitEdge: '#070404',
     dark: 0.4,
     darkCol: '#0c0806',
     sight: 128,
     tiles: {
-      floor: 'foundry_floor',
-      wallTop: 'foundry_top',
-      wallFace: 'foundry_face',
       pit: 'foundry_pit',
       haz: 'foundry_vent',
       spec: 'foundry_belt',
-      low: 'foundry_low',
       crack: 'foundry_crack',
       door: 'foundry_door',
     },
     specDir: true,
-    decor: [],
-    decorDensity: 9,
     props: [
       { type: 'foundry_crate', weight: 4 },
       { type: 'foundry_boiler', weight: 2 },
@@ -139,11 +131,4 @@
     },
     lights: () => glows().filter(g => g.r > 1),
   };
-  // decor frames must be separate sprites (render picks by array index)
-  G.themes.foundry.decor = [0, 1, 2, 3, 4, 5].map(i => {
-    const n = 'foundry_decor' + i;
-    const s = G.sprites.foundry_decor;
-    G.sprites[n] = { ...s, name: n, frames: [s.frames[i]], white: [null] };
-    return n;
-  });
 }

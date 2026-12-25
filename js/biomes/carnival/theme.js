@@ -5,38 +5,10 @@
   const PI = Math.PI;
   const { sin, cos, floor } = Math;
   const kit = G.kits.floor6;
-  const { paint, oval, poly, deco4, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
+  const { paint, oval, poly, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
   const shared = G.kits.carnival;
-  const { N, CONF, lip } = shared;
+  const { N, CONF } = shared;
 
-  const dec = deco4('carnival_dec', [
-    px => {
-      for (let i = 0; i < 9; i++) px(((i * 5) % 14) + 1, ((i * 7) % 13) + 2, (i % 2) + 1, 1, CONF[i % 5]);
-    },
-    px => {
-      px(4, 8, 7, 4, '#ffecc8');
-      px(4, 8, 7, 1, '#d8303a');
-      px(6, 5, 1, 3, '#fff');
-      px(9, 6, 1, 2, '#fff');
-      px(5, 6, 2, 1, '#e8b83a');
-    },
-    px => {
-      px(5, 7, 6, 4, '#ff8ab0');
-      px(5, 7, 1, 4, '#c84a7a');
-      px(7, 8, 3, 1, '#fff');
-      px(7, 10, 2, 1, '#fff');
-    },
-    px => {
-      px.ell(8, 9, 6, 3, '#a8784e');
-      px(5, 8, 2, 1, '#d8a870');
-      px(9, 10, 3, 1, '#7a5236');
-    },
-    px => {
-      px.line(3, 12, 11, 5, '#fff');
-      px(11, 4, 3, 2, '#8ae05a');
-      px(10, 3, 2, 2, '#8ae05a');
-    },
-  ]);
   const night = wrapCanvas(256, (x, n) => {
     const R = G.rng('midway');
     const px = G.pen(x);
@@ -66,23 +38,16 @@
     subtitle: 'No one leaves.',
     floor: 6,
     void: '#120818',
-    edge: '#c8963e',
     dark: 0.4,
     darkCol: '#0a0314',
     sight: 122,
     tiles: {
-      floor: 'carnival_floor',
-      wallTop: 'carnival_top',
-      wallFace: 'carnival_face',
       pit: 'carnival_pit',
       haz: 'carnival_haz',
       spec: 'carnival_spec',
-      low: 'carnival_low',
       crack: 'carnival_crack',
       door: 'carnival_door',
     },
-    decor: dec,
-    decorDensity: 8,
     props: [
       { type: 'carnival_lamp', weight: 5 },
       { type: 'carnival_cart', weight: 2 },
@@ -124,7 +89,7 @@
     },
     drawUnder(c) {
       emblem(c, 'carnival_emblem', 0.8);
-      blitPit(c, [[night, 0.6, 2, 0]], lip);
+      blitPit(c, [[night, 0.6, 2, 0]]);
     },
     update(dt) {
       camStep(dt);

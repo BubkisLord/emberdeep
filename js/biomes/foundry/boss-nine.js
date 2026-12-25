@@ -1088,7 +1088,7 @@
     },
   };
 
-  const glows = glowList('foundry', { face: { 3: [34, '#ff9a3a', 0, 4, 0.4] }, haz: [1, 'steam'] });
+  const glows = glowList('foundry', { face: { 0: [34, '#ff9a3a', 0, 4, 0.4] }, haz: [1, 'steam'] });
 
   // used by the other files of this group
   Object.assign(shared, { drawRails, glows });

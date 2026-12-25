@@ -2,7 +2,6 @@
 'use strict';
 {
   const T = G.T;
-  const PI = Math.PI;
   const INV = 16;
   const HID = 32;
   const { sin, cos, abs, floor, round, min, hypot } = Math;
@@ -13,7 +12,7 @@
     oval,
     ball,
     poly,
-    deco4,
+
     find,
     drawTalk,
     camStep,
@@ -26,60 +25,8 @@
     hook,
   } = kit;
   const shared = G.kits.void;
-  const { N, vLip, findWells, planet } = shared;
+  const { N, findWells, planet } = shared;
 
-  // decor
-  const vDecor = deco4('void_dec', [
-    px => {
-      oval(px, 8, 8, 6, 6, N.B0);
-      oval(px, 8, 8, 3, 3, N.B1);
-      px(8, 1, 1, 3, N.B2);
-      px(8, 13, 1, 2, N.B0);
-      px(1, 8, 2, 1, N.B0);
-      px(13, 8, 2, 1, N.B0);
-      px(8, 8, 1, 1, N.B3);
-    },
-    px => {
-      poly(
-        px.x,
-        [
-          [3, 4],
-          [12, 3],
-          [13, 11],
-          [4, 12],
-        ],
-        '#cbbd94',
-      );
-      px(5, 6, 1, 1, '#4a4a90');
-      px(8, 5, 1, 1, '#4a4a90');
-      px(10, 8, 1, 1, '#a04040');
-      px.line(5, 6, 8, 5, '#8a80a0');
-      px.line(8, 5, 10, 8, '#8a80a0');
-      px(4, 12, 9, 1, '#14173a');
-    },
-    px => {
-      px(4, 8, 1, 1, '#9ab8ff');
-      px(9, 4, 1, 1, '#fff');
-      px(9, 3, 1, 3, '#5a78c8');
-      px(8, 4, 3, 1, '#5a78c8');
-      px(9, 4, 1, 1, '#fff');
-      px(12, 11, 1, 1, '#9ab8ff');
-    },
-    px => {
-      px(3, 9, 6, 4, '#14173a');
-      px(3, 8, 6, 4, '#7a3a5a');
-      px(4, 8, 5, 1, '#a85a7a');
-      px(3, 11, 6, 1, '#e8dcb8');
-      px(8, 5, 5, 4, '#14173a');
-      px(8, 4, 5, 4, '#3a6a8a');
-      px(8, 7, 5, 1, '#e8dcb8');
-    },
-    px => {
-      oval(px, 8, 14, 9, 9, N.B0, 0, 1, PI, TAU);
-      oval(px, 8, 14, 6, 6, '#38407c', 0, 1, PI, TAU);
-      px(13, 7, 2, 2, N.B1);
-    },
-  ]);
   // ---------- parallax sky seen through pits
   const sky = wrapCanvas(256, (x, n) => {
     const R = G.rng('voidsky');
@@ -144,23 +91,10 @@
     subtitle: 'There is nothing under the floor.',
     floor: 4,
     void: '#05040f',
-    edge: '#7a5a2c',
     dark: 0.44,
     darkCol: '#05031c',
     sight: 118,
-    tiles: {
-      floor: 'void_floor',
-      wallTop: 'void_top',
-      wallFace: 'void_face',
-      pit: 'void_pit',
-      haz: 'void_haz',
-      spec: 'void_spec',
-      low: 'void_low',
-      crack: 'void_crack',
-      door: 'void_door',
-    },
-    decor: vDecor,
-    decorDensity: 9,
+    tiles: { pit: 'void_pit', haz: 'void_haz', spec: 'void_spec', crack: 'void_crack', door: 'void_door' },
     props: [
       { type: 'void_scope', weight: 3 },
       { type: 'void_globe', weight: 3 },
@@ -195,14 +129,10 @@
     },
     drawUnder(c) {
       emblem(c, 'void_emblem', 0.8);
-      blitPit(
-        c,
-        [
-          [sky, 0.75, 1.5, 0],
-          [stars, 0.5, 3, 1],
-        ],
-        vLip,
-      );
+      blitPit(c, [
+        [sky, 0.75, 1.5, 0],
+        [stars, 0.5, 3, 1],
+      ]);
       if (!shared.wellOf) findWells();
       for (const w of shared.wells) {
         if (abs(w.x - G.cam.x) < 300 && abs(w.y - G.cam.y) < 200) {

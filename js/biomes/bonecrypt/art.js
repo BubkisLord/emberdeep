@@ -1,27 +1,26 @@
 // Bonecrypt — tiles, props, bullets and scenery.
 'use strict';
 {
-  const { sin, abs, min, floor } = Math;
+  const { sin, abs, min } = Math;
   const SKULL = '.BBBBBb.\nBBBBBBbs\nBkkBkkbs\nBkkBkkbs\n.BBkBbs.\n.bsbsbs.';
   const SPK = 2.8;
   const kit = G.kits.floor1;
   const {
     ball,
     tile,
-    vary,
+
     speck,
     hsh,
     enemyBullet,
     crackArt,
-    decor,
-    cover,
+
     breakable,
     fixture,
     inView,
     spotInView,
     snares,
     seenT,
-    drawCover,
+
     stillWall,
     M,
     carryActs,
@@ -45,128 +44,10 @@
     g: '#ffd070',
   };
 
-  // ============================================================ BONECRYPT tiles
-  tile('bonecrypt_floor', 7, (px, f, R) => {
-    const slab = (x, y, w, h, c = '#4a4156') => {
-      px(x, y, w, h, c);
-      px(x, y, w, 1, '#5b5068');
-      px(x, y, 1, h, '#544a61');
-      px(x, y + h - 1, w, 1, '#352d42');
-      px(x + w - 1, y, 1, h, '#3a3247');
-    };
-    px(0, 0, 16, 16, '#352d42');
-    if (f === 1 || f === 5) {
-      slab(0, 0, 16, 8, '#4c4358');
-      slab(0, 8, 8, 8, '#463d52');
-      slab(8, 8, 8, 8);
-    } else if (f === 2) {
-      slab(0, 0, 8, 16, '#473e53');
-      slab(8, 0, 8, 16);
-    } else {
-      slab(0, 0, 16, 16);
-    }
-    speck(px, R, 7, ['#564c63', '#40384c', '#6a5c66']);
-    if (f === 3) {
-      px.line(3, 2, 7, 7, '#2c2538');
-      px.line(7, 7, 6, 12, '#2c2538');
-      px.line(7, 7, 12, 9, '#2c2538');
-      px(8, 7, 2, 1, '#6a5d74');
-    }
-    if (f === 4) {
-      px(4, 9, 6, 1, '#a89680');
-      px(3, 8, 1, 3, '#b8a68e');
-      px(10, 8, 1, 3, '#b8a68e');
-    }
-    if (f === 6) {
-      px.ell(8, 8, 5, 5, '#3a3148');
-      px.ell(8, 8, 4, 4, '#51475f');
-      px(5, 5, 6, 5, '#7a6c74');
-      px(6, 7, 1, 2, '#2c2538');
-      px(9, 7, 1, 2, '#2c2538');
-      px(6, 10, 4, 1, '#695c66');
-    }
-  });
-  vary('bonecrypt_floor', [0, 1, 0, 2, 5, 3, 0, 1, 2, 4, 5, 0, 2, 1, 6, 5, 3]);
-  tile('bonecrypt_top', 4, (px, f, R) => {
-    px(0, 0, 16, 16, '#16101f');
-    for (let j = 0; j < 4; j++) {
-      px(0, j * 4, 16, 1, '#1e1729');
-      px((j % 2) * 8 + 3, j * 4, 1, 4, '#1e1729');
-    }
-    if (f) {
-      px(R.i(2, 10), R.i(2, 12), 3, 1, '#2b2138');
-      px(R.i(2, 12), R.i(2, 12), 2, 1, '#3a2d48');
-    }
-  });
-  tile('bonecrypt_face', 6, (px, f, R) => {
-    px(0, 0, 16, 16, '#241a30');
-    const mini = (x, y) => {
-      px(x, y, 5, 4, '#bfae90');
-      px(x, y, 4, 1, '#e2d5b4');
-      px(x + 4, y + 1, 1, 3, '#86735f');
-      px(x + 1, y + 2, 1, 2, '#1c1226');
-      px(x + 3, y + 2, 1, 2, '#1c1226');
-      px(x + 1, y + 4, 3, 1, '#94806e');
-    };
-    const ends = y => {
-      for (let i = 0; i < 4; i++) {
-        px(i * 4, y, 3, 3, '#a3917a');
-        px(i * 4, y, 2, 1, '#cfbf9f');
-        px(i * 4 + 1, y + 1, 1, 1, '#4a3a48');
-      }
-    };
-    if (f === 2) {
-      px(3, 1, 10, 13, '#0f0a18');
-      px(4, 0, 8, 1, '#0f0a18');
-      px(2, 2, 1, 12, '#6a5a66');
-      px(13, 2, 1, 12, '#4a3e50');
-      mini(5, 8);
-      px(4, 13, 8, 1, '#6a5a66');
-    } else if (f === 4) {
-      px(1, 2, 14, 11, '#5f5264');
-      px(1, 2, 14, 1, '#7d6d7c');
-      px(1, 12, 14, 1, '#3c3246');
-      for (let j = 4; j < 11; j += 2) px(3, j, R.i(5, 10), 1, '#3c3246');
-    } else {
-      mini(0, 1);
-      mini(5, 1);
-      mini(11, 1);
-      ends(8);
-      if (f % 2) {
-        px(5, 1, 5, 5, '#1c1226');
-        mini(6, 2);
-      }
-    }
-    px(0, 0, 16, 1, '#7a6a72');
-    px(0, 6, 16, 1, '#6a5a66');
-    px(0, 7, 16, 1, '#3c3046');
-    if (f !== 2 && f !== 4) {
-      px(0, 11, 16, 1, '#1a1224');
-      px(0, 12, 16, 2, '#5a4c5c');
-      px(0, 12, 16, 1, '#766672');
-    }
-    px(0, 14, 16, 2, '#2c2238');
-  });
   tile('bonecrypt_pit', 3, (px, f, R) => {
     px(0, 0, 16, 16, '#08050e');
     speck(px, R, 4, ['#1c1030', '#281546']);
     px(R.i(0, 9), R.i(8, 14), 6, 1, '#1a0f2c');
-  });
-  tile('bonecrypt_low', 2, (px, f) => {
-    px(1, 3, 14, 12, '#1c1428');
-    px(2, 2, 12, 9, f ? '#75667a' : '#6e6074');
-    px(2, 2, 12, 1, '#9a8a94');
-    px(2, 2, 1, 9, '#887886');
-    px(2, 11, 12, 4, '#443a50');
-    px(2, 11, 12, 1, '#2c2438');
-    if (f) {
-      px(6, 4, 4, 5, '#c0ae90');
-      px(6, 5, 1, 2, '#2a1a36');
-      px(9, 5, 1, 2, '#2a1a36');
-    } else {
-      px(7, 4, 2, 6, '#4e4358');
-      px(5, 5, 6, 1, '#4e4358');
-    }
   });
   tile('bonecrypt_crack', 1, crackArt('#0c0714', '#b3a0a0'));
   tile('bonecrypt_door', 1, px => {
@@ -236,51 +117,6 @@
     },
     { oy: 9 },
   );
-  const bonecryptDecor = decor('bonecrypt', [
-    px => {
-      px(4, 10, 7, 2, '#c3b190');
-      px(3, 9, 2, 1, '#e8dcbc');
-      px(3, 12, 2, 1, '#e8dcbc');
-      px(10, 9, 2, 1, '#c3b190');
-      px(10, 12, 2, 1, '#94806e');
-      px(4, 12, 7, 1, '#2e2538');
-    },
-    px => {
-      stamp(px, 4, 6, BONE, '.bbbbb.\nbBBBBbs\nbkkbkks\nbkkbkks\n.bsbss.');
-      px(4, 11, 8, 1, '#2e2538');
-    },
-    px => {
-      px(6, 8, 3, 5, '#d8c8a4');
-      px(6, 8, 1, 5, '#f4ead0');
-      px(5, 13, 6, 1, '#8c7a68');
-      px(9, 10, 2, 3, '#b8a684');
-      px(7, 7, 1, 1, '#2a1a36');
-    },
-    px => {
-      px.line(2, 3, 13, 12, '#5f5470');
-      px.line(3, 3, 5, 10, '#5f5470');
-      px.line(3, 3, 11, 4, '#5f5470');
-      px.line(4, 7, 8, 7, '#5f5470');
-      px.line(7, 4, 10, 9, '#5f5470');
-    },
-    px => {
-      px(3, 11, 2, 1, '#a89680');
-      px(7, 9, 3, 1, '#a89680');
-      px(11, 12, 2, 1, '#c3b190');
-      px(6, 13, 1, 1, '#c3b190');
-    },
-    px => {
-      for (const [x, y] of [
-        [4, 9],
-        [8, 6],
-        [10, 11],
-      ]) {
-        px(x, y, 1, 4, '#4c6448');
-        px(x - 1, y, 3, 2, '#9a62c8');
-        px(x, y - 1, 1, 1, '#cfa2f0');
-      }
-    },
-  ]);
   G.paint(
     'bonecrypt_candle',
     13,
@@ -302,7 +138,6 @@
     },
     { oy: 13, fps: 7 },
   );
-  cover('bonecrypt_cover', ['#463a4c', '#53455a', null], ['#7c6c74', '#a8978a', '#655664']);
 
   // ============================================================ bullets
   enemyBullet(
@@ -458,32 +293,12 @@
   breakable('bonecrypt_urn', 'bonecrypt_urn', ['#a886a4', '#75587e', '#4a3658']);
   fixture('bonecrypt_brazier', 'bonecrypt_brazier', 72, 6, 9);
   fixture('bonecrypt_tomb', 'bonecrypt_tomb', 0, 7);
-  const FIXN = (x, y) => {
-    const v = (a, b) => (hsh(a * 3 + 11, b * 5 + 7) % 1000) / 1000;
-    const s = 4.2;
-    const X = floor(x / s);
-    const Y = floor(y / s);
-    const u = x / s - X;
-    const w = y / s - Y;
-    return G.lerp(G.lerp(v(X, Y), v(X + 1, Y), u), G.lerp(v(X, Y + 1), v(X + 1, Y + 1), u), w);
-  };
   G.on('floor', f => {
     kit.FIX = [];
     kit.LIT = [];
     kit.drips = [];
-    kit.covDirty = true;
-    kit.flatKey = '';
     snares.clear();
     if (f.theme.floor !== 1 || !f.theme.f1) return;
-    kit.COV = new Uint8Array(f.w * f.h);
-    for (let y = 0; y < f.h; y++) {
-      for (let x = 0; x < f.w; x++) {
-        if (f.tiles[y * f.w + x] === T.FLOOR) {
-          const n = FIXN(x, y) - f.theme.coverMin;
-          if (n > 0) kit.COV[y * f.w + x] = 1 + min(2, floor(n * 14)) * 2 + (hsh(x, y) & 1);
-        }
-      }
-    }
     const every = f.theme.fixEvery;
     for (let y = 1; y < f.h - 1; y++) {
       for (let x = 1; x < f.w - 1; x++) {
@@ -581,7 +396,6 @@
       }
     },
     drawUnder(c) {
-      drawCover(c, 'bonecrypt_cover');
       for (const q of kit.FIX) {
         if (stillWall(q) && inView(q.x * 16, q.y * 16)) {
           const cx = q.x * 16 + 8 + (q.g || 0) * 3;
@@ -594,5 +408,5 @@
   carryActs('bonecrypt');
 
   // used by the other files of this group
-  Object.assign(kit, { bonecryptDecor });
+  Object.assign(kit, {});
 }

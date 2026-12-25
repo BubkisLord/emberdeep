@@ -82,120 +82,6 @@
     px(5, 3, 1, 2, C[0]);
   });
   const BALLS = ['carnival_ball0', 'carnival_ball1', 'carnival_ball2'];
-  // ---------- tiles: a sawdust-and-boards midway
-  const boards = (px, o = 0) => {
-    for (let i = 0; i < 4; i++) {
-      px(0, i * 4, 16, 4, (i + o) % 2 ? '#6e4236' : '#7a4a3a');
-      px(0, i * 4, 16, 1, '#8e5a44');
-      px(0, i * 4 + 3, 16, 1, '#4e2c2c');
-    }
-    px(4 + o * 5, 0, 1, 4, '#4e2c2c');
-    px(11 - o * 4, 8, 1, 4, '#4e2c2c');
-  };
-  paint(
-    'carnival_floor',
-    16,
-    16,
-    10,
-    (px, f) => {
-      boards(px, f % 3);
-      if (f === 1) {
-        px(4, 6, 1, 1, '#ff4a5a');
-        px(10, 11, 1, 1, N.go);
-        px(12, 3, 1, 1, '#4ac8ff');
-      }
-      if (f === 3) {
-        px.ell(8, 9, 5, 3, '#a8784e');
-        px.ell(7, 8, 3, 1.6, '#c0925e');
-      }
-      if (f === 5) {
-        px(2, 2, 1, 1, '#ffd0a0');
-        px(13, 14, 1, 1, '#ffd0a0');
-      }
-      if (f === 7) {
-        px(6, 5, 5, 3, '#ff8ab0');
-        px(6, 5, 1, 3, '#c84a7a');
-        px(8, 6, 2, 1, '#fff');
-      }
-      if (f === 8) {
-        px(3, 12, 2, 1, '#8ae05a');
-        px(9, 3, 1, 2, '#ff8ad0');
-      }
-    },
-    TILE,
-  );
-  paint(
-    'carnival_top',
-    16,
-    16,
-    6,
-    (px, f) => {
-      px(0, 0, 16, 16, N.k);
-      for (let i = 0; i < 16; i += 8) px(i, 0, 4, 16, '#24122e');
-      if (f === 2) px(6, 7, 2, 2, '#5a3a1a');
-      if (f === 4) {
-        px(9, 9, 2, 2, N.go);
-        px(9, 9, 1, 1, '#fff');
-      }
-    },
-    TILE,
-  );
-  paint(
-    'carnival_face',
-    16,
-    16,
-    8,
-    (px, f) => {
-      for (let i = 0; i < 4; i++) {
-        px(i * 4, 0, 4, 16, i % 2 ? N.cr : N.rd);
-        px(i * 4 + 3, 0, 1, 16, i % 2 ? '#d8b890' : '#8a1a2a');
-      }
-      px(0, 0, 16, 2, N.go);
-      px(0, 2, 16, 1, '#8a4a1a');
-      for (let i = 0; i < 4; i++) {
-        px(i * 4, 3, 4, 2, i % 2 ? N.rd : N.cr);
-        px(i * 4 + 1, 5, 2, 1, i % 2 ? N.rd : N.cr);
-      }
-      px(0, 13, 16, 3, '#4e2c2c');
-      px(0, 13, 16, 1, N.wl);
-      if (f === 2 || f === 5) {
-        px(3, 6, 10, 6, '#2a1020');
-        px(4, 7, 8, 4, '#ffe0a0');
-        px(6, 8, 1, 2, '#a02a3a');
-        px(9, 8, 1, 2, '#a02a3a');
-        px(7, 10, 2, 1, '#a02a3a');
-      }
-      if (f === 4) {
-        px(7, 6, 2, 3, '#fff0b0');
-        px(6, 7, 4, 1, '#ffc83a');
-      }
-    },
-    TILE,
-  );
-  paint(
-    'carnival_low',
-    16,
-    16,
-    2,
-    (px, f) => {
-      boards(px);
-      if (f) {
-        px(1, 5, 14, 10, N.k);
-        px(1, 4, 14, 9, '#a02a3a');
-        px(1, 4, 14, 2, N.go);
-        px(1, 11, 14, 2, N.go);
-        for (let i = 0; i < 3; i++) px(3 + i * 4, 7, 2, 3, N.cr);
-      } else {
-        px(2, 3, 12, 12, N.k);
-        px.ell(8, 12, 6, 3, '#a87a3a');
-        px(2, 6, 12, 6, '#c8963e');
-        px.ell(8, 6, 6, 3, '#e8c06a');
-        px.ell(8, 6, 3, 1.4, '#a87a3a');
-        px(2, 9, 12, 1, '#7a4a2a');
-      }
-    },
-    TILE,
-  );
   paint(
     'carnival_crack',
     16,
@@ -284,15 +170,6 @@
     TILE,
   );
   paint('carnival_pit', 16, 16, 1, px => px(0, 0, 16, 16, '#0c0616'), TILE);
-  const lip = G.canvas(16, 24);
-  {
-    const px = G.pen(lip.getContext('2d'));
-    px(0, 0, 16, 5, '#4e2c2c');
-    px(0, 0, 16, 1, N.go);
-    for (let i = 0; i < 16; i += 4) px(i, 1, 2, 2, N.rd);
-    px(0, 5, 16, 2, 'rgba(6,2,12,.6)');
-    px(0, 8, 16, 16, '#4e2c2c');
-  }
   // ---------- props
   paint(
     'carnival_lamp',
@@ -378,5 +255,5 @@
   prop('carnival_prize', { sprite: 'carnival_prize', hp: 1, cols: ['#c89060', '#ff9ad0', '#fff'], chance: 0.5 });
 
   // used by the other files of this group
-  Object.assign(shared, { N, CONF, BALLS, lip });
+  Object.assign(shared, { N, CONF, BALLS });
 }

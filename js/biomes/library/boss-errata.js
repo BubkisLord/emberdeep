@@ -924,7 +924,7 @@
     shared.hushMax = t || 1;
     shared.hushId = id;
   };
-  const glows = glowList('library', { face: { 3: [44, '#ffb02a', 0, 3, 0.42] }, haz: [34, '#ff9a2a', 0, 0, 0.3] });
+  const glows = glowList('library', { face: { 0: [44, '#ffb02a', 0, 3, 0.42] }, haz: [34, '#ff9a2a', 0, 0, 0.3] });
   // four standing candles at the carpet corners light the boss room (scenery only)
   const posts = () => {
     const r = G.floor.rooms.find(q => q.type === 'boss');

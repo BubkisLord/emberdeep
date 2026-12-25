@@ -2,24 +2,20 @@
 'use strict';
 {
   const kit = G.kits.floor1;
-  const { bonecryptDecor, fixLights, M, tiles } = kit;
+  const { fixLights, M, tiles } = kit;
 
   G.themes.bonecrypt = {
     id: 'bonecrypt',
-    coverMin: 0.6,
     name: 'Bonecrypt',
     subtitle: 'The dead do not lie still here.',
     floor: 1,
     f1: true,
     fixEvery: 6,
     void: '#0a0710',
-    edge: 'rgba(190,150,210,.2)',
     dark: 0.48,
     darkCol: '#0a0418',
     sight: 104,
     tiles: tiles('bonecrypt', 'bonecrypt_spikes', 'bonecrypt_grave'),
-    decor: bonecryptDecor,
-    decorDensity: 11,
     props: [
       { type: 'bonecrypt_urn', weight: 5 },
       { type: 'bonecrypt_brazier', weight: 2 },

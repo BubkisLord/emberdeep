@@ -62,141 +62,6 @@
     },
     { r: 3.8, fps: 10 },
   );
-  // ---------- tiles
-  const slate = (px, a) => {
-    px(0, 0, 16, 16, a);
-    px(0, 0, 16, 1, N.c);
-    px(0, 0, 1, 16, N.c);
-    px(0, 15, 16, 1, N.a);
-    px(15, 0, 1, 16, N.a);
-  };
-  paint(
-    'storm_floor',
-    16,
-    16,
-    10,
-    (px, f) => {
-      slate(px, f % 2 ? '#2e2a45' : N.b);
-      if (f === 1) {
-        px(3, 5, 8, 1, N.a);
-        px(5, 10, 7, 1, N.c);
-      }
-      if (f === 2) {
-        px(0, 7, 16, 1, N.a);
-        px(0, 8, 16, 1, N.c);
-      }
-      if (f === 3) {
-        px(2, 2, 12, 12, '#1c1a2c');
-        for (let i = 0; i < 4; i++) {
-          px(3, 3 + i * 3, 10, 1, N.cu);
-          px(3, 4 + i * 3, 10, 1, '#5a3024');
-        }
-      }
-      if (f === 4) {
-        px.ell(8, 9, 5, 3, '#2a3a5a');
-        px.ell(8, 8.6, 4, 2, '#3a5480');
-        px(6, 8, 2, 1, '#9ac0f0');
-      }
-      if (f === 5) {
-        px.line(4, 2, 7, 7, N.a);
-        px.line(7, 7, 6, 13, N.a);
-        px.line(7, 7, 12, 9, N.a);
-      }
-      if (f === 6) {
-        px(0, 0, 3, 3, N.cu);
-        px(13, 13, 3, 3, N.cu);
-        px(1, 1, 1, 1, N.cl);
-        px(14, 14, 1, 1, N.cl);
-      }
-      if (f === 8) {
-        px(4, 11, 2, 1, N.d);
-        px(11, 4, 2, 1, N.d);
-      }
-    },
-    TILE,
-  );
-  paint(
-    'storm_top',
-    16,
-    16,
-    6,
-    (px, f) => {
-      px(0, 0, 16, 16, N.k);
-      if (f % 2) {
-        px.ell(8, 9, 5, 2.4, '#1c182c');
-        px.ell(6, 7, 3, 2, '#1c182c');
-      }
-      if (f === 4) {
-        px(7, 4, 1, 4, N.yl);
-        px(6, 7, 2, 1, N.yl);
-        px(6, 8, 1, 3, N.yl);
-      }
-    },
-    TILE,
-  );
-  paint(
-    'storm_face',
-    16,
-    16,
-    8,
-    (px, f) => {
-      px(0, 0, 16, 16, '#3a3456');
-      px(0, 0, 16, 2, N.d);
-      px(0, 0, 16, 1, N.e);
-      px(0, 2, 16, 1, N.k);
-      for (const [y, o] of [
-        [3, 0],
-        [7, 5],
-        [11, 2],
-      ]) {
-        px(0, y + 3, 16, 1, N.a);
-        px((o + 3) % 16, y, 1, 3, N.a);
-        px((o + 11) % 16, y, 1, 3, N.a);
-      }
-      px(0, 14, 16, 2, N.a);
-      if (f === 1 || f === 6) {
-        px(7, 2, 3, 13, '#6a3420');
-        px(7, 2, 2, 13, N.cu);
-        px(7, 2, 1, 13, N.cl);
-        px(6, 6, 5, 2, N.cu);
-      }
-      if (f === 3) {
-        px(4, 4, 8, 7, '#14121f');
-        px(5, 5, 6, 5, '#26304a');
-        px(8, 4, 1, 7, N.cu);
-        px(6, 6, 1, 3, N.bl);
-      }
-      if (f === 5) {
-        px(3, 9, 4, 4, N.cv);
-        px(4, 11, 7, 3, '#3a7a6a');
-      }
-    },
-    TILE,
-  );
-  paint(
-    'storm_low',
-    16,
-    16,
-    2,
-    (px, f) => {
-      px(0, 0, 16, 16, N.b);
-      if (f) {
-        px(2, 5, 12, 10, N.k);
-        px(3, 3, 10, 10, '#6a3420');
-        px(3, 3, 4, 10, N.cu);
-        px(4, 3, 1, 10, N.cl);
-        px(3, 5, 10, 1, '#3a1a14');
-        px(3, 10, 10, 1, '#3a1a14');
-      } else {
-        px(1, 5, 14, 10, N.k);
-        px(1, 3, 14, 9, N.c);
-        px(1, 3, 14, 1, N.e);
-        px(8, 3, 1, 9, N.a);
-        px(1, 7, 14, 1, N.a);
-      }
-    },
-    TILE,
-  );
   paint(
     'storm_crack',
     16,
@@ -278,16 +143,6 @@
     TILE,
   );
   paint('storm_pit', 16, 16, 1, px => px(0, 0, 16, 16, '#0a0818'), TILE);
-  const lip = G.canvas(16, 24);
-  {
-    const px = G.pen(lip.getContext('2d'));
-    px(0, 0, 16, 5, N.a);
-    px(0, 0, 16, 1, N.cl);
-    px(0, 1, 16, 1, '#6a3420');
-    px(6, 2, 1, 3, N.k);
-    px(0, 5, 16, 2, 'rgba(4,2,14,.6)');
-    px(0, 8, 16, 16, '#6a3420');
-  }
   // ---------- props
   paint(
     'storm_jar',
@@ -352,5 +207,5 @@
   prop('storm_vase', { sprite: 'storm_vase', hp: 1, cols: [N.cv, '#a8e8d0'], sfx: 'shatter' });
 
   // used by the other files of this group
-  Object.assign(shared, { N, lip });
+  Object.assign(shared, { N });
 }

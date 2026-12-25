@@ -600,6 +600,8 @@ try {
   );
   ok(o2.every(Boolean), 'guest walks in through the shut door: ' + o2);
   // sent home mid-run
+  // on a busy machine somebody can be on their way back in at this moment
+  await until(H, () => G.net.lobby.players.some(p => p.name === 'Anna'), 10000);
   const who = await H.evaluate(() => G.net.lobby.players.find(p => p.name === 'Anna').peer);
   ok(!(await A.evaluate(() => G.net.kick(G.net.lobby.players[0].peer))), 'a guest has no kick');
   ok(await H.evaluate(w => G.net.kick(w), who), 'host kicks Anna');
@@ -771,6 +773,8 @@ try {
   await sleep(1200);
   await agree('on floor two', [H, S, D, E]);
   // sent home means home: nothing is kept
+  // on a busy machine somebody can be on their way back in at this moment
+  await until(H, () => G.net.lobby.players.some(p => p.name === 'Late'), 10000);
   const late = await H.evaluate(() => G.net.lobby.players.find(p => p.name === 'Late').peer);
   await H.evaluate(w => G.net.kick(w), late);
   ok(await until(S, () => !G.net.role, 3000), 'sent home');

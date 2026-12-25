@@ -46,11 +46,6 @@
     paint('bk_' + id, w, h, n, fn, { outline: '#1a0a1e' });
     G.bulletKinds[id] = { sprite: 'bk_' + id, ...o };
   };
-  const deco4 = (id, list) =>
-    list.map((fn, i) => {
-      paint(id + i, 16, 16, 1, fn, TILE);
-      return id + i;
-    });
   /** room rectangle in px (falls back to a box round the enemy when spawned in a corridor) */
   const area = e => {
     const r = e.room && e.room.w ? e.room : { x: floor(e.x / 16) - 11, y: floor(e.y / 16) - 7, w: 22, h: 14 };
@@ -842,7 +837,7 @@
     if (L.length) G.cast('f4tiles', L);
   };
   // ---------- parallax window used by pits
-  const blitPit = (c, layers, lip) => {
+  const blitPit = (c, layers) => {
     const V = G.view;
     const ox = G.cam.ox | 0;
     const oy = G.cam.oy | 0;
@@ -861,10 +856,7 @@
           const sy = (((Y - oy * (1 - par) + G.time * vy) % N) + N) % N;
           c.drawImage(im, sx | 0, sy | 0, 16, 16, X, Y, 16, 16);
         }
-        if (G.tile(x, y - 1) !== T.PIT) c.drawImage(lip, 0, 0, 16, 7, X, Y, 16, 7);
-        if (G.tile(x - 1, y) !== T.PIT) c.drawImage(lip, 0, 8, 2, 16, X, Y, 2, 16);
-        if (G.tile(x + 1, y) !== T.PIT) c.drawImage(lip, 0, 8, 2, 16, X + 14, Y, 2, 16);
-        if (G.tile(x, y + 1) !== T.PIT) c.drawImage(lip, 4, 8, 12, 2, X, Y + 14, 16, 2);
+        G.ground.pitSides(c, x, y);
       }
     }
   };
@@ -975,7 +967,6 @@
     ball,
     poly,
     kind,
-    deco4,
     area,
     live,
     someone,

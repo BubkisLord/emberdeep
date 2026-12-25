@@ -8,7 +8,7 @@
   const BASE_DARK = 0.54;
   const BASE_SIGHT = 108;
   const shared = G.kits.library;
-  const { DEC, drawRule, glows, posts } = shared;
+  const { drawRule, glows, posts } = shared;
 
   G.themes.library = {
     id: 'library',
@@ -16,24 +16,16 @@
     subtitle: 'Do not read aloud.',
     floor: 2,
     void: '#05060f',
-    edge: 'rgba(214,164,96,.55)',
-    pitEdge: '#030409',
     dark: BASE_DARK,
     darkCol: '#04061c',
     sight: BASE_SIGHT,
     tiles: {
-      floor: 'library_floor',
-      wallTop: 'library_top',
-      wallFace: 'library_face',
       pit: 'library_pit',
       haz: 'library_wax',
       spec: 'library_ink',
-      low: 'library_low',
       crack: 'library_crack',
       door: 'library_door',
     },
-    decor: DEC.map((_, i) => 'library_decor' + i),
-    decorDensity: 10,
     props: [
       { type: 'library_candle', weight: 3 },
       { type: 'library_books', weight: 4 },

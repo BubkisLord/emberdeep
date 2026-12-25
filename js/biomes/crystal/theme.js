@@ -4,59 +4,10 @@
   const T = G.T;
   const { sin, cos, abs, floor, round, min } = Math;
   const kit = G.kits.floor4;
-  const { paint, TILE, oval, poly, deco4, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
+  const { paint, TILE, poly, drawTalk, camStep, blitPit, emblem, wrapCanvas, rf, ambient, hook } = kit;
   const shared = G.kits.crystal;
-  const { Q, RAIN, qLip, bloom } = shared;
+  const { RAIN, bloom } = shared;
 
-  const qDecor = deco4('crystal_dec', [
-    px => {
-      poly(
-        px.x,
-        [
-          [4, 12],
-          [6, 6],
-          [8, 12],
-        ],
-        Q.pk,
-      );
-      px(5, 9, 1, 3, '#ffe0f4');
-      poly(
-        px.x,
-        [
-          [8, 12],
-          [10, 8],
-          [12, 12],
-        ],
-        Q.cy,
-      );
-      px(9, 10, 1, 2, '#fff');
-      px(3, 12, 10, 1, '#5a50a4');
-    },
-    px => {
-      for (let i = 0; i < 5; i++) {
-        px.disc(8 + cos((i * TAU) / 5) * 3, 8 + sin((i * TAU) / 5) * 3, 1.8, i % 2 ? '#d4a8ff' : '#ffc0e8');
-      }
-      px(7, 7, 2, 2, Q.ye);
-    },
-    px => {
-      px(4, 5, 1, 1, '#fff');
-      px(11, 9, 1, 1, '#fff');
-      px(10, 9, 3, 1, Q.cy2);
-      px(11, 8, 1, 3, Q.cy2);
-      px(6, 12, 1, 1, Q.pk2);
-    },
-    px => {
-      oval(px, 8, 8, 5, 5, '#a8f0ff');
-      oval(px, 8, 8, 3, 3, '#ffb8e4');
-      px(6, 5, 2, 1, '#fff');
-    },
-    px => {
-      px.ell(8, 9, 6, 3, '#b8b0ee');
-      px.ell(6, 7, 3, 2.6, '#cfc8fa');
-      px.ell(10, 7, 3, 2, '#cfc8fa');
-      px(5, 6, 2, 1, '#eee8ff');
-    },
-  ]);
   const dream = wrapCanvas(256, (x, n) => {
     const px = G.pen(x);
     const rows = [
@@ -124,24 +75,16 @@
     subtitle: 'It is still asleep.',
     floor: 4,
     void: '#2a2060',
-    edge: '#a8f0ff',
     dark: 0.16,
     darkCol: '#2a1060',
     sight: 140,
-    pitEdge: '#6a5ab8',
     tiles: {
-      floor: 'crystal_floor',
-      wallTop: 'crystal_top',
-      wallFace: 'crystal_face',
       pit: 'crystal_pit',
       haz: 'crystal_haz',
       spec: 'crystal_spec',
-      low: 'crystal_low',
       crack: 'crystal_crack',
       door: 'crystal_door',
     },
-    decor: qDecor,
-    decorDensity: 9,
     props: [
       { type: 'crystal_cluster', weight: 5 },
       { type: 'crystal_chime', weight: 2 },
@@ -184,14 +127,10 @@
     },
     drawUnder(c) {
       emblem(c, 'crystal_emblem', 0.6);
-      blitPit(
-        c,
-        [
-          [dream, 0.8, 0, 0],
-          [clouds, 0.55, 5, 0],
-        ],
-        qLip,
-      ); // true reflections in the mirror tiles
+      blitPit(c, [
+        [dream, 0.8, 0, 0],
+        [clouds, 0.55, 5, 0],
+      ]); // true reflections in the mirror tiles
       for (const p of G.players) {
         if (p.dead) continue;
         const tx = floor(p.x / 16);

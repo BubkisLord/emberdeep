@@ -108,216 +108,24 @@
     },
     { r: 2.6, orient: true },
   );
-  // ---------- tiles
   paint(
-    'crystal_floor',
-    16,
-    16,
-    10,
-    (px, f) => {
-      px(0, 0, 16, 16, Q.b);
-      poly(
-        px.x,
-        [
-          [0, 0],
-          [16, 0],
-          [0, 16],
-        ],
-        '#8780cc',
-      );
-      for (let i = 0; i < 16; i++) px(15 - i, i, 1, 1, '#9a93da');
-      px(0, 0, 16, 1, '#a099e0');
-      px(0, 0, 1, 16, '#a099e0');
-      px(15, 1, 1, 15, '#746cbc');
-      px(1, 15, 15, 1, '#746cbc');
-      if (f === 5) {
-        px(0, 0, 5, 1, Q.pk);
-        px(0, 0, 1, 4, Q.cy);
-      }
-      if (f === 6) {
-        px(4, 4, 1, 1, '#fff');
-        px(3, 4, 3, 1, Q.d);
-        px(4, 3, 1, 3, Q.d);
-        px(4, 4, 1, 1, '#fff');
-      }
-      if (f === 7) {
-        px(9, 10, 3, 1, '#746cbc');
-        px(11, 11, 1, 2, '#746cbc');
-      }
-      if (f === 8) {
-        poly(
-          px.x,
-          [
-            [8, 4],
-            [12, 8],
-            [8, 12],
-            [4, 8],
-          ],
-          '#8f88d2',
-        );
-      }
-      if (f === 9) {
-        px(11, 15, 5, 1, Q.mi);
-        px(15, 11, 1, 5, Q.vi);
-      }
-    },
-    TILE,
-  );
-  paint(
-    'crystal_top',
-    16,
-    16,
-    7,
-    (px, f) => {
-      px(0, 0, 16, 16, '#3a2e7c');
-      poly(
-        px.x,
-        f % 2
-          ? [
-              [0, 0],
-              [10, 0],
-              [4, 12],
-              [0, 14],
-            ]
-          : [
-              [16, 0],
-              [6, 0],
-              [12, 10],
-              [16, 16],
-            ],
-        '#443690',
-      );
-      poly(
-        px.x,
-        f % 2
-          ? [
-              [10, 0],
-              [16, 4],
-              [12, 9],
-            ]
-          : [
-              [0, 6],
-              [6, 12],
-              [0, 16],
-            ],
-        '#32276c',
-      );
-      if (f === 6) {
-        px(8, 7, 1, 3, Q.cy);
-        px(7, 8, 3, 1, Q.cy);
-        px(8, 8, 1, 1, '#fff');
-      }
-      if (f === 5) px(5, 10, 1, 1, Q.pk);
-    },
-    TILE,
-  );
-  paint(
-    'crystal_face',
-    16,
-    16,
-    8,
-    (px, f) => {
-      px(0, 0, 16, 16, '#5a48b4');
-      const X = [
-        [0, 5, 0],
-        [5, 6, 1],
-        [11, 5, 2],
-      ];
-      const pal = [
-        [
-          ['#c878d8', '#f0a8ea', '#8a50b8'],
-          ['#6aa8f0', '#a8e4ff', '#4a68c8'],
-          ['#a888f0', '#d0c0ff', '#7058c8'],
-        ],
-        [
-          ['#6aa8f0', '#a8e4ff', '#4a68c8'],
-          ['#a888f0', '#d0c0ff', '#7058c8'],
-          ['#f088b8', '#ffc8e0', '#b8508c'],
-        ],
-        [
-          ['#58c8c0', '#b0fff0', '#3888a8'],
-          ['#f088b8', '#ffc8e0', '#b8508c'],
-          ['#6aa8f0', '#a8e4ff', '#4a68c8'],
-        ],
-      ][f % 3];
-      X.forEach(([x, w, i]) => {
-        const t = [2, 0, 3][(i + f) % 3];
-        const [m, l, d] = pal[i];
-        px(x, t, w, 16 - t, m);
-        px(x, t, 2, 16 - t, l);
-        px(x + w - 1, t, 1, 16 - t, d);
-        px(x + 1, t, w - 2, 1, '#fff');
-        px(x + 1, t + 2, 1, 4, '#fff');
-      });
-      px(0, 14, 16, 2, '#4a3a98');
-      px(0, 13, 16, 1, 'rgba(40,20,90,.35)');
-      if (f === 5) {
-        px.ell(8, 8, 4, 5, '#fff');
-        px.ell(8, 8, 3, 4, '#bfeaff');
-        px.line(6, 9, 9, 6, '#fff');
-      }
-      if (f === 7) {
-        poly(
-          px.x,
-          [
-            [8, 2],
-            [13, 8],
-            [8, 14],
-            [3, 8],
-          ],
-          '#fff',
-        );
-        poly(
-          px.x,
-          [
-            [8, 4],
-            [11, 8],
-            [8, 12],
-            [5, 8],
-          ],
-          Q.pk,
-        );
-        px(7, 6, 1, 3, '#fff');
-      }
-    },
-    TILE,
-  );
-  paint(
-    'crystal_low',
+    'crystal_burst',
     16,
     16,
     3,
     (px, f) => {
-      px.ell(8, 13, 7, 2, 'rgba(40,20,90,.35)');
-      const c = [
-        [Q.pk, '#ffe0f4', '#c858a8'],
-        [Q.cy, '#e8fdff', '#4a98d0'],
-        [Q.vi, '#e4d4ff', '#7a50c8'],
-      ][f];
-      for (const [x, y, w, h] of [
-        [2, 6, 4, 8],
-        [10, 5, 4, 9],
-        [5, 2, 6, 12],
+      for (const [x, height] of [
+        [3, 8 + f],
+        [8, 14 - f],
+        [12, 7 + f],
       ]) {
-        poly(
-          px.x,
-          [
-            [x, y + 3],
-            [x + w / 2, y],
-            [x + w, y + 3],
-            [x + w, y + h],
-            [x, y + h],
-          ],
-          c[0],
-        );
-        px(x, y + 3, max(1, w / 3), h - 3, c[1]);
-        px(x + w - 1, y + 3, 1, h - 3, c[2]);
+        px(x - 1, 16 - height, 1, 1, '#f4ecff');
+        px(x - 2, 17 - height, 2, height, '#b8a4f0');
+        px(x, 17 - height, 2, height, '#7a66c4');
       }
-      px(7, 5, 1, 4, '#fff');
     },
-    TILE,
+    { oy: 16 },
   );
-  paint('crystal_burst', 16, 16, 3, (px, f, x) => x.drawImage(G.sprites.crystal_low.frames[f], 0, 0), { oy: 16 });
   paint(
     'crystal_crack',
     16,
@@ -438,16 +246,6 @@
     },
     TILE,
   );
-  const qLip = G.canvas(16, 24);
-  {
-    const px = G.pen(qLip.getContext('2d'));
-    px(0, 0, 16, 5, '#6a5ab8');
-    px(0, 0, 16, 1, '#fff');
-    px(0, 1, 16, 1, Q.pk);
-    for (let i = 0; i < 4; i++) px(1 + i * 4, 2, 2, 3 + (i % 2), '#8a7ad8');
-    px(0, 5, 16, 2, 'rgba(80,40,140,.3)');
-    px(0, 8, 16, 16, Q.cy2);
-  }
   // ---------- shardbloom (HAZ): sprouts half a second after anyone steps on it; each machine times its own players
   const bloom = new Map();
   G.on('floor', () => bloom.clear());
@@ -545,5 +343,5 @@
   });
 
   // used by the other files of this group
-  Object.assign(shared, { Q, RAIN, qLip, bloom });
+  Object.assign(shared, { Q, RAIN, bloom });
 }

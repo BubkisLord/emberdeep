@@ -146,13 +146,13 @@
         const paintFrame = i => {
           const c = mk(w, h);
           const ctx = c.getContext('2d');
-          if (picture === 'missing') {
+          if (picture === 'missing' && !sheet.startsWith('ground_')) {
             // never an enemy nobody can see: a plain shape until the picture comes
             ctx.fillStyle = '#5a5060';
             ctx.beginPath();
             ctx.ellipse(w / 2, h / 2, w * 0.4, h * 0.4, 0, 0, 7);
             ctx.fill();
-          } else if (picture) {
+          } else if (picture && picture !== 'missing') {
             ctx.drawImage(picture, x + (i % perRow) * w, y + ((i / perRow) | 0) * h, w, h, 0, 0, w, h);
           }
           return c;
@@ -169,6 +169,7 @@
           sprite.forget();
         }
         if (G.artFresh) G.artFresh();
+        G.emit('art', sheet);
         done();
       };
       const fetchPicture = tries => {
