@@ -57,7 +57,7 @@
   /** the slow fireball goes off now, on every screen */
   G.rpc.h_snuff = pid => {
     for (const b of G.bullets) {
-      if (b.pid === pid && b.k === 'h_flare') b.life = 0;
+      if (b.pid === pid && b.k === 'h_flare') b.life = 0.001; // its next step ends it the usual way, blast and all
     }
   };
   G.rpc.h_snuff.guest = (a, pid) => a[0] === pid;
@@ -71,9 +71,10 @@
     primary: { name: 'Struck Match', desc: 'Ember bolts that set foes alight and stack Kindling.' },
     alt: {
       name: 'Slow Burn',
-      desc: 'Send off a big, lazy fireball. It bursts on whatever it meets, or when you press again. Adds 3 Kindling.',
+      desc: 'Send off a big, lazy fireball that drifts through foes. Press again, or let it meet a wall, and it goes up in a huge blast that throws everyone away from its middle: set it off behind them and they fly to you.',
       cd: 2.4,
       when: (p, d) => d < 140,
+      now: p => G.bullets.some(b => b.mine && b.k === 'h_flare' && b.t > 0.2 && G.enemiesIn(b.x, b.y, 14).length),
       use(p) {
         G.fire(
           {
@@ -82,10 +83,12 @@
             x: p.x + cos(p.aim) * 14,
             y: p.y - 5 + sin(p.aim) * 14,
             a: p.aim,
-            s: 115,
-            life: 1.35,
-            dmg: 6,
-            pierce: -p.stats.pierce,
+            s: 125,
+            life: 2,
+            dmg: 3,
+            kb: 1,
+            pierce: 99,
+            bounce: -p.stats.bounce,
             sfx: 'fireball',
           },
           {
@@ -95,15 +98,14 @@
                 shape: 'circle',
                 x: b.x,
                 y: b.y,
-                r: 34 * reach(p),
-                dmg: 23 * more(p),
-                kb: 110,
+                r: 62 * reach(p),
+                dmg: 11 * more(p),
+                kb: 300,
                 status: { burn: 3 },
-                style: 'blast',
-                color: '#ff9a3c',
+                vis: 'fireburst',
                 sfx: 'explode',
               });
-              G.shake(2);
+              G.shake(4);
             },
           },
         );

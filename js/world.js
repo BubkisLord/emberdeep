@@ -664,7 +664,8 @@ function cast(p, k, A, pt) {
 // ---------- the second attack (local machine only) ----------
 /** class.alt = {name, desc, cd, use(p)}: goes off while the button is held and p.cd.alt is up; use may set p.cd.alt itself, or return false if there is nothing to do.
  *  With `charge` (seconds to full) holding winds it up and letting go calls release(p, k), k = 0..1; everyone sees G.chargeOf(p).
- *  `again(p)`: a fresh press during the cooldown (returns nothing). `free`: does not wait for the first attack and does not hold it up. */
+ *  `begin(p)`: the winding starts. `timed`: letting go at the right moment is the point, so full is nothing to announce and `mark` shows the timing.
+ *  `now(p)`: tells bots to press `again`. `again(p)`: a fresh press during the cooldown (returns nothing). `free`: does not wait for the first attack and does not hold it up. */
 const setCharge = (p, k) => {
   p.charge = k;
   if (p.net) p.net.wind = k;
@@ -674,7 +675,7 @@ G.chargeOf = p => (p.local ? p.charge || 0 : G.clamp(+(p.net && p.net.wind) || 0
 G.wantAlt = (p, d) => {
   const A = G.classes[p.cls].alt;
   if (A.charge && p.charge > 0) return p.charge < (A.enough ? A.enough(p, d) : 1);
-  return p.cd.alt <= 0 && A.when(p, d);
+  return p.cd.alt <= 0 ? A.when(p, d) : !!(A.now && A.now(p));
 };
 const ALT_REST = 0.22; // seconds before the first attack goes on
 function stepAlt(p, A, dt, fresh) {
@@ -685,9 +686,10 @@ function stepAlt(p, A, dt, fresh) {
       setCharge(p, 0);
     } else if (held && (p.charge > 0 || ready)) {
       const was = p.charge;
+      if (!was && A.begin) A.begin(p);
       setCharge(p, Math.min(1, was + dt / A.charge));
       p.cd.fire = Math.max(p.cd.fire, 0.05);
-      if (was < 1 && p.charge >= 1) G.sfx('chime', p.x, p.y);
+      if (was < 1 && p.charge >= 1 && !A.timed) G.sfx('chime', p.x, p.y);
     } else if (p.charge > 0) {
       const k = p.charge;
       setCharge(p, 0);

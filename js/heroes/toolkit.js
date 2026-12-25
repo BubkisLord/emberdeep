@@ -490,6 +490,52 @@
       });
     }
   };
+  /** a ball of fire rolling outwards: billows that start white hot, redden and go to smoke, leaving the middle first */
+  VIS.fireburst = s => {
+    const R = G.rng(Math.round(s.x * 5 + s.y * 3));
+    const puffs = [];
+    const count = Math.round(s.r * 0.75);
+    for (let i = 0; i < count; i++) {
+      const far = Math.sqrt((i + 0.5) / count);
+      puffs.push({ a: i * 2.4 + R.range(-0.3, 0.3), far, size: R.range(0.15, 0.24) * s.r, late: R.range(0, 0.05) });
+    }
+    const heat = ['#fff6d0', '#ffe08a', '#ff9a3c', '#d8602a', '#8c3a2c', '#3f2a30'];
+    fnPart(0.5, (c, q) => {
+      const p = G.pen(c);
+      const out = 1 - (1 - Math.min(1, q.t / 0.13)) ** 2;
+      for (const layer of [0, 1]) {
+        for (const f of puffs) {
+          const age = q.t - f.late + (1 - f.far) * 0.07;
+          const k = age / 0.45;
+          if (k < 0 || k >= 1) continue;
+          const size = f.size * (k < 0.25 ? 0.7 + k * 1.2 : 1.25 * (1 - k)) * (layer ? 0.6 : 1);
+          if (size < 1) continue;
+          const tone = Math.min(5, Math.floor(k * 6) + (layer ? 0 : 1));
+          const d = f.far * (s.r - f.size * 0.6) * out;
+          p.disc(
+            Math.round(s.x + cos(f.a) * d),
+            Math.round(s.y + sin(f.a) * d * 0.9 - k * 7),
+            Math.round(size),
+            heat[tone],
+          );
+        }
+      }
+    });
+    for (let i = 0; i < 24; i++) {
+      const a = Math.random() * TAU;
+      const v = s.r * (2 + Math.random() * 2.5);
+      G.part({
+        x: s.x,
+        y: s.y,
+        vx: cos(a) * v,
+        vy: sin(a) * v,
+        drag: 3,
+        life: 0.6,
+        size: 1 + (i % 2),
+        col: heat[1 + (i % 3)],
+      });
+    }
+  };
   VIS.meteor = s => {
     fnPart(s.delay, (c, q) => {
       const k = 1 - q.t / q.life;
@@ -833,7 +879,7 @@
         G.draw(c, 'h_' + id + (p.moving ? '_run' : '_idle'), p.moving ? at * 12 : at * 2, x, y, op);
       }
       if (!back) w('front');
-      if (wound > 0) {
+      if (wound > 0 && !C[id].alt.timed) {
         const X = Math.round(x) - 9;
         const Y = Math.round(y) + 4;
         const lit = wound < 1 ? '#f0a83c' : G.frame & 4 ? '#fff' : '#ffe9a0';
@@ -911,7 +957,8 @@
         return;
       }
       const D = p.data || {};
-      const dr = p.local ? (D.draw || 0) / FULL : age < 0.75 ? age / 0.7 : 0;
+      const wound = o.alpha == null ? G.chargeOf(p) : 0;
+      const dr = wound > 0 ? Math.max(0.2, wound) : p.local ? (D.draw || 0) / FULL : age < 0.75 ? age / 0.7 : 0;
       const X = x + cos(a) * 6;
       const Y = y + 1 + sin(a) * 5;
       wpn(c, 'bow', dr > 0.55 ? 2 : dr > 0.12 ? 1 : 0, X, Y, a, { flash: o.flash });

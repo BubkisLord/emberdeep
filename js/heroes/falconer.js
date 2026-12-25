@@ -6,8 +6,11 @@
   const FULL = 0.62;
   const PERF = 0.44;
   const kit = G.kits.heroes;
-  const { rate, reach, fired, volley, R_, leap, dest, spot, ps, ultLock, def, VI, prim } = kit;
+  const { rate, reach, fired, hoop, volley, R_, leap, dest, spot, ps, ultLock, def, VI, prim } = kit;
 
+  // the second attack's timing: how far wound up is just right, and how far off still counts
+  const BEAT = 0.72;
+  const BEAT_SLACK = 0.075;
   def('falconer', {
     name: 'Falconer',
     title: 'And Biscuit',
@@ -87,19 +90,63 @@
     },
     alt: {
       name: 'Parting Shot',
-      desc: 'Hop backwards and loose three arrows at whatever was too close. Your next draw is instant.',
-      cd: 2.4,
-      when: (p, d) => d < 46,
+      desc: 'Hold: a ring closes on you. Let go as it meets the inner one and the arrows hit twice as hard and you dodge untouched, the way you are moving. Off the beat, it is three arrows and a hop back.',
+      cd: 2.2,
+      charge: 0.9,
+      timed: true,
       free: true,
-      use(p) {
-        let hop = 0;
-        while (hop < 40 && !G.blocked(p.x - cos(p.aim) * (hop + 4), p.y - sin(p.aim) * (hop + 4), 4, false)) hop += 4;
-        volley(p, { k: 'h_arrow', s: 330, life: 0.4, dmg: 13, kb: 90, sfx: 'arrow' }, { n: 3, spread: 0.2, m: 12 });
-        G.castFx('h_thud', p.x, p.y, {});
-        p.slide = { x: p.x - cos(p.aim) * hop, y: p.y - sin(p.aim) * hop, t: 0.15 };
+      when: (p, d) => d < 90,
+      enough: p => BEAT + (p.data.slip || 0),
+      begin(p) {
         p.data.draw = 0;
+        p.data.slip = G.R.range(-0.1, 0.1); // how far off a bot will be
+      },
+      mark(c, p, k) {
+        const on = Math.abs(k - BEAT) <= BEAT_SLACK;
+        const y = p.y - 5;
+        hoop(c, p.x, y, 15, '#0b0910', 4);
+        hoop(c, p.x, y, 15, on ? '#fff' : '#ffe08a', 2);
+        const r = 15 + (BEAT - k) * 42;
+        hoop(c, p.x, y, r, '#0b0910', 3);
+        hoop(c, p.x, y, r, on ? '#fff' : k < BEAT ? '#93c95f' : '#8c5a4a', 1);
+      },
+      release(p, k) {
+        const perfect = Math.abs(k - BEAT) <= BEAT_SLACK;
+        volley(
+          p,
+          {
+            k: perfect ? 'h_arrow2' : 'h_arrow',
+            s: perfect ? 400 : 330,
+            life: 0.45,
+            dmg: perfect ? 27 : 8 + 5 * Math.min(1, k / BEAT),
+            kb: perfect ? 170 : 90,
+            pierce: perfect ? 1 : 0,
+            sfx: 'arrow',
+          },
+          { n: 3, spread: 0.2, m: 12 },
+        );
+        const I = p.input;
+        const steering = perfect && Math.hypot(I.mx, I.my) > 0.15;
+        const a = steering ? Math.atan2(I.my, I.mx) : p.aim + Math.PI;
+        let hop = 0;
+        for (let d = 4; d <= (perfect ? 64 : 40); d += 4) {
+          const x = p.x + cos(a) * d;
+          const y = p.y + sin(a) * d;
+          if (!G.shootable(G.tileAt(x, y)) || (!perfect && G.blocked(x, y, 4, false))) break;
+          if (!G.blocked(x, y, 4, false)) hop = d;
+        }
+        const time = perfect ? 0.2 : 0.15;
+        p.slide = { x: p.x + cos(a) * hop, y: p.y + sin(a) * hop, t: time };
+        G.castFx('h_thud', p.x, p.y, {});
+        if (perfect) {
+          p.iframes = Math.max(p.iframes, time + 0.25);
+          for (let i = 0; i < 5; i++) G.later(p, i * 0.04, () => G.fx('ghost', p.x, p.y, { p }));
+          G.float(p.x, p.y - 22, 'PERFECT', '#e6ffd0');
+          G.sfx('chime', p.x, p.y);
+          G.fx('h_perfect', p.x + cos(p.aim) * 14, p.y - 5 + sin(p.aim) * 14);
+        }
         p.data.quick = true;
-        fired(p);
+        fired(p, { perf: perfect });
       },
     },
     a1: {

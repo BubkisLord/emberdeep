@@ -52,12 +52,23 @@
     },
     alt: {
       name: 'Thrown Pair',
-      desc: 'Hold to throw knives two at a time, as far as the middle of a room.',
+      desc: 'Hold to throw knives in pairs, one hand after the other, as far as the middle of a room.',
       cd: 0.44,
       when: (p, d) => d > 48 && d < 130,
       use(p) {
         p.cd.alt = 0.44 / rate(p);
-        volley(p, { k: 'h_dagger', s: 290, life: 0.5, dmg: 7.5, kb: 18, sfx: 'slash' }, { n: 2, spread: 0.08, m: 9 });
+        // one hand after the other, so the second knife flies a length behind the first and beside it
+        const knife = { k: 'h_dagger', s: 290, life: 0.5, dmg: 7.5 * more(p), kb: 18, sfx: 'slash' };
+        const side = (p.data.hand = -(p.data.hand || 1));
+        const from = s => ({
+          p,
+          ...knife,
+          x: p.x - sin(p.aim) * 4 * s + cos(p.aim) * 9,
+          y: p.y - 5 + cos(p.aim) * 4 * s + sin(p.aim) * 9,
+          a: p.aim,
+        });
+        G.fire(from(side));
+        G.later(p, 0.08, () => G.fire(from(-side)));
         fired(p);
       },
     },

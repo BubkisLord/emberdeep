@@ -115,7 +115,7 @@
     },
     alt: {
       name: 'Pressure Valve',
-      desc: 'Blow the heat out of the nailgun as a cone of scalding steam. The hotter it was, the worse it hurts. Also ends an overheat.',
+      desc: 'Blow the heat out of the nailgun as a cone of scalding steam. Throws back whoever is close; the hotter it was, the worse it hurts. Also ends an overheat.',
       cd: 2.6,
       when: (p, d) => d < 60 && (p.buffs.mech || p.data.over > 0 || p.data.heat > 0.8),
       free: true,
@@ -131,11 +131,15 @@
           len,
           arc: 1.15,
           dmg: (12 + 40 * heat) * more(p),
-          kb: 70 + 110 * heat,
+          kb: 170 + 150 * heat,
           status: { burn: 1 + 2 * heat },
           vis: 'steamcone',
           sfx: 'steam',
         });
+        // whoever is right up against you goes too, wherever you point it
+        for (const e of G.enemiesIn(p.x, p.y, 34)) {
+          G.damageEnemy(e, 0, { p, noHook: true, silent: true, ang: G.ang(p.x, p.y, e.x, e.y), kb: 260 });
+        }
         D.heat = 0;
         D.over = 0;
         p.cd.fire = 0.2;

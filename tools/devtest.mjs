@@ -250,6 +250,7 @@ try {
   await q.goto(`http://localhost:${srv.address().port}/`);
   await q.waitForTimeout(400);
   await q.mouse.move(700, 300);
+  let blasts = 0;
   for (const cls of await q.evaluate(() => Object.keys(G.classes))) {
     await q.evaluate(cls => {
       G.manual = true;
@@ -274,7 +275,21 @@ try {
       held.charges ? held.wound > 0.2 && !(held.cd > 0) && !after.wound && after.cd > 0 : held.cd > 0,
       `${cls}: right click ${JSON.stringify([held, after])}`,
     );
+    if (cls === 'cinderwitch') {
+      await q.mouse.down({ button: 'right' });
+      blasts = await q.evaluate(() => {
+        let seen = 0;
+        for (let i = 0; i < 6; i++) {
+          G.input.poll(G.players[0]);
+          G.update(G.DT);
+          seen += G.strikes.some(s => s.vis === 'fireburst') ? 1 : 0;
+        }
+        return seen;
+      });
+      await q.mouse.up({ button: 'right' });
+    }
   }
+  ok(blasts > 0, 'a second press sets the fireball off');
 } finally {
   await b.close();
   srv.close();

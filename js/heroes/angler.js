@@ -99,15 +99,32 @@
   /** the long cast's lead going in, a beat after it is thrown */
   VIS.plunge = s => {
     let wet = false;
-    fnPart(s.delay + 0.3, (c, q) => {
-      if (q.t < s.delay) return;
-      if (!wet) {
-        wet = true;
-        splash(s.x, s.y, Math.round(s.r * 0.7), 40 + s.r * 1.6);
-      }
-      const u = (q.t - s.delay) / 0.3;
-      hoop(c, s.x, s.y, s.r * (1.15 - u * 0.8), u < 0.4 ? '#dff8ff' : '#6fd0e8', 2, 0.8);
-    });
+    const last = s.big ? 0.55 : 0.3;
+    fnPart(
+      s.delay + last,
+      (c, q) => {
+        if (q.t < s.delay) return;
+        if (!wet) {
+          wet = true;
+          splash(s.x, s.y, Math.round(s.r * 0.7), 40 + s.r * 1.6);
+        }
+        // rings closing in; a perfect one is a whole whirlpool
+        for (let i = 0; i < (s.big ? 4 : 1); i++) {
+          const u = (q.t - s.delay - i * 0.08) / 0.3;
+          if (u < 0 || u > 1) continue;
+          hoop(c, s.x, s.y, s.r * (1.1 - u), u < 0.4 ? '#dff8ff' : '#6fd0e8', 2, 0.85);
+        }
+        if (!s.big) return;
+        for (let arm = 0; arm < 5; arm++) {
+          for (let i = 0; i < 16; i++) {
+            const r = s.r * (1 - i / 18) * (1 - (q.t - s.delay) / last);
+            const a = arm * 1.257 + i * 0.13 + q.t * 9;
+            plot(c, s.x + cos(a) * r, s.y + sin(a) * r * 0.85, i < 6 ? 3 : 2, i < 5 ? '#ffffff' : '#a8ecf8');
+          }
+        }
+      },
+      { ground: true },
+    );
   };
   VIS.net = s =>
     fnPart(1.3, (c, q) => {
@@ -358,6 +375,8 @@
     const r = a + f * (held ? 0.55 + sin(G.time * 30) * 0.05 : 0.3 - k * 0.7);
     wpn(c, 'rod', 0, x + cos(a) * 5, y + 2 + sin(a) * 4, r || 0.001, { flash: o.flash });
   };
+  /** how far either side of the gold still counts as on it */
+  const GOLD_SLACK = 0.065;
   def('angler', {
     name: 'Angler',
     title: 'You Should Have Seen It',
@@ -382,33 +401,75 @@
     },
     alt: {
       name: 'Long Cast',
-      desc: 'Hold to cast further, let go to drop the lead. It lands with a splash that drags everyone close to it together.',
+      desc: 'Hold to cast further. A hand runs round the ring: let go while it is on the gold, which moves every time, and the splash is huge and drags in everyone around it. Otherwise it is a small splash with a small tug.',
       cd: 1.3,
       when: (p, d) => d > 40 && d < 170,
-      enough: (p, d) => Math.max(0.1, (d - 45) / 120),
-      charge: 0.8,
+      enough: (p, d) =>
+        Math.abs(p.data.gold - (d - 45) / 120) < 0.3 ? p.data.gold + p.data.slip : Math.max(0.1, (d - 45) / 120),
+      charge: 1.1,
+      timed: true,
+      begin(p) {
+        p.data.gold = G.R.range(0.55, 0.75);
+        p.data.slip = G.R.range(-0.09, 0.09); // how far off a bot will be
+      },
       spot(p, k) {
         const far = (50 + 120 * k) * lineLen(p);
         let d = 20;
         while (d < far && G.shootable(G.tileAt(p.x + cos(p.aim) * (d + 6), p.y + sin(p.aim) * (d + 6)))) d += 6;
-        return { x: p.x + cos(p.aim) * d, y: p.y + sin(p.aim) * d, d, r: (20 + 14 * k) * reach(p) };
+        return { x: p.x + cos(p.aim) * d, y: p.y + sin(p.aim) * d, d, r: (20 + 10 * k) * reach(p) };
       },
       mark(c, p, k) {
         const q = this.spot(p, k);
-        hoop(c, q.x, q.y, q.r, '#0b0910', 3, 0.85);
-        hoop(c, q.x, q.y, q.r, k < 1 ? '#6fd0e8' : '#fff', 1, 0.85);
+        const gold = p.data.gold;
+        const on = Math.abs(k - gold) <= GOLD_SLACK;
+        const up = -Math.PI / 2;
+        const at = (u, r) => [q.x + cos(up + u * TAU) * r, q.y + sin(up + u * TAU) * r];
+        hoop(c, q.x, q.y, q.r, '#0b0910', 5);
+        hoop(c, q.x, q.y, q.r, '#6fd0e8', 1);
+        for (let u = gold - GOLD_SLACK; u <= gold + GOLD_SLACK; u += 0.5 / (q.r * TAU)) {
+          const [x, y] = at(u, q.r);
+          plot(c, x - 2, y - 2, 4, on ? '#fff' : '#ffc83c');
+        }
+        const [x, y] = at(k, q.r + 3);
+        const [x0, y0] = at(k, q.r - 9);
+        const pen = G.pen(c);
+        pen.line(x0, y0, x, y, '#0b0910', 4);
+        pen.line(x0, y0, x, y, on ? '#fff' : '#ff6a5a', 2);
       },
       release(p, k) {
         const q = this.spot(p, k);
+        const perfect = Math.abs(k - p.data.gold) <= GOLD_SLACK;
         const FALL = 0.12;
         const m = more(p) * patient(p);
+        const r = q.r * (perfect ? 2.2 : 1);
         ps(p, { shape: 'line', x: p.x, y: p.y - 4, ang: p.aim, len: q.d, w: 6, dmg: 0, vis: 'cast', sfx: 'shoot' });
-        ps(p, { shape: 'circle', x: q.x, y: q.y, r: q.r, delay: FALL, dmg: (14 + 36 * k) * m, kb: 0, vis: 'plunge' });
+        ps(p, {
+          shape: 'circle',
+          x: q.x,
+          y: q.y,
+          r,
+          delay: FALL,
+          dmg: (14 + 32 * k) * m,
+          kb: 0,
+          status: perfect ? { stun: 0.7 } : undefined,
+          vis: 'plunge',
+          big: perfect ? 1 : 0,
+        });
+        const drag = share => {
+          for (const e of G.enemiesIn(q.x, q.y, r + (perfect ? 30 : 10))) {
+            if (!liveFoe(e) || boatless(e)) continue;
+            haul(p, e, G.dist(e.x, e.y, q.x, q.y) * share, G.ang(e.x, e.y, q.x, q.y));
+          }
+        };
+        if (perfect) {
+          G.float(p.x, p.y - 22, 'PERFECT', '#ffe08a');
+          G.sfx('chime', p.x, p.y);
+          G.later(p, FALL + 0.3, () => drag(0.9));
+        }
         G.later(p, FALL + 0.03, () => {
           G.castSfx('splash', q.x, q.y);
-          for (const e of G.enemiesIn(q.x, q.y, q.r + 16)) {
-            if (liveFoe(e) && !boatless(e)) haul(p, e, G.dist(e.x, e.y, q.x, q.y) * 0.8, G.ang(e.x, e.y, q.x, q.y));
-          }
+          if (perfect) G.shake(3);
+          drag(perfect ? 0.95 : 0.4);
         });
         fired(p);
       },
