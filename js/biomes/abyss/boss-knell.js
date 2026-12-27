@@ -604,16 +604,27 @@
         dizzy(c, e, 26);
         return;
       }
-      const spr =
-        e.anim === 3
-          ? 'abyss_knell_shut'
-          : e.anim === 2
-            ? 'abyss_knell_wind'
-            : e.anim === 5
-              ? 'abyss_knell_snap'
-              : 'abyss_knell';
+      // every state has its own frames: the walk, the bell rocking shut, the claw shaking as it winds up, the snap and its follow-through
+      let spr = 'abyss_knell';
+      let f = floor(e.t * 8) % 4;
+      if (e.anim === 3) {
+        spr = 'abyss_knell_shut';
+        f = floor(e.t * 5) % 2;
+      } else if (e.anim === 2 || e.anim === 1) {
+        spr = 'abyss_knell_wind';
+        f = e.anim === 1 ? floor(e.t * 10) % 2 : min(1, floor(e.at * 3));
+      } else if (e.anim === 5) {
+        spr = 'abyss_knell_snap';
+        f = e.at < 0.14 ? 0 : 1;
+      } else if (e.anim === 7) {
+        spr = 'abyss_knell_jump';
+        f = 0;
+      } else if (e.anim === 9) {
+        spr = 'abyss_knell_daze';
+        f = floor(e.t * 3) % 2;
+      }
       G.glow(c, e.x, e.y, 46, '#6af0e0', 0.12);
-      G.draw(c, spr, floor(e.t * 8) % 4, e.x + (e.anim === 3 ? sin(e.at * 70) * (e.at < 0.3) : 0), e.y - lift, o);
+      G.draw(c, spr, f, e.x + (e.anim === 3 ? sin(e.at * 70) * (e.at < 0.3) : 0), e.y - lift, o);
       if (e.anim === 1) ringLine(c, e.x, e.y - 10, 14 + ((e.at * 30) % 12), '#ffd08a', 0.6);
       dizzy(c, e, 36);
     },
