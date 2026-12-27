@@ -418,6 +418,13 @@ G.artLoad({
     rub: [179, 71, 28, 20, 3, 3, 15, 13],
     scrib: [264, 71, 18, 18, 3, 3, 10, 10],
     trace: [0, 149, 18, 24, 5, 5, 9, 20],
+    figure: [0, 174, 64, 84, 4, 4, 32, 58],
+    figure_lunge: [256, 174, 64, 84, 1, 1, 32, 58],
+    figure_raise: [320, 174, 64, 84, 2, 2, 32, 58],
+    figure_slam: [448, 174, 64, 84, 1, 1, 32, 58],
+    figure_measure: [0, 259, 64, 84, 1, 1, 32, 58],
+    figure_broken: [64, 259, 64, 84, 2, 2, 32, 58],
+    figure_arm: [192, 259, 34, 34, 8, 8, 17, 17],
   },
 });
 // The heroes with their weapons and helpers, and the people of the tavern. Here the names are the whole sprite names.

@@ -41,7 +41,7 @@
     enemies: ['unmade_scrib', 'unmade_stick', 'unmade_dot', 'unmade_rub', 'unmade_square', 'unmade_trace'],
     miniboss: 'unmade_draft',
     boss: 'unmade_draughtsman',
-    bosses: ['unmade_draughtsman'],
+    bosses: ['unmade_draughtsman', 'unmade_figure'],
     hazardStyle: { haz: 0.4, spec: 0.5, pit: 0.9, low: 0.6 },
     music: { root: 45, scale: 'dorian', bpm: 112, mood: 'blank' },
     onTile(p, t) {
