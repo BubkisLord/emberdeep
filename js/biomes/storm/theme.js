@@ -5,7 +5,22 @@
   const PI = Math.PI;
   const { sin, cos, floor } = Math;
   const kit = G.kits.floor5;
-  const { paint, oval, poly, area, drawTalk, camStep, ringLine, blitPit, emblem, wrapCanvas, ambient, hook } = kit;
+  const {
+    paint,
+    oval,
+    poly,
+    area,
+    find,
+    phase,
+    drawTalk,
+    camStep,
+    ringLine,
+    blitPit,
+    emblem,
+    wrapCanvas,
+    ambient,
+    hook,
+  } = kit;
   const shared = G.kits.storm;
   const { N, big, rodsOf, loomShade, loom, flash } = shared;
 
@@ -42,7 +57,7 @@
     enemies: ['storm_spark', 'storm_vane', 'storm_cloud', 'storm_rod', 'storm_ram', 'storm_shepherd'],
     miniboss: 'storm_kite',
     boss: 'storm_giant',
-    bosses: ['storm_giant'],
+    bosses: ['storm_giant', 'storm_bird'],
     hazardStyle: { haz: 0.5, spec: 0.6, pit: 0.7, low: 0.6 },
     music: { root: 45, scale: 'minor', bpm: 126, mood: 'storm' },
     onTile(p, t) {
@@ -59,11 +74,13 @@
     drawUnder(c) {
       emblem(c, 'storm_emblem', 0.7);
       blitPit(c, [[murk, 0.7, 9, 2]]);
-      const b = big();
+      const b = big() || find('storm_bird');
       loomShade(c);
       if (b) {
+        // the giant lights the rods when it calls on them; the Thunderbird's nest is live from its second phase
+        const hot = b.type === 'storm_bird' ? phase(b) > 0 : b.aux2;
         for (const [x, y] of rodsOf(area(b))) {
-          if (b.aux2) ringLine(c, x, y, 13 + sin(G.time * 5) * 1.5, '#7dffe0', 0.7);
+          if (hot) ringLine(c, x, y, 13 + sin(G.time * 5) * 1.5, '#7dffe0', 0.7);
           G.pen(c).ell(x, y + 3, 7, 3, 'rgba(0,0,0,.35)');
           G.draw(c, 'storm_pole', 0, x, y);
         }
@@ -82,8 +99,9 @@
       drawTalk(c);
     },
     lights: () => {
-      const b = big();
-      return b ? rodsOf(area(b)).map(([x, y]) => ({ x, y: y - 30, r: b.aux2 ? 34 : 14 })) : [];
+      const b = big() || find('storm_bird');
+      const hot = b && (b.type === 'storm_bird' ? phase(b) > 0 : b.aux2);
+      return b ? rodsOf(area(b)).map(([x, y]) => ({ x, y: y - 30, r: hot ? 34 : 14 })) : [];
     },
   };
   paint(
