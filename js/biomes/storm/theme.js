@@ -39,7 +39,7 @@
       { type: 'storm_crate', weight: 3 },
       { type: 'storm_vase', weight: 3 },
     ],
-    enemies: ['storm_spark', 'storm_vane', 'storm_cloud', 'storm_rod', 'storm_ram'],
+    enemies: ['storm_spark', 'storm_vane', 'storm_cloud', 'storm_rod', 'storm_ram', 'storm_shepherd'],
     miniboss: 'storm_kite',
     boss: 'storm_giant',
     bosses: ['storm_giant'],

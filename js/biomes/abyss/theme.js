@@ -51,7 +51,7 @@
       { type: 'abyss_amph', weight: 4 },
       { type: 'abyss_chest', weight: 1 },
     ],
-    enemies: ['abyss_lantern', 'abyss_puffer', 'abyss_jelly', 'abyss_crab', 'abyss_eel'],
+    enemies: ['abyss_lantern', 'abyss_puffer', 'abyss_jelly', 'abyss_crab', 'abyss_eel', 'abyss_tubes'],
     miniboss: 'abyss_diver',
     boss: 'abyss_leviathan',
     bosses: ['abyss_leviathan', 'abyss_knell'],

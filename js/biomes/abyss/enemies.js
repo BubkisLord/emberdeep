@@ -244,4 +244,65 @@
       yield 0.7;
     },
   });
+
+  /** tube worms on a rock: they pull in when anyone comes close and can't be hurt, then plume out and spit. Right after spitting they are slow to pull back in */
+  enemy('abyss_tubes', {
+    name: 'Tube Colony',
+    hp: 30,
+    speed: 0,
+    r: 9,
+    cost: 2,
+    anchored: true,
+    heavy: true,
+    touch: 0,
+    color: '#e06a7a',
+    sh: 12,
+    immune: ['slow'],
+    draw(c, e, o) {
+      G.draw(c, 'abyss_tubes', e.anim === 1 ? 2 : e.anim === 2 ? 3 : Math.floor(e.t * 3) % 2, e.x, e.y, o);
+    },
+    *brain(e) {
+      for (;;) {
+        const t = G.ai.target(e);
+        const near = t ? G.dist(e.x, e.y, t.x, t.y) : 999;
+        if (near < 58) {
+          if (e.anim !== 1) {
+            G.setAnim(e, 1);
+            e.flags |= 16;
+            G.castSfx('clink', e.x, e.y);
+          }
+          yield 0.2;
+          continue;
+        }
+        if (e.anim === 1) {
+          e.flags &= ~16;
+          G.setAnim(e, 0);
+          yield 0.6;
+          continue;
+        }
+        yield G.R.range(1.2, 1.8);
+        if (!(G.ai.dist(e) < 240) || G.ai.dist(e) < 58) continue;
+        G.setAnim(e, 2);
+        G.castSfx('laserCharge', e.x, e.y);
+        yield 0.55;
+        const a = G.ai.aim(e, 0.15);
+        G.pat('fan', {
+          n: 3,
+          arc: 0.36,
+          k: 'abyss_pearl',
+          x: e.x,
+          y: e.y - 10,
+          a,
+          s: 96,
+          sfx: 'eshoot2',
+          src: 'a Tube Colony',
+        });
+        yield 0.3;
+        G.pat('ring', { n: 8, k: 'abyss_bub', x: e.x, y: e.y - 10, a: a + PI / 8, s: 62, src: 'a Tube Colony' });
+        // spat out and slow to close: get in now
+        yield 1.2;
+        G.setAnim(e, 0);
+      }
+    },
+  });
 }

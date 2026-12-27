@@ -221,4 +221,71 @@
       yield 0.5;
     },
   });
+
+  /** a shepherd the storm already took once: he plants his copper crook, and the lightning runs from it to where you stood. It goes through him too */
+  enemy('storm_shepherd', {
+    name: 'Struck Shepherd',
+    hp: 30,
+    speed: 52,
+    r: 7,
+    cost: 2,
+    color: '#a0602e',
+    light: 20,
+    draw(c, e, o) {
+      const f = e.anim === 1 ? 2 : e.anim === 2 ? 3 : floor(e.t * 5) % 2;
+      G.draw(c, 'storm_shepherd', f, e.x, e.y, o);
+      if (e.anim === 1) G.glow(c, e.x + e.face * 8, e.y - 22, 6 + e.at * 12, '#ffe45a', 0.5);
+      if (e.anim === 2 && G.frame % 6 === 0) {
+        G.part({ x: e.x + rf(-3, 3), y: e.y - 18, vy: -16, life: 0.7, col: '#5a5060', size: 2 });
+      }
+    },
+    *brain(e) {
+      yield* during(e, G.R.range(1.2, 2), (e, d) => G.ai.strafe(e, d, 80, 130));
+      const t = G.ai.target(e);
+      if (!t) {
+        yield 0.5;
+        return;
+      }
+      G.setAnim(e, 1);
+      G.castSfx('laserCharge', e.x, e.y);
+      const x0 = e.x + e.face * 8;
+      const y0 = e.y - 4;
+      const a = G.ang(x0, y0, t.x, t.y);
+      const L = min(210, G.dist(x0, y0, t.x, t.y) + 40);
+      G.strike({
+        team: 'e',
+        shape: 'line',
+        x: x0,
+        y: y0,
+        ang: a,
+        len: L,
+        w: 10,
+        delay: 0.85,
+        active: 0.16,
+        dmg: 1,
+        style: 'beam',
+        color: N.yl,
+        src: 'a Struck Shepherd',
+        sfx: 'zap',
+      });
+      // the bolt forks where it grounds
+      G.pat('fan', {
+        n: 3,
+        arc: 1.1,
+        k: 'storm_bolt',
+        x: x0 + cos(a) * L,
+        y: y0 + sin(a) * L,
+        a,
+        s: 78,
+        delay: 0.9,
+        src: 'a Struck Shepherd',
+      });
+      yield 0.9;
+      // smoking and open afterwards
+      G.setAnim(e, 2);
+      yield 0.9;
+      G.setAnim(e, 0);
+      yield 0.3;
+    },
+  });
 }

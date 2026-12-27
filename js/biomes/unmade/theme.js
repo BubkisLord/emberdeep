@@ -38,7 +38,7 @@
       { type: 'unmade_ball', weight: 5 },
       { type: 'unmade_lamp', weight: 2 },
     ],
-    enemies: ['unmade_scrib', 'unmade_stick', 'unmade_dot', 'unmade_rub', 'unmade_square'],
+    enemies: ['unmade_scrib', 'unmade_stick', 'unmade_dot', 'unmade_rub', 'unmade_square', 'unmade_trace'],
     miniboss: 'unmade_draft',
     boss: 'unmade_draughtsman',
     bosses: ['unmade_draughtsman'],

@@ -4,7 +4,7 @@
   const PI = Math.PI;
   const { sin, cos, abs, min } = Math;
   const kit = G.kits.floor6;
-  const { during, lane, rush, stomp, enemy } = kit;
+  const { area, inA, during, lane, rush, stomp, enemy } = kit;
   const shared = G.kits.carnival;
   const { N, BALLS } = shared;
 
@@ -281,6 +281,86 @@
       }
       G.setAnim(e, 0);
       yield 0.8;
+    },
+  });
+
+  /** the strongman: he lobs a cannonball where you are going, or stamps a ring out of the boards */
+  G.fxTypes.carnival_lob = (x, y, o) =>
+    G.part({
+      x,
+      y,
+      life: o.t,
+      fn(c, q) {
+        const u = min(1, q.t / q.life);
+        const bx = Math.round(x + (o.x2 - x) * u);
+        const by = Math.round(y + (o.y2 - y) * u - sin(u * PI) * 56);
+        c.fillStyle = 'rgba(0,0,0,.35)';
+        c.fillRect(Math.round(x + (o.x2 - x) * u) - 3, Math.round(y + (o.y2 - y) * u) + 4, 7, 2);
+        c.fillStyle = '#26262e';
+        c.fillRect(bx - 3, by - 2, 7, 5);
+        c.fillRect(bx - 2, by - 3, 5, 7);
+        c.fillStyle = '#5a5a6a';
+        c.fillRect(bx - 2, by - 2, 2, 2);
+      },
+    });
+  enemy('carnival_strong', {
+    name: 'Strongman',
+    hp: 62,
+    speed: 34,
+    r: 11,
+    cost: 4,
+    heavy: true,
+    color: '#843a40',
+    draw(c, e, o) {
+      const f = e.anim === 1 ? 2 : e.anim === 2 ? 3 : Math.floor(e.t * 4) % 2;
+      G.draw(c, 'carnival_strong', f, e.x, e.y, o);
+    },
+    *brain(e) {
+      yield* during(e, G.R.range(1.2, 1.8), (e, d) => G.ai.chase(e, d));
+      const t = G.ai.target(e);
+      if (!t) {
+        yield 0.5;
+        return;
+      }
+      G.setAnim(e, 1);
+      G.castSfx('laserCharge', e.x, e.y);
+      yield 0.55;
+      if (G.dist(e.x, e.y, t.x, t.y) > 60) {
+        const A = area(e);
+        const [x, y] = inA(A, t.x + (t.vx || 0) * 0.6, t.y + (t.vy || 0) * 0.6, 20);
+        G.setAnim(e, 2);
+        G.castFx('carnival_lob', Math.round(e.x), Math.round(e.y - 26), {
+          x2: Math.round(x),
+          y2: Math.round(y),
+          t: 0.9,
+        });
+        G.strike({
+          team: 'e',
+          shape: 'circle',
+          x: Math.round(x),
+          y: Math.round(y),
+          r: 26,
+          delay: 0.9,
+          active: 0.14,
+          dmg: 1,
+          style: 'blast',
+          color: N.rd,
+          src: 'a Strongman',
+          sfx: 'stomp',
+        });
+        G.pat('ring', { n: 8, k: 'carnival_corn', x, y, a: G.R.range(0, PI), s: 64, delay: 0.92, src: 'a Strongman' });
+        yield 1;
+      } else {
+        // too close to throw: he stamps, and the boards ring out all round but one way
+        yield 0.15;
+        G.setAnim(e, 0);
+        stomp(e, 6);
+        const a = G.ai.aim(e) + G.R.pick([-1, 1]) * 1.6;
+        G.pat('ring', { n: 16, k: 'carnival_corn', x: e.x, y: e.y, a, s: 74, gap: [a, 0.45], src: 'a Strongman' });
+        yield 0.5;
+      }
+      G.setAnim(e, 0);
+      yield 0.6;
     },
   });
 }

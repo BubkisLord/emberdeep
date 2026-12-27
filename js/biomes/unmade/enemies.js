@@ -234,4 +234,76 @@
       yield 0.5;
     },
   });
+
+  /** a tracing: it walks the very steps somebody took a moment ago, and the line it leaves stays wet for a while. Never double back on yourself */
+  enemy('unmade_trace', {
+    name: 'Tracing',
+    hp: 22,
+    speed: 90,
+    r: 7,
+    cost: 2,
+    color: '#9a9aa8',
+    draw(c, e, o) {
+      G.draw(c, 'unmade_trace', e.anim === 1 ? 4 : floor(e.t * 8) % 4, e.x, e.y, { ...o, alpha: 0.88 });
+    },
+    *brain(e) {
+      const D = e.data;
+      const LAG = 84;
+      let d = G.DT;
+      let ink = 0;
+      let shot = 2.5;
+      for (;;) {
+        let t = D.sub ? G.player(D.sub) : null;
+        if (!t || t.downed || t.dead) {
+          t = G.ai.target(e);
+          D.sub = t && t.id;
+          D.path = [];
+        }
+        if (!t) {
+          d = (yield 0.3) || G.DT;
+          continue;
+        }
+        D.path.push([t.x, t.y]);
+        if (D.path.length > LAG) {
+          const [x, y] = D.path.shift();
+          const gap = G.dist(e.x, e.y, x, y);
+          if (gap > 1) G.ai.go(e, G.ang(e.x, e.y, x, y), min(130, gap / d), d);
+        }
+        if ((ink += d) > 0.3) {
+          ink = 0;
+          G.strike({
+            team: 'e',
+            shape: 'circle',
+            x: round(e.x),
+            y: round(e.y),
+            r: 6,
+            delay: 0.5,
+            active: 1.6,
+            tick: 1,
+            dmg: 1,
+            style: 'void',
+            color: N.ink,
+            src: 'a wet line',
+          });
+        }
+        if ((shot -= d) < 0) {
+          shot = G.R.range(2.6, 3.4);
+          G.setAnim(e, 1);
+          G.pat('fan', {
+            n: 3,
+            arc: 0.45,
+            k: 'unmade_dart',
+            x: e.x,
+            y: e.y - 6,
+            a: G.ang(e.x, e.y, t.x, t.y),
+            s: 90,
+            delay: 0.45,
+            sfx: 'eshoot',
+            src: 'a Tracing',
+          });
+        } else if (e.anim === 1 && e.at > 0.5) G.setAnim(e, 0);
+        d = (yield 0) || G.DT;
+      }
+    },
+  });
 }
