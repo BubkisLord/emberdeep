@@ -54,7 +54,7 @@
     enemies: ['abyss_lantern', 'abyss_puffer', 'abyss_jelly', 'abyss_crab', 'abyss_eel'],
     miniboss: 'abyss_diver',
     boss: 'abyss_leviathan',
-    bosses: ['abyss_leviathan'],
+    bosses: ['abyss_leviathan', 'abyss_knell'],
     hazardStyle: { haz: 0.4, spec: 0.5, pit: 0.8, low: 0.6 },
     music: { root: 43, scale: 'dorian', bpm: 84, mood: 'deep' },
     onTile(p, t) {

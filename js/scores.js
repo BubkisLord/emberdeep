@@ -19,6 +19,9 @@
 {
   const H = n => 'x' + '-'.repeat(n - 1);
   const Z = n => '.'.repeat(n);
+  // a plain hunt on six bells: every row swaps neighbours, and after twelve rows they are back in rounds (Old Knell)
+  const HUNT =
+    '7e 6e 4e 2e 1e 0e 6e 7e 2e 4e 0e 1e 6e 2e 7e 0e 4e 1e 2e 6e 0e 7e 1e 4e 2e 0e 6e 1e 7e 4e 0e 2e 1e 6e 4e 7e 0e 1e 2e 4e 6e 7e 1e 0e 4e 2e 7e 6e 1e 4e 0e 7e 2e 6e 4e 1e 7e 0e 6e 2e 4e 7e 1e 6e 0e 2e 7e 4e 6e 1e 2e 0e';
   G.scores = {
     // ------------------------------------------------------------ BIOMES
     bonecrypt: {
@@ -1716,6 +1719,46 @@
         },
       ],
     },
+    abyss_knell: {
+      n: 'Rounds for a Drowned Tower',
+      bpm: [72, 80, 92],
+      m: 12,
+      root: 38,
+      sc: 'minor',
+      rv: 'vast',
+      ec: [6, 0.35, 1400],
+      up: [0, 0, 1], // change ringing: a plain hunt on drowned bells that never stops turning, under a chorale with nobody left to sing it. Only here: the method
+      form: ['A', 'AB', 'XA'],
+      ch: { A: '0 0 5 5 3 3 4 4', B: '5 5 3 3 0 0 4 4', X: '0 5 3 4' },
+      hs: 'braam',
+      ho: 0,
+      hd: 'timp',
+      end: 'bell',
+      th: 'tuba',
+      ps: [
+        { b: 'ar', i: 'bell', o: 1, l: HUNT, ec: 0.3, wet: 0.7, v: 0.9 },
+        { b: 'pd', i: 'drone', o: 0, p: H(12), ped: 1, k: [0, 4], f: ['lowpass', 700, 1, 0.09, 300], v: 1.6 },
+        { b: 'bs', i: 'tuba', o: -1, at: 1, p: 'x-----------x-----f-----', v: 1.1 },
+        {
+          b: 'ld',
+          i: 'choir',
+          o: 1,
+          at: 2,
+          gl: 0.3,
+          len: 1,
+          wet: 0.8,
+          A: '4h. | 2h 4q | 5h. | 7h 5q | 3h. | 5h 3q | 4h. | 6h 1q',
+          B: '7h. | 5h 7q | 5h. | 3h 5q | 4h. | 2h 0q | 1h. | 4h.',
+          X: '9h 7q | 7h 9q | 10h 7q | 6h 8q',
+        },
+        { b: 'ar', i: 'bell', o: 2, at: 3, l: HUNT, sh: 2, pan: 0.5, v: 0.55, ec: 0, wet: 0.5 },
+        { b: 'ct', i: 'trb', o: 0, at: 4, k: [0, 4], p: 'x-----x-----', v: 1.2 },
+        { b: 'dr', kit: { chain: Z(18) + 'o' + Z(5), creak: Z(40) + 'o' + Z(7) } },
+        { b: 'dr', at: 1, kit: { timp: 'x...........x.....x.....' } },
+        { b: 'dr', at: 2, kit: { gran: 'x.....x.....', clank: '...o.....o..' } },
+        { b: 'dr', at: 4, kit: { taiko: 'x..x..x.xx.x', gong: 'o' + Z(47), timp: 'x.....x.....' } },
+      ],
+    },
     storm_giant: {
       n: 'The Sky That Fell',
       bpm: [100, 110, 122],
@@ -2142,6 +2185,18 @@ G.mixdown = {
     dr4: 0.41,
     dr5: 0.23,
   },
+  abyss_knell: {
+    ar: 0.71,
+    pd: 0.43,
+    bs: 0.67,
+    ld: 1.02,
+    ar2: 0.65,
+    ct: 0.85,
+    dr: 2.58,
+    dr2: 0.68,
+    dr3: 0.46,
+    dr4: 0.25,
+  },
   storm_giant: {
     dr: 0.41,
     dr2: 1.43,
@@ -2291,6 +2346,7 @@ G.levels = {
     X: [0, 0, 0, 0, 1.41, 1.41],
   },
   abyss_leviathan: { A: [1.56, 1.48, 1.35, 1.31, 1.18, 1.18], B: [0, 0, 1.2, 1.17, 0, 0], X: [0, 0, 0, 0, 1.06, 1.06] },
+  abyss_knell: { A: [3.21, 1.88, 1.36, 1.35, 1.21, 1.21], B: [0, 0, 1.36, 1.35, 0, 0], X: [0, 0, 0, 0, 1.19, 1.19] },
   storm_giant: { A: [3.18, 2.46, 1.71, 1.63, 1.45, 1.45], B: [0, 0, 1.52, 1.46, 0, 0], X: [0, 0, 0, 0, 1.25, 1.25] },
   carnival_ringmaster: {
     A: [1.7, 1.67, 1.51, 1.48, 1.41, 1.41],
