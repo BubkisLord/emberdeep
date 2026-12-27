@@ -29,9 +29,9 @@
       SEAT[id] = { id, x: t.x + s * 33, y: t.y + 4, face: -s, out: [t.x + s * 34, t.y + 20], t };
     });
   }
-  const STOOLS = [312, 338, 412].map(x => [x, 160]);
+  const STOOLS = [312, 338, 412, 386].map(x => [x, 160]);
   // the ones who are not Nan's sit up at the bar
-  ['gambler', 'angler', 'gravedigger'].forEach((id, i) => {
+  ['gambler', 'angler', 'gravedigger', 'lamplighter'].forEach((id, i) => {
     const [x, y] = STOOLS[i];
     SEAT[id] = { id, x, y, face: i > 1 ? -1 : 1, out: [x, y + 15], bar: 1 };
   });

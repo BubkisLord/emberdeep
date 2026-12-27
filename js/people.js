@@ -12,6 +12,7 @@
     gambler: 'Fitch',
     angler: 'Gil',
     gravedigger: 'Hob',
+    lamplighter: 'Nell',
   };
   P.tavern = 'The Sixth Bowl';
   /** what each hero says about their own trade */
@@ -60,6 +61,11 @@
       'Dig in when it swings. You cannot hit a man who is under the floor.',
       'Everything I bury gets up again and works for me.',
       'I am slow with the shovel. I only need to be right once.',
+    ],
+    lamplighter: [
+      'Put the lamps up before the trouble starts. Then make it come through them.',
+      'Two lamps close together, and the wire between them does half my work.',
+      'Never fight in the dark if you can help it. I always can.',
     ],
   };
   P.folk = {

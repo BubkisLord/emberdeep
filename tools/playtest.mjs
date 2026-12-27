@@ -31,7 +31,18 @@ const list = s =>
       const m = x.match(/^(\d+)-(\d+)$/);
       return m ? Array.from({ length: m[2] - m[1] + 1 }, (_, i) => +m[1] + i) : [isNaN(+x) ? x : +x];
     });
-const ALL = ['warden', 'cinderwitch', 'falconer', 'shade', 'tinker', 'chorister', 'gambler', 'angler', 'gravedigger'];
+const ALL = [
+  'warden',
+  'cinderwitch',
+  'falconer',
+  'shade',
+  'tinker',
+  'chorister',
+  'gambler',
+  'angler',
+  'gravedigger',
+  'lamplighter',
+];
 const cls = !A.cls || A.cls === 'all' ? ALL : list(A.cls);
 const seeds = list(A.seeds || '1');
 const BF = {

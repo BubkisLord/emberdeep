@@ -368,6 +368,24 @@
     {},
   );
 
+  relic(
+    'rare',
+    'lampoil',
+    'Can of Lamp Oil',
+    "Your lamps' wires also slow what they burn, and lamps burn 4s longer.",
+    { classes: ['lamplighter'] },
+    `
+  ....ss......  ...sSSs.....  ...ssss.....  ..sSSSSs..ss  .sSWSSSSsSs.  .sSWSSSSSs..  .sSSSSSSs...  .sSSSSSSs...  .sSSSSSSs...  .ssssssss...  ..GGGGGG....  ............`,
+    'The wires burn 30% hotter.',
+    {},
+    'Planting a lamp grows 1 shield, at most every 10s.',
+    {
+      onAbility(p, k) {
+        if (k === 'a1' && p.shield < 2 && every(p, 'lo3', 10)) G.shieldPlayer(p, 1, 2);
+      },
+    },
+  );
+
   // ═════════ epic ═════════
   /** a phantom bell drops on a foe: a second of warning, then a heavy blow and a stun */
   const bellDrop = (p, e, n) => {

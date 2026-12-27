@@ -287,6 +287,7 @@
     gambler: '#2f7a56',
     angler: '#b0504a',
     gravedigger: '#7c6a48',
+    lamplighter: '#a86a28',
   };
   const add = n => {
     n = { max: 1, req: [], ...n };
@@ -1628,6 +1629,48 @@
           return false;
         },
       },
+    ],
+  ]);
+  hero('lamplighter', FLIP(W2), [
+    'a2:vault',
+    ['perk', 'n_four', 'One More Post', 'One more lamp can burn at a time.', ['two', '#ffd27a', '#5a4a30']],
+    'a1:lantern',
+    'a1:beacon',
+    ['perk', 'n_wick', 'Long Wick', 'Lamps burn 6s longer.', ['clock', '#ffd27a', '#28405a']],
+    [
+      'perk',
+      'n_spark',
+      'Spark Gap',
+      'Lamps further apart still wire together: up to 170 px instead of 130.',
+      ['bolt', '#fff0a0', '#7a5a20'],
+    ],
+    'fire:oil',
+    'a2:snuff',
+    [
+      'perk',
+      'n_glow',
+      'Warm Glow',
+      "Standing in a lamp's light during a fight heals 1, at most every 15s.",
+      ['heart', '#ffd27a', '#8a3a20'],
+    ],
+    ['perk', 'n_bang', 'Bad Wiring', 'Lamp posts burst into flame when they go out.', ['flame', '#ff9a3c', '#5a2410']],
+    'ult:dawn',
+    ['perk', 'n_oil', 'Good Oil', 'The wires burn 50% hotter.', ['drop', '#ffd27a', '#6a4a20']],
+    'ult:gasworks',
+    'fire:flint',
+    [
+      'pact',
+      'n_dark',
+      'Lights Out',
+      'In the light you hit 45% harder instead of 20%. Out of it, you hit 20% less.',
+      ['skull', '#e0524a', '#3a1420'],
+    ],
+    [
+      'perk',
+      'n_street',
+      "The Lamplighter's Round",
+      'CAPSTONE. Lighting a lamp while three are already burning sets every wire white-hot for 2s.',
+      ['crown', '#ffd86a', '#a8762a'],
     ],
   ]);
   // the Angler took the Puppeteer's place: upgrades bought for one carry over to the same spot on the other's tree
