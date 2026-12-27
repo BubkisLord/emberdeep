@@ -62,7 +62,7 @@
     ],
     miniboss: 'carnival_horse',
     boss: 'carnival_ringmaster',
-    bosses: ['carnival_ringmaster'],
+    bosses: ['carnival_ringmaster', 'carnival_lion'],
     hazardStyle: { haz: 0.5, spec: 0.5, pit: 0.7, low: 0.7 },
     music: { root: 48, scale: 'minor', bpm: 140, mood: 'circus' },
     onTile(p, t) {
