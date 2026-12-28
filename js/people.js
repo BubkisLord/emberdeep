@@ -14,6 +14,7 @@
     gravedigger: 'Hob',
     lamplighter: 'Nell',
     werewolf: 'Garrow',
+    vampire: 'Mirela',
   };
   P.tavern = 'The Sixth Bowl';
   /** what each hero says about their own trade */
@@ -72,6 +73,11 @@
       'Four swings, then the bite. Rend first, so there is something to bite into.',
       'Keep hitting and the moon comes up faster. Stop to think and you lose it.',
       'When I turn, stand behind me. Not too close behind.',
+    ],
+    vampire: [
+      'A taste first, then supper. Four little darts and anything will do.',
+      'I have very little blood of my own. I borrow it back, close up.',
+      'When it goes wrong I am a cloud of bats. It goes wrong less than you think.',
     ],
   };
   P.folk = {

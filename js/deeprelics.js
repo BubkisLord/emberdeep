@@ -481,6 +481,20 @@
     {},
   );
 
+  relic(
+    'rare',
+    'silverchalice',
+    'Silver Chalice',
+    'Each foe your bite drains fills 6% of your ultimate.',
+    { classes: ['vampire'] },
+    `
+  ............  ..kSSSSSSk..  ..kWrRRrSk..  ..kSrRRrSk..  ...kSrrSk...  ....kSSk....  .....kk.....  .....SS.....  .....SS.....  ....kSSk....  ...kSSSSk...  ...kkkkkk...`,
+    'It fills 10% instead.',
+    {},
+    'Each drain also takes 1s off Bat Form.',
+    {},
+  );
+
   // ═════════ fusions ═════════
   F('f_curfew', 'bellclapper', 'chalkline', 'Curfew', 'Every toll also draws a ring of chalk around you for 4s.', {});
   G.on('r_tolled', (p, x, y) => {

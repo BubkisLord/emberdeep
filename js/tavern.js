@@ -31,7 +31,7 @@
   }
   const STOOLS = [312, 338, 412, 386, 286, 362].map(x => [x, 160]);
   // the ones who are not Nan's sit up at the bar
-  ['gambler', 'angler', 'gravedigger', 'lamplighter', 'werewolf'].forEach((id, i) => {
+  ['gambler', 'angler', 'gravedigger', 'lamplighter', 'werewolf', 'vampire'].forEach((id, i) => {
     const [x, y] = STOOLS[i];
     SEAT[id] = { id, x, y, face: x < 362 ? 1 : -1, out: [x, y + 15], bar: 1 };
   });

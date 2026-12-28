@@ -270,6 +270,18 @@
     'Each kill as the wolf adds twice as much time.',
   );
 
+  // ───────── Vampire ─────────
+  relic(
+    'batwing',
+    'Dried Bat Wing',
+    'Leaving Bat Form, you come down in a burst of bats that nips every foe around you and tastes each.',
+    { classes: ['vampire'] },
+    `
+  ............  .k........k.  .kk......kk.  .kuk....kuk.  .kuuk..kuuk.  .kuuukkuuuk.  ..kuuRRuuk..  ...kuRRuk...  ....kkkk....  ............  ............  ............`,
+    'The burst reaches further.',
+    'It also stuns for 0.6s.',
+  );
+
   Object.assign(G.fxTypes, {
     r_tinder(x, y) {
       G.part({ x, y, shape: 'ring', r0: 6, r1: 60, life: 0.35, col: '#c8641e', size: 2 });

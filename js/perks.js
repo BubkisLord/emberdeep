@@ -289,6 +289,7 @@
     gravedigger: '#7c6a48',
     lamplighter: '#a86a28',
     werewolf: '#7a6a58',
+    vampire: '#8a2838',
   };
   const add = n => {
     n = { max: 1, req: [], ...n };
@@ -1705,7 +1706,7 @@
       'perk',
       'g_hide',
       'Thick Hide',
-      'As the wolf, blows take half as much off you instead of 30% less.',
+      'As the wolf, half of all blows glance off you instead of three in ten.',
       ['shield', '#c8a880', '#5a4a3a'],
     ],
     [
@@ -1737,6 +1738,55 @@
       'g_alpha',
       'Leader of the Pack',
       'CAPSTONE. Turning into the wolf gives allies near you Might for 6s, and every bite on a torn foe tears everything around it.',
+      ['crown', '#ffd86a', '#a8762a'],
+    ],
+  ]);
+  hero('vampire', W3, [
+    'a1:mist',
+    ['perk', 'v_fangs', 'Long Fangs', 'Bite reaches half as far again.', ['skull', '#fff', '#8a1428']],
+    'a2:chill',
+    'a1:coffin',
+    [
+      'perk',
+      'v_taste',
+      'Acquired Taste',
+      'Foes are marked for supper after three tastes instead of four.',
+      ['drop', '#ff6a6a', '#4a0a18'],
+    ],
+    ['perk', 'v_wings', 'Night Wings', 'Bat Form lasts 0.6s longer.', ['wing', '#ff6a6a', '#2a1a2e']],
+    'fire:rapier',
+    'a2:price',
+    ['perk', 'v_heart', 'Cold Heart', '+1 max health.', ['heart', '#c8b8d0', '#4a0a18'], { stats: { maxHp: 1 } }],
+    [
+      'perk',
+      'v_hunger',
+      'Bottomless',
+      'Your hunger starts at 3 health instead of 2: bites heal twice as much and bite twice as hard.',
+      ['drop', '#d0303e', '#2a1a2e'],
+    ],
+    'ult:feast',
+    [
+      'perk',
+      'v_noble',
+      'Noblesse Oblige',
+      'Every foe you drain takes 2s off Bat Form.',
+      ['crown', '#ff6a6a', '#4a0a18'],
+    ],
+    'ult:bond',
+    'fire:fan',
+    [
+      'pact',
+      'v_curse',
+      'The Old Curse',
+      'Your max health drops by 2, but every bite gives back 1 more.',
+      ['skull', '#e0524a', '#3a1420'],
+      { stats: { maxHp: -2 } },
+    ],
+    [
+      'perk',
+      'v_elder',
+      'The Elder',
+      'CAPSTONE. Bite drains any foe but a boss below half its health, not a third. Bites on bosses go 50% deeper, and draining a foe leaves you untouchable for 1s.',
       ['crown', '#ffd86a', '#a8762a'],
     ],
   ]);
