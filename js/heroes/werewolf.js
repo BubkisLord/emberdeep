@@ -370,7 +370,7 @@
     name: 'Werewolf',
     title: 'Bitten on the Moor',
     botRange: 34,
-    stats: { maxHp: 12, speed: 80, ultGain: 0.55 },
+    stats: { maxHp: 12, speed: 80, ultGain: 0.8 },
     blurb:
       "A shepherd who went out after a lost ewe and came home three days later with someone else's teeth. Keeps the wolf on a short chain. Lets it off when the moon is full.",
     primary: {
@@ -380,8 +380,9 @@
     },
     passive: {
       name: 'Bloodlust',
-      desc: 'Every hit that comes soon after the last adds to your streak, up to 10. The higher it runs, the faster the moon fills: from half as fast as anyone else to half as fast again. Stop hitting and it is gone.',
+      desc: 'The moon fills with the damage you deal: the harder you hit, the faster it comes. Keep the blows coming, each soon after the last, and it fills up to half as fast again.',
     },
+
     dashDur: 0.16,
     dashMul: 1.6,
     dashDesc: 'Lope: a low quick run.',
@@ -462,9 +463,9 @@
     onHit(p, d, e, o) {
       if (o.noHook) return d;
       addStreak(p, p.data.preyId === e.id && G.time < p.data.preyT ? 2 : 1);
-      // the moon fills on top of the usual: up to 1.8 times as fast with a full streak
+      // damage fills the moon as it does anyone's ultimate; a running streak adds up to half again
       const n = streak(p);
-      const k = 0.18 * n * (R_(p, 'g_feral') ? 1.5 : 1);
+      const k = 0.05 * n * (R_(p, 'g_feral') ? 1.5 : 1);
       moon(p, ((d * 0.16 * k) / G.scale().hp) * (1 + 0.8 * (G.players.length - 1)));
       let m = d;
       if (p.data.preyId === e.id && G.time < p.data.preyT) m *= 1.3;
