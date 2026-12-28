@@ -282,6 +282,18 @@
     'It also stuns for 0.6s.',
   );
 
+  // ───────── Pirate ─────────
+  relic(
+    'deadmanscoin',
+    "Dead Man's Coin",
+    "Every dead man's round you fire takes 2s off Powder Keg.",
+    { classes: ['pirate'] },
+    `
+  ............  ....kkkk....  ...kGGGGk...  ..kGYkkYGk..  ..kGkGGkGk..  ..kGGkkGGk..  ..kGkGGkGk..  ..kGYkkYGk..  ...kGGGGk...  ....kkkk....  ............  ............`,
+    'It takes 3s off instead.',
+    "Your first shot after Powder Keg goes off is a dead man's round too.",
+  );
+
   Object.assign(G.fxTypes, {
     r_tinder(x, y) {
       G.part({ x, y, shape: 'ring', r0: 6, r1: 60, life: 0.35, col: '#c8641e', size: 2 });

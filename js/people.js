@@ -15,6 +15,7 @@
     lamplighter: 'Nell',
     werewolf: 'Garrow',
     vampire: 'Mirela',
+    pirate: 'Morrow',
   };
   P.tavern = 'The Sixth Bowl';
   /** what each hero says about their own trade */
@@ -78,6 +79,11 @@
       'A taste first, then supper. Four little darts and anything will do.',
       'I have very little blood of my own. I borrow it back, close up.',
       'When it goes wrong I am a cloud of bats. It goes wrong less than you think.',
+    ],
+    pirate: [
+      'Six in the wheel. Count them. The last one is the one that counts.',
+      'Watch the notch, not the foe. Fast hands, then fire.',
+      'Roll them a keg, then put a round through it. Old habit.',
     ],
   };
   P.folk = {

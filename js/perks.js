@@ -290,6 +290,7 @@
     lamplighter: '#a86a28',
     werewolf: '#7a6a58',
     vampire: '#8a2838',
+    pirate: '#a86a20',
   };
   const add = n => {
     n = { max: 1, req: [], ...n };
@@ -1787,6 +1788,60 @@
       'v_elder',
       'The Elder',
       'CAPSTONE. Bite drains any foe but a boss below half its health, not a third. Bites on bosses go 50% deeper, and draining a foe leaves you untouchable for 1s.',
+      ['crown', '#ffd86a', '#a8762a'],
+    ],
+  ]);
+  hero('pirate', FLIP(W3), [
+    'a1:boot',
+    [
+      'perk',
+      'c_steady',
+      'Steady Hands',
+      'The gold notch is wider, and a fumble costs you half as long.',
+      ['hands', '#ffd060', '#5a3a14'],
+    ],
+    'a2:chain',
+    'a1:grog',
+    ['perk', 'c_seventh', 'Seventh Chamber', 'Your revolver holds seven rounds.', ['ring', '#ffd060', '#3a2a18']],
+    [
+      'perk',
+      'c_roll',
+      'Load on the Roll',
+      'Every dash slips a round into the cylinder.',
+      ['boot', '#ffd060', '#28344e'],
+    ],
+    'fire:blunderbuss',
+    'a2:overboard',
+    [
+      'perk',
+      'c_spin',
+      'Cutlass Spin',
+      'The cutlass loads one more round, and Fast Hands takes 1.5s off it.',
+      ['sword', '#e8e0d0', '#5a3a14'],
+    ],
+    ['perk', 'c_powder', 'Dry Powder', 'Powder kegs blow a quarter wider.', ['flame', '#ff9a3c', '#5a2410']],
+    'ult:colours',
+    [
+      'perk',
+      'c_deadman',
+      "Dead Man's Aim",
+      "The dead man's round hits more than three times as hard instead of two and a half.",
+      ['skull', '#ff6a3a', '#3a1420'],
+    ],
+    'ult:fan',
+    'fire:pepperbox',
+    [
+      'pact',
+      'c_spot',
+      'The Black Spot',
+      "Your revolver holds only four rounds, but the dead man's round hits four times as hard.",
+      ['skull', '#e0524a', '#3a1420'],
+    ],
+    [
+      'perk',
+      'c_captain',
+      "Captain's Hands",
+      "CAPSTONE. Fast Hands fills every chamber with a dead man's round.",
       ['crown', '#ffd86a', '#a8762a'],
     ],
   ]);

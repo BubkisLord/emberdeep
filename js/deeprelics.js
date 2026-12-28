@@ -495,6 +495,20 @@
     {},
   );
 
+  relic(
+    'rare',
+    'powderhorn',
+    'Powder Horn',
+    'Fast Hands gives allies near you Haste for 2s.',
+    { classes: ['pirate'] },
+    `
+  ............  .........kk.  ........kGGk  .......kGGk.  .kkkk.kGGk..  kgGGGkGGk...  kgGYGGGk....  kggGGGk.....  .kggGk......  ..kkk.......  ............  ............`,
+    'The Haste lasts 3s.',
+    {},
+    'You get the Haste as well.',
+    {},
+  );
+
   // ═════════ fusions ═════════
   F('f_curfew', 'bellclapper', 'chalkline', 'Curfew', 'Every toll also draws a ring of chalk around you for 4s.', {});
   G.on('r_tolled', (p, x, y) => {
