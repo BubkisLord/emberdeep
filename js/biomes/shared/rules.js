@@ -994,6 +994,7 @@
     'carnival',
     'unmade',
     'museum',
+    'court',
   ]) {
     G.on('boot', () => {
       const th = G.themes[id];

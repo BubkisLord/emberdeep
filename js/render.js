@@ -851,7 +851,7 @@
       G.pen(c).ell(x, y, e.r, e.r, '#9fe6ff');
       c.globalAlpha = 1;
     }
-    if (f & 8) {
+    if (f & 8 && !(G.courtAsleep && G.courtAsleep(e))) {
       for (let i = 0; i < 3; i++) {
         const a = G.time * 5 + i * 2.1;
         G.dot(c, x + Math.cos(a) * e.r, y - e.r - 4 + Math.sin(a) * 2, 3, '#ffe97a');
