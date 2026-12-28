@@ -63,8 +63,8 @@
       'I am slow with the shovel. I only need to be right once.',
     ],
     lamplighter: [
-      'Put the lamps up before the trouble starts. Then make it come through them.',
-      'Two lamps close together, and the wire between them does half my work.',
+      'Throw the lamps where the trouble is, then walk the wire through it.',
+      'Every lamp is tied to me by a burning wire. Where I go, the fire follows.',
       'Never fight in the dark if you can help it. I always can.',
     ],
   };

@@ -1,5 +1,5 @@
 // The Lamplighter — kit, lamps and the wires between them, ability variants.
-// She plants lamps. Lamps near each other are joined by a burning wire, and foes in a lamp's light take more from her.
+// She throws lamps. Every lamp is wired to her and to the lamps near it; a wire burns what it touches, so where she walks drags fire.
 'use strict';
 {
   const {
@@ -64,18 +64,21 @@
   const lamps = p => G.minions.filter(m => m.pid === p.id && LAMP.includes(m.type) && m.life > 0);
   const posts = p => mine(p, 'h_lamp');
   const cap = p => 3 + (R_(p, 'n_four') ? 1 : 0);
-  const lampLife = p => 14 + (R_(p, 'n_wick') ? 6 : 0) + (has(p, 'lampoil') ? 4 : 0);
-  const span = p => (R_(p, 'n_spark') ? 170 : 130);
-  /** everything that counts as a light: lamps, and her own lantern while it is lit */
-  const lights = p => {
+  const lampLife = p => 12 + (R_(p, 'n_wick') ? 6 : 0) + (has(p, 'lampoil') ? 4 : 0);
+  const span = p => (R_(p, 'n_spark') ? 190 : 150);
+  const THROW = 150;
+  const lanternOn = p => G.time < (p.data.lantern || 0);
+  /** the ends of her wires: every lamp, and Nell herself. r is how far its light reaches (0: no light) */
+  const nodes = p => {
     const L = lamps(p).map(m => ({ x: m.x, y: m.y, r: m.type === 'h_beacon' ? 80 : 64 }));
-    if (G.time < (p.data.lantern || 0)) L.push({ x: p.x, y: p.y, r: 56, you: 1 });
+    if (!p.dead && !p.downed) L.push({ x: p.x, y: p.y, r: lanternOn(p) ? 56 : 0, you: 1 });
     return L;
   };
+  const lights = p => nodes(p).filter(q => q.r > 0);
   const lit = (p, x, y) => lights(p).some(q => G.dist(q.x, q.y, x, y) < q.r);
-  /** pairs of lights near enough to be wired together */
+  /** pairs of ends near enough to be wired together */
   const wires = p => {
-    const L = lights(p);
+    const L = nodes(p);
     const out = [];
     const s = span(p);
     for (let i = 0; i < L.length; i++) {
@@ -93,18 +96,45 @@
     return hypot(x - a.x - dx * u, y - a.y - dy * u);
   };
   const hot = p => G.time < (p.data.street || 0);
-  /** plant a lamp. The oldest goes out when there are too many */
+  /** plant a lamp. With too many burning, the one furthest from the new one goes out, so the street follows her */
   const plant = (p, x, y, life, o = {}) => {
     const q = G.blocked(x, y, 4, false) ? G.heroKit.landing(p, x, y) : { x, y };
     if (!o.free) {
       const L = posts(p).filter(m => !m.data.free);
-      if (L.length >= cap(p)) G.delMinion(L.sort((a, b) => a.life - b.life)[0]);
-      if (R_(p, 'n_street') && L.length >= 3) p.data.street = max(p.data.street || 0, G.time + 2);
+      if (L.length >= cap(p)) {
+        const far = L.sort((a, b) => G.dist(b.x, b.y, q.x, q.y) - G.dist(a.x, a.y, q.x, q.y))[0];
+        if (R_(p, 'n_bang')) bang(p, far);
+        G.delMinion(far);
+      }
+      const D = p.data;
+      D.lit = (D.lit || 0) + 1;
+      // the capstone: every fifth lamp lit sets the wires white-hot
+      if (R_(p, 'n_street') && D.lit % 5 === 0) {
+        D.street = max(D.street || 0, G.time + 2);
+        G.float(p.x, p.y - 22, 'WHITE-HOT', '#fff4c0');
+      }
     }
-    G.addMinion(p, o.type || 'h_lamp', q.x, q.y, life, o.free ? { free: 1 } : {});
+    G.addMinion(p, o.type || 'h_lamp', q.x, q.y, life, o.free ? { free: 1, ...(o.tag || {}) } : {});
     G.castFx('h_kindle', round(q.x), round(q.y), {});
     G.castSfx('fire', q.x, q.y);
   };
+  /** a lamp going out with a bang (Bad Wiring) */
+  const bang = (p, m) => G.nova(p, m.x, m.y, 40, 22 * more(p), { color: '#ff9a3c', status: { burn: 2 }, sfx: 'fire' });
+  /** a lamp flying from her hand to where it lands */
+  FX.h_toss = (x, y, o) =>
+    fnPart(o.t, (c, q) => {
+      const k = min(1, q.t / q.life);
+      const X = x + (o.x2 - x) * k;
+      const Y = y + (o.y2 - y) * k - sin(k * Math.PI) * 26;
+      plot(c, X, Y - 1, 3, '#ffd27a');
+      plot(c, X, Y - 2, 1, '#fff4c0');
+      for (let i = 1; i < 4; i++) {
+        const u = max(0, k - i * 0.07);
+        const tx = x + (o.x2 - x) * u;
+        const ty = y + (o.y2 - y) * u - sin(u * Math.PI) * 26;
+        plot(c, tx, ty, 1, i < 2 ? '#ff9a3c' : '#c8501c');
+      }
+    });
   FX.h_kindle = (x, y) => {
     G.burst(x, y - 18, 10, FLAME, 50, 0.4);
     G.part({ x, y: y - 18, shape: 'ring', r0: 3, r1: 18, life: 0.3, col: '#ffd27a', size: 1 });
@@ -140,7 +170,7 @@
     },
     draw: drawLamp('h_lamp', 20),
     end(m, p) {
-      if (p && R_(p, 'n_bang')) G.nova(p, m.x, m.y, 40, 22, { color: '#ff9a3c', status: { burn: 2 }, sfx: 'fire' });
+      if (p && R_(p, 'n_bang')) bang(p, m);
     },
   };
   M.h_flarepot = {
@@ -171,23 +201,29 @@
     draw: drawLamp('h_beacon', 30),
   };
 
-  // the wires: drawn by every machine from the replicated lamps, hurting only on the owner's
+  // the wires: drawn by every machine from the replicated lamps, hurting only on the owner's.
+  // A wire burns a foe the moment it touches, then at most every WIRE_GAP s, so a quick sweep still lands.
+  const WIRE_GAP = 0.35;
   const wireTick = (p, dt) => {
     const D = p.data;
     if ((D.wt = (D.wt || 0) - dt) > 0) return;
-    D.wt = 0.3;
+    D.wt = 0.1;
     const W2 = wires(p);
     if (!W2.length) return;
     const k =
       (hot(p) ? 3.5 : 1) * (R_(p, 'n_oil') ? 1.5 : 1) * (has(p, 'lampoil') && G.lvOf(p, 'lampoil') >= 2 ? 1.3 : 1);
-    // a foe across several wires at once still burns once a tick
+    const last = (D.wh = D.wh || {});
+    // a foe across several wires at once still burns once
     const done = new Set();
+    const clear = hot(p) && (D.ht = (D.ht || 0) + 1) % 3 === 0;
     for (const [a, b] of W2) {
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2;
       for (const e of G.enemiesIn(mx, my, G.dist(a.x, a.y, b.x, b.y) / 2 + 16)) {
         if (done.has(e.id) || segD(e.x, e.y, a, b) > e.r + 4) continue;
         done.add(e.id);
+        if (G.time - (last[e.id] || -9) < WIRE_GAP) continue;
+        last[e.id] = G.time;
         G.damageEnemy(e, 6 * k, {
           p,
           noHook: true,
@@ -195,9 +231,12 @@
           status: has(p, 'lampoil') ? { burn: 2, slow: 0.6 } : { burn: 2 },
         });
       }
-      if (hot(p)) {
+      if (clear) {
         for (let u = 0.15; u < 1; u += 0.2) G.clearBullets(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, 12);
       }
+    }
+    if (G.frame % 600 === 0) {
+      for (const id in last) if (G.time - last[id] > 5) delete last[id];
     }
   };
   /** a lamp draws the wires from itself to the lights after it in its owner's list, so each wire is drawn once */
@@ -211,7 +250,7 @@
     const white = hot(p);
     const me = { x: m.x, y: m.y - (m.type === 'h_beacon' ? 30 : 20) };
     const others = L.slice(i + 1).map(q => ({ x: q.x, y: q.y - (q.type === 'h_beacon' ? 30 : 20), gx: q.x, gy: q.y }));
-    if (G.time < (p.data.lantern || 0)) others.push({ x: p.x, y: p.y - 8, gx: p.x, gy: p.y });
+    if (!p.downed) others.push({ x: p.x, y: p.y - 8, gx: p.x, gy: p.y });
     for (const b of others) {
       if (G.dist(m.x, m.y, b.gx, b.gy) >= s) continue;
       const D = G.dist(me.x, me.y, b.x, b.y);
@@ -234,6 +273,27 @@
         });
       }
     }
+  };
+
+  /** throw a lamp at the aimed spot: it lands with a burst of flame, then burns as a lamp */
+  const toss = (p, life, o = {}) => {
+    const t = G.aimPoint(p, THROW, 90);
+    const q = G.heroKit.landing(p, t.x, t.y);
+    const fly = 0.18;
+    G.castFx('h_toss', round(p.x), round(p.y - 10), { x2: round(q.x), y2: round(q.y - 4), t: fly });
+    ps(p, {
+      shape: 'circle',
+      x: q.x,
+      y: q.y,
+      r: 26 * reach(p),
+      delay: fly,
+      dmg: 10 * more(p),
+      status: { burn: 2 },
+      style: 'blast',
+      color: '#ff9a3c',
+      sfx: 'fire',
+    });
+    G.later(p, fly, () => plant(p, q.x, q.y, life, o));
   };
 
   // ═════════ her pole ═════════
@@ -281,7 +341,7 @@
     },
     passive: {
       name: 'Lamplight',
-      desc: 'Foes in the light of your lamps take +20% damage from you. Lamps near each other are joined by a burning wire.',
+      desc: "Every lamp is wired to you and to the lamps near it, and a wire burns whatever it touches. Foes in a lamp's light take +20% damage from you.",
     },
     dashDur: 0.22,
     dashMul: 1,
@@ -323,17 +383,16 @@
     },
     a1: {
       name: 'Light a Lamp',
-      desc: 'Plant a lamp post for 14s, three at a time. Lamps near each other are wired together, and the wire burns whatever crosses it.',
-      cd: 4,
-      aim: { shape: 'circle', r: 64, range: 100 },
+      desc: 'Throw a lit lamp: it bursts into flame where it lands and burns for 12s. Three burn at once; a fourth puts out the one furthest from it.',
+      cd: 1.5,
+      aim: { shape: 'circle', r: 64, range: THROW },
       use(p) {
-        const t = G.aimPoint(p, 100, 60);
-        plant(p, t.x, t.y, lampLife(p));
+        toss(p, lampLife(p));
       },
     },
     a2: {
       name: 'Gas Leak',
-      desc: 'Gas hisses up where you aim and catches a moment later. A lamp inside it goes up as well.',
+      desc: 'Gas hisses up where you aim and catches a moment later. Each lamp inside it goes up as well, and is spent.',
       cd: 7,
       aim: p => ({ shape: 'circle', r: 44 * reach(p), range: 110, snap: true }),
       use(p) {
@@ -355,9 +414,11 @@
           sfx: 'explode',
         });
         G.later(p, 0.72, () => {
+          // a lamp in the gas goes up with it and is spent: more fire now, fewer wires until you throw again
           for (const m of lamps(p)) {
             if (G.dist(m.x, m.y, t.x, t.y) < r + 6) {
-              G.nova(p, m.x, m.y - 6, 56, 30 * more(p), { color: '#ffd27a', status: { burn: 3 }, sfx: 'explode' });
+              G.nova(p, m.x, m.y - 6, 56, 26 * more(p), { color: '#ffd27a', status: { burn: 3 }, sfx: 'explode' });
+              G.delMinion(m);
             }
           }
         });
@@ -448,7 +509,7 @@
   });
   VI('lamplighter', 'a1', 'lantern', {
     name: 'Hand Lantern',
-    desc: 'Hang a lantern on yourself for 8s. You count as a lamp, wired to the others, and foes close to you burn.',
+    desc: 'Hang a lantern on yourself for 8s. Your own light reaches round you, so foes near you take more from you, and foes close to you burn.',
     cd: 9,
     aim: self(56),
     use(p) {
@@ -461,10 +522,10 @@
     name: 'Beacon',
     desc: 'One tall lamp for 10s. It flares every 1.5s and scorches everything close to it, and its light reaches further.',
     cd: 8,
-    aim: { shape: 'circle', r: 80, range: 100 },
+    aim: { shape: 'circle', r: 80, range: THROW },
     use(p) {
       for (const m of mine(p, 'h_beacon')) G.delMinion(m);
-      const t = G.aimPoint(p, 100, 60);
+      const t = G.aimPoint(p, THROW, 90);
       plant(p, t.x, t.y, 10, { free: 1, type: 'h_beacon' });
     },
   });
@@ -484,8 +545,8 @@
   });
   VI('lamplighter', 'a2', 'snuff', {
     name: 'Snuff Out',
-    desc: 'Put every lamp out at once. Each goes in a burst that stuns, and each takes 1s off Light a Lamp.',
-    cd: 6,
+    desc: 'Put every lamp out at once. Each goes in a burst that stuns, and Light a Lamp is ready again.',
+    cd: 7,
     aim: self(50),
     use(p) {
       const L = lamps(p);
@@ -500,7 +561,7 @@
           G.delMinion(m);
         });
       });
-      p.cd.a1 -= L.length;
+      if (L.length) p.cd.a1 = 0;
       if (!L.length) G.float(p.x, p.y - 20, 'NO LAMPS', '#ffd27a');
     },
   });

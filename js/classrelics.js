@@ -239,19 +239,22 @@
   relic(
     'matchbox',
     'Box of Matches',
-    'Killing a foe in your light readies your next lamp 1.5s sooner.',
+    'Killing a foe in your light lights a spare lamp where it fell, for 6s. Two spares burn at most.',
     {
       classes: ['lamplighter'],
       onKill(p, k) {
-        if (!lit(p, k.x, k.y)) return;
+        if (!lit(p, k.x, k.y) || !G.lamplighter) return;
         const n = lv(p, 'matchbox');
-        p.cd.a1 = max(0, (p.cd.a1 || 0) - (n >= 2 ? 2.5 : 1.5));
+        // spares do not count against her three lamps, so a run of kills spreads the street on its own
+        const spares = G.lamplighter.lamps(p).filter(m => m.data.match);
+        if (spares.length >= (n >= 2 ? 3 : 2)) G.delMinion(spares.sort((a, b) => a.life - b.life)[0]);
+        G.lamplighter.plant(p, k.x, k.y, n >= 2 ? 10 : 6, { free: 1, tag: { match: 1 } });
         if (n >= 3) for (const f of near(k.x, k.y, 56)) add(f, { burn: 3 });
       },
     },
     `
   ............  ............  ..kkkkkkkkk.  ..kRRRRRRRk.  ..kRPPPPPRk.  ..kRRRRRRRk.  ..kBBBBBBBk.  ..kLkLkLkLk.  ..kLkLkLkLk.  ..kRkRkRkRk.  ..kkkkkkkkk.  ............`,
-    'It readies 2.5s sooner.',
+    'Spares burn 10s, and three can burn at once.',
     'The kill also sets foes around it alight.',
   );
 
