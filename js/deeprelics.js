@@ -467,6 +467,20 @@
     { mul: { dmg: 1.15 } },
   );
 
+  relic(
+    'rare',
+    'wolfsbane',
+    'Sprig of Wolfsbane',
+    'Biting a torn foe takes 1s off Howl and Pounce.',
+    { classes: ['werewolf'] },
+    `
+  ............  ....VV......  ...VUUV.....  ...UUUU.VV..  ....UU.VUUV.  ....eE.UUUU.  .....E..UU..  .....E.eE...  .....EeE....  .....EE.....  ....eEE.....  ............`,
+    'It takes 1.5s off instead.',
+    {},
+    'Those bites also fill the moon a little more.',
+    {},
+  );
+
   // ═════════ fusions ═════════
   F('f_curfew', 'bellclapper', 'chalkline', 'Curfew', 'Every toll also draws a ring of chalk around you for 4s.', {});
   G.on('r_tolled', (p, x, y) => {

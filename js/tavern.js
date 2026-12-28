@@ -29,11 +29,11 @@
       SEAT[id] = { id, x: t.x + s * 33, y: t.y + 4, face: -s, out: [t.x + s * 34, t.y + 20], t };
     });
   }
-  const STOOLS = [312, 338, 412, 386].map(x => [x, 160]);
+  const STOOLS = [312, 338, 412, 386, 286, 362].map(x => [x, 160]);
   // the ones who are not Nan's sit up at the bar
-  ['gambler', 'angler', 'gravedigger', 'lamplighter'].forEach((id, i) => {
+  ['gambler', 'angler', 'gravedigger', 'lamplighter', 'werewolf'].forEach((id, i) => {
     const [x, y] = STOOLS[i];
-    SEAT[id] = { id, x, y, face: i > 1 ? -1 : 1, out: [x, y + 15], bar: 1 };
+    SEAT[id] = { id, x, y, face: x < 362 ? 1 : -1, out: [x, y + 15], bar: 1 };
   });
   T.folk = Object.keys(LO.folk);
   // ================= walking about =================
@@ -102,7 +102,7 @@
     }
     if (D[a] < 0) return null;
     const P = [];
-    for (let i = a; i !== b; ) {
+    for (let i = a; i !== b;) {
       i = [i - 1, i + 1, i - GW, i + GW].reduce((m, n) => (open[n] && D[n] >= 0 && D[n] < D[m] ? n : m), i);
       P.push([cx(i), cy(i)]);
     }
@@ -110,7 +110,7 @@
     const R = [];
     let x = x0;
     let y = y0;
-    for (let i = 0; i < P.length; ) {
+    for (let i = 0; i < P.length;) {
       let j = P.length - 1;
       while (j > i && !clear(x, y, P[j][0], P[j][1])) j--;
       R.push(P[j]);
@@ -753,7 +753,7 @@
     for (const y of [61, 80, 99]) {
       p(286, y, 134, 3, '#7a5038');
       p(286, y, 134, 1, '#c0834e');
-      for (let a = 289; a < 414; ) {
+      for (let a = 289; a < 414;) {
         const k = Rn.i(0, 5);
         const q = Rn.pick(['#4a7a5a', '#7a2f4a', '#a8743a', '#3a5a8a', '#8a8a5a', '#a8502f', '#6a4a7a']);
         const hh = k < 3 ? Rn.i(9, 13) : Rn.i(5, 8);

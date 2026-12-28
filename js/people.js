@@ -13,6 +13,7 @@
     angler: 'Gil',
     gravedigger: 'Hob',
     lamplighter: 'Nell',
+    werewolf: 'Garrow',
   };
   P.tavern = 'The Sixth Bowl';
   /** what each hero says about their own trade */
@@ -66,6 +67,11 @@
       'Throw the lamps where the trouble is, then walk the wire through it.',
       'Every lamp is tied to me by a burning wire. Where I go, the fire follows.',
       'Never fight in the dark if you can help it. I always can.',
+    ],
+    werewolf: [
+      'Four swings, then the bite. Rend first, so there is something to bite into.',
+      'Keep hitting and the moon comes up faster. Stop to think and you lose it.',
+      'When I turn, stand behind me. Not too close behind.',
     ],
   };
   P.folk = {

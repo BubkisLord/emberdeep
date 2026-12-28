@@ -42,6 +42,7 @@ const ALL = [
   'angler',
   'gravedigger',
   'lamplighter',
+  'werewolf',
 ];
 const cls = !A.cls || A.cls === 'all' ? ALL : list(A.cls);
 const seeds = list(A.seeds || '1');

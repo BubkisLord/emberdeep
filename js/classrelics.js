@@ -258,6 +258,18 @@
     'The kill also sets foes around it alight.',
   );
 
+  // ───────── Werewolf ─────────
+  relic(
+    'moonlocket',
+    'Moon Locket',
+    'Turning into the wolf starts your streak full.',
+    { classes: ['werewolf'] },
+    `
+  .....kk.....  ....kGGk....  ....k..k....  ...kkkkkk...  ..kGGGGGGk..  .kGuuuuuuGk.  .kGuWWuuuGk.  .kGWWuuuuGk.  .kGWWuuuuGk.  ..kGWWuuGk..  ...kGGGGk...  ....kkkk....`,
+    "The turn's burst reaches further.",
+    'Each kill as the wolf adds twice as much time.',
+  );
+
   Object.assign(G.fxTypes, {
     r_tinder(x, y) {
       G.part({ x, y, shape: 'ring', r0: 6, r1: 60, life: 0.35, col: '#c8641e', size: 2 });

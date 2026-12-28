@@ -288,6 +288,7 @@
     angler: '#b0504a',
     gravedigger: '#7c6a48',
     lamplighter: '#a86a28',
+    werewolf: '#7a6a58',
   };
   const add = n => {
     n = { max: 1, req: [], ...n };
@@ -1679,6 +1680,66 @@
       ['crown', '#ffd86a', '#a8762a'],
     ],
   ]);
+  hero('werewolf', W1, [
+    'a2:hamstring',
+    [
+      'perk',
+      'g_rake',
+      'Deep Rake',
+      'The lunge, your third swing, tears what it hits as well as Rend does.',
+      ['spikes', '#e8604a', '#5a4a3a'],
+    ],
+    'a1:hackles',
+    'a1:scent',
+    ['perk', 'g_teeth', 'Sharp Teeth', 'Every bite hits 30% harder.', ['skull', '#fff8e0', '#8a1e26']],
+    [
+      'perk',
+      'g_moon',
+      'Moonstruck',
+      'Your streak holds for 1.8s between hits instead of 1.2s.',
+      ['clock', '#e8e0c4', '#3a3448'],
+    ],
+    'fire:crook',
+    'a2:scruff',
+    [
+      'perk',
+      'g_hide',
+      'Thick Hide',
+      'As the wolf, blows take half as much off you instead of 30% less.',
+      ['shield', '#c8a880', '#5a4a3a'],
+    ],
+    [
+      'perk',
+      'g_pounce',
+      'From Above',
+      "Pounce's landing tears everything it lands among.",
+      ['boot', '#e8e0c4', '#8a1e26'],
+    ],
+    'ult:bloodmoon',
+    [
+      'perk',
+      'g_long',
+      'Long Night',
+      'Full Moon lasts 3s longer, and each kill as the wolf adds 1s instead of 0.6s.',
+      ['star', '#fff8e0', '#3a3448'],
+    ],
+    'ult:pack',
+    'fire:frenzy',
+    [
+      'pact',
+      'g_feral',
+      'Gone Feral',
+      'As the wolf you hit 30% harder, and your streak fills the moon half as fast again. As a man you hit 20% less.',
+      ['skull', '#e0524a', '#3a1420'],
+    ],
+    [
+      'perk',
+      'g_alpha',
+      'Leader of the Pack',
+      'CAPSTONE. Turning into the wolf gives allies near you Might for 6s, and every bite on a torn foe tears everything around it.',
+      ['crown', '#ffd86a', '#a8762a'],
+    ],
+  ]);
   // the Angler took the Puppeteer's place: upgrades bought for one carry over to the same spot on the other's tree
   {
     const T = (G.save || {}).tree;
@@ -1767,7 +1828,7 @@
   /** owned nodes that hang in the air (not joined to a root through owned nodes) */
   const loose = s => {
     const ok = new Set(TREE.filter(n => reach(n) && rank(s, n.id)).map(n => n.id));
-    for (let go = true; go; ) {
+    for (let go = true; go;) {
       go = false;
       for (const n of TREE) {
         if (!ok.has(n.id) && rank(s, n.id) && n.req.some(q => ok.has(q))) {

@@ -54,7 +54,7 @@ try {
       async ([id, load, sec]) => {
         G.manual = true;
         G.settings.music = 0;
-        const RG = { warden: 24, shade: 24, gravedigger: 26 };
+        const RG = { warden: 24, shade: 24, gravedigger: 26, werewolf: 24 };
         const one = (n, kit, hurt) => {
           G.debug.start({ cls: id, theme: 'sewers', seed: 3 });
           const q = G.players[0];
